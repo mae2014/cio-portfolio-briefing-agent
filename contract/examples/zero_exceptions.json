@@ -8,8 +8,8 @@
     "cutoffLocal": "2026-11-13T17:00:00+03:00",
     "committeeDate": "2026-11-17",
     "currency": "USD",
-    "engineVersion": "cio-portfolio-briefing-agent v0.2.0",
-    "runId": "20261117T143025Z-18f0d0f45416",
+    "engineVersion": "cio-portfolio-briefing-agent v0.2.1",
+    "runId": "20261117T143750Z-4ff649c50dae",
     "datasetId": "DEMO-WEEK-2026-11-13",
     "datasetType": "synthetic_demo",
     "policyVersion": "DEMO-IPS-001",
@@ -332,20 +332,20 @@
     "fullHash": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
     "inputsHashed": 6,
     "verified": 6,
-    "generated": "2026-11-17 14:30 UTC",
+    "generated": "2026-11-17 14:37 UTC",
     "datasetId": "DEMO-WEEK-2026-11-13"
   },
   "runs": [
     {
-      "id": "20261117T143025Z-18f0d0f45416",
+      "id": "20261117T143750Z-4ff649c50dae",
       "status": "DRAFT_CREATED",
-      "engine": "v0.2.0",
+      "engine": "v0.2.1",
       "findings": 0,
       "approval": "DRAFT_UNAPPROVED",
-      "briefingHash": "6fc5c58720ab8f083592a82dbb6695c4a8e50a4645116b9097ca07d84473b35d",
+      "briefingHash": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
       "manifest": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
       "artifact": "briefing.md",
-      "started": "2026-11-17 14:30 UTC",
+      "started": "2026-11-17 14:37 UTC",
       "errors": 0,
       "period": "2026-11-09 to 2026-11-13",
       "dataset": "DEMO-WEEK-2026-11-13",
@@ -354,7 +354,7 @@
   ],
   "artifacts": {
     "briefing": "briefing.md",
-    "briefingSha256": "6fc5c58720ab8f083592a82dbb6695c4a8e50a4645116b9097ca07d84473b35d",
-    "audit": "audit/20261117T143025Z-18f0d0f45416.json"
+    "briefingSha256": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
+    "audit": "audit/20261117T143750Z-4ff649c50dae.json"
   }
 }

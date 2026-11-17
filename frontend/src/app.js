@@ -624,7 +624,7 @@ function renderBriefing(){
       </tbody></table></div>
 
       ${h2('s3',3)}
-      <p>The run output carries no performance figures. The engine's draft lists the supplied asset-class returns and their arithmetic excess, explicitly <b>not</b> a verified portfolio return or risk assessment. Stress tests, factor exposures, leverage, counterparty and currency exposures are not provided.</p>
+      <p>The run output carries no performance figures. The engine's draft lists the supplied asset-class returns and their arithmetic excess, explicitly <b>not</b> a verified portfolio return or risk assessment. ${F.stress.length?'Market or multi-asset portfolio stress tests are not computed; only the deterministic cash-flow stress in section 4 is. Factor':'Stress tests, factor'} exposures, leverage, counterparty and currency exposures are not provided.</p>
 
       ${h2('s4',4)}
       <p>Projected cash begins at the cash asset-class market value. Flows are forecasts, not confirmed settlements. Floor: ${esc(money(vp.liquidityFloor))}.</p>

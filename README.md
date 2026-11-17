@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 134 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast.
+- **Proven, not claimed.** 136 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Six of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -99,7 +99,7 @@ Explore the [full sample briefing](docs/example-briefing.md) without running any
 | Audit evidence | Exclusive-creation JSON file with content hashes | **Not truly immutable**; production needs WORM/append-only storage |
 | Export contract | `run_output.json` checked by a stdlib validator and the same rules in the browser | Proves structure and consistency, **not** provenance |
 
-**Important performance distinction:** The demonstration shows supplied asset-class returns and arithmetic excess returns. It **does not calculate a portfolio TWR, IRR, attribution, drawdown, stress test or manager composite**. These would require additional governed data and methodologies.
+**Important performance distinction:** The demonstration shows supplied asset-class returns and arithmetic excess returns. It **does not calculate a portfolio TWR, IRR, attribution, drawdown, market or multi-asset portfolio stress test, or manager composite**. These would require additional governed data and methodologies. The only stress computed is the deterministic cash-flow stress of the liquidity forecast (see *Liquidity stress* above).
 
 ## Example behavior
 
@@ -171,13 +171,19 @@ CI checks supported Python versions, runs the engine and the contract validator 
 
 ## Demo hosting
 
-`.github/workflows/pages.yml` publishes `frontend/` to GitHub Pages on pushes to `main`, once Pages is enabled for the repository (Settings → Pages → Source: GitHub Actions). The page is fully static and processes imported files in the browser only.
+`.github/workflows/pages.yml` publishes `frontend/` to GitHub Pages **only when run manually** (Actions → Pages → Run workflow), after Pages is enabled for the repository (Settings → Pages → Source: GitHub Actions). Nothing is deployed on push. The page is fully static and processes imported files in the browser only.
 
 ## Boundaries and roadmap
 
 Read [architecture](docs/ARCHITECTURE.md), [governance](docs/GOVERNANCE.md) and [data contract](docs/data-contract.md). Before any real institutional deployment, add authenticated data connectors, instrument-level holdings and FX treatment, reconciliation, user identity, independent approvers, immutable evidence retention, key management, threat modeling, controlled distribution and approved investment-performance methodology.
 
 For investment offices working across African markets, multi-currency valuation, intermittent source delivery and inconsistent identifiers are especially relevant integration research areas — **not currently implemented features**.
+
+## Authorship and AI assistance
+
+- **v0.1.0** (first commit): original reference implementation by Maé Mpah, imported unchanged.
+- **v0.2.x**: integration of the CIO Control interface, the run-output contract, the liquidity stress module and the test suite, implemented with Claude (Anthropic) as an AI coding assistant, under the direction of Maé Mpah: requirements, financial and governance constraints (fail closed, no fabricated results, local-only processing, human approval outside the tool), acceptance criteria and independent reviews.
+- Commits keep their real authorship; AI-assisted commits carry a `Co-Authored-By` trailer.
 
 ## License
 

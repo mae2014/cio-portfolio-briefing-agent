@@ -40,5 +40,5 @@ Input hashes are computed independently of the source's claimed `verified` metad
 - Replace export files with authenticated PMS, custody, risk and compliance adapters.
 - Introduce reconciliation and currency valuation before computing weights.
 - Use security identity and segregation-of-duties controls before any approval service.
-- Add instrument-level concentration, duration, liquidity stresses and exposure aggregation.
+- Add instrument-level concentration, duration, asset-liquidation stresses and exposure aggregation (today only the cash-flow forecast is stressed).
 - Add controlled narrative generation, if desired, only after deterministic facts are computed.

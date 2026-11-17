@@ -2,6 +2,15 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [0.2.1] — 2026-11-17
+
+### Fixed
+- The briefing no longer says stress tests are "not provided" when the cash-flow stress of section 4 was computed; it now names what is missing (market or multi-asset portfolio stress). Same correction in the interface and README. Unchanged when no scenario is configured.
+- GitHub Pages deploys only on manual trigger; nothing is published on push.
+
+### Added
+- README: authorship and AI-assistance section; note on the six browser tests skipped without Chromium.
+
 ## [0.2.0] — 2026-11-17
 
 ### Added
@@ -10,7 +19,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - **Contract 2.1** (`contract/`): JSON Schema, stdlib validator with 14 hard rules (C01–C14) and 6 warnings (W01–W06), separate exit codes for contract acceptance (1) and data-quality blocking (3), reference examples regenerated from real engine runs.
 - **CIO Control** (`frontend/`): single-file interface for the export; contract rules in a pure module (`contract_rules.js`) shared with Node tests; import of other run outputs, local only.
 - Tests: end-to-end chain, Python/JavaScript rule parity on 27 cases (4 references, 23 targeted mutations), headless-browser display parity, WCAG AA contrast of colour tokens. 25 → 134 tests.
-- `make run | frontend | e2e | examples`, CI pipeline running engine → validator → build → all tests, GitHub Pages workflow.
+- `make run | frontend | e2e | examples`, CI pipeline running engine → validator → build → all tests, GitHub Pages workflow (manual trigger).
 
 ### Changed
 - `rules.collect_exceptions` and `briefing.decision_items` extracted from `cli.main` and `generate_briefing`, without behaviour change.

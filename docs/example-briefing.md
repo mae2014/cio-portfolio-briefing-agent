@@ -33,7 +33,7 @@
 
 ## 3. Performance and risk
 Reported asset-class returns are copied from inputs; excess return is the arithmetic difference in percentage points. **These values are not a verified portfolio time-weighted return or independently validated risk assessment.**
-**Not provided or not independently reconciled:** stress tests, factor exposures, leverage, counterparty and currency exposures, full fee reconciliations and conflict-of-interest checks. No conclusion about these risks is made.
+**Not provided or not independently reconciled:** market or multi-asset portfolio stress tests (only the deterministic cash-flow stress in section 4 is computed), factor exposures, leverage, counterparty and currency exposures, full fee reconciliations and conflict-of-interest checks. No conclusion about these risks is made.
 | Asset class | Reported return | Reported benchmark | Excess return | Risk metric | Status |
 | --- | --- | --- | --- | --- | --- |
 | Public Equity | 0.80% | 0.70% | +0.10 pp | Not supplied | Unverified |

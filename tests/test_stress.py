@@ -108,3 +108,15 @@ def test_duplicate_scenario_names_fail_closed(tmp_path):
     path.write_text(yaml.safe_dump(raw))
     with pytest.raises(InputError, match="unique"):
         load_settings(path)
+
+
+def test_briefing_never_denies_the_stress_it_computed(inputs):
+    report = generate_briefing(inputs)
+    section3 = report.split("## 3. Performance and risk")[1].split("## 4.")[0]
+    assert "only the deterministic cash-flow stress in section 4 is computed" in section3
+    assert "not independently reconciled:** stress tests" not in section3
+
+
+def test_without_stress_the_briefing_still_lists_stress_tests_as_missing(tmp_path):
+    report = generate_briefing(load_inputs(config_without_stress(tmp_path), SAMPLE))
+    assert "not independently reconciled:** stress tests," in report
