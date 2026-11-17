@@ -16,3 +16,19 @@ monitoring:
 governance:
   allocation_decision_owner: "Investment Committee"
   trading_enabled: false
+
+# Optional. Deterministic scaling of the supplied liquidity forecast; remove the block to disable.
+stress:
+  scenarios:
+    - name: "Capital calls +50%"
+      outflow_multiplier: 1.5
+      inflow_haircut_pct: 0
+      description: "Every expected outflow is 50% larger than forecast."
+    - name: "Distributions withheld"
+      outflow_multiplier: 1.0
+      inflow_haircut_pct: 100
+      description: "No expected inflow arrives within the horizon."
+    - name: "Combined"
+      outflow_multiplier: 1.5
+      inflow_haircut_pct: 100
+      description: "Both shocks at once."

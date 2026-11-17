@@ -20,6 +20,7 @@
 - **Source-labelled closed compliance items:** 0 (closure not independently verified)
 - **Manager watch-list items:** 1
 - **Items requiring human decisions / review:** 4
+- **Liquidity stress (3 deterministic scenarios):** worst is Combined, lowest projected cash -750,000 USD on 2026-12-01, **below zero**
 
 ## 2. Asset allocation
 | Asset class | Target | Permitted range | Current | Drift | Allocation | Concentration cap | Concentration | Action |
@@ -47,6 +48,15 @@ Projected cash begins at the supplied Cash asset-class market value. Inflows/out
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-17 | 200,000 USD | 4,000,000 USD | -3,800,000 USD | 2,200,000 USD | CONSTRAINT |
 | 2026-12-01 | 1,000,000 USD | 500,000 USD | 500,000 USD | 2,700,000 USD | CONSTRAINT |
+
+### Liquidity stress (deterministic scenarios)
+Each scenario scales every supplied forecast flow: outflows are multiplied, inflows reduced by a haircut. Starting cash and floor are unchanged. These are **not** probabilistic estimates and do not model the market liquidity of non-cash assets.
+| Scenario | Outflows | Inflows | Lowest projected cash | On | First floor breach | Funding gap to floor |
+| --- | --- | --- | --- | --- | --- | --- |
+| Capital calls +50% | ×1.5 | −0% | 200,000 USD | 2026-11-17 | 2026-11-17 | 4,800,000 USD |
+| Distributions withheld | ×1 | −100% | 1,500,000 USD | 2026-12-01 | 2026-11-17 | 3,500,000 USD |
+| Combined | ×1.5 | −100% | -750,000 USD (negative) | 2026-12-01 | 2026-11-17 | 5,750,000 USD |
+Funding gap = amount needed to keep the lowest projected cash at the 5,000,000 USD floor. No funding action is instructed.
 
 ## 5. Manager and operational updates
 | Manager | Status | Material update | Watch list | Action / owner | Due |

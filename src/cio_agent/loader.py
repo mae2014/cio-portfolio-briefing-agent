@@ -33,6 +33,48 @@ class Settings:
     cash_asset_class: str
     max_asset_class_concentration_pct: float
     allocation_decision_owner: str
+    stress_scenarios: tuple["StressScenario", ...] = ()
+
+
+@dataclass(frozen=True)
+class StressScenario:
+    """A deterministic scaling of the supplied liquidity forecast (see ``stress.py``)."""
+
+    name: str
+    outflow_multiplier: float
+    inflow_haircut_pct: float
+    description: str = ""
+
+
+MAX_STRESS_SCENARIOS = 10
+
+
+def _stress_scenarios(raw: Any) -> tuple[StressScenario, ...]:
+    """Parse the optional ``stress.scenarios`` config list. Absent block means no stress section."""
+    if raw is None:
+        return ()
+    if not isinstance(raw, dict) or not isinstance(raw.get("scenarios"), list):
+        raise InputError("Config 'stress' must be a mapping with a 'scenarios' list")
+    items = raw["scenarios"]
+    if not 1 <= len(items) <= MAX_STRESS_SCENARIOS:
+        raise InputError(f"stress.scenarios must hold 1 to {MAX_STRESS_SCENARIOS} scenarios")
+    scenarios = []
+    for i, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise InputError(f"stress.scenarios[{i}] must be a mapping")
+        name = str(_required(item, "name", f"stress.scenarios[{i}]")).strip()
+        multiplier = _number(_required(item, "outflow_multiplier", f"stress.scenarios[{i}]"), "outflow_multiplier")
+        haircut = _number(_required(item, "inflow_haircut_pct", f"stress.scenarios[{i}]"), "inflow_haircut_pct")
+        if not name:
+            raise InputError(f"stress.scenarios[{i}].name must not be empty")
+        if not 0 <= multiplier <= 10:
+            raise InputError(f"stress.scenarios[{i}].outflow_multiplier must be between 0 and 10")
+        if not 0 <= haircut <= 100:
+            raise InputError(f"stress.scenarios[{i}].inflow_haircut_pct must be between 0 and 100")
+        scenarios.append(StressScenario(name, multiplier, haircut, str(item.get("description") or "")))
+    if len({s.name for s in scenarios}) != len(scenarios):
+        raise InputError("stress scenario names must be unique")
+    return tuple(scenarios)
 
 
 @dataclass(frozen=True)
@@ -114,6 +156,7 @@ def load_settings(config_path: Path) -> Settings:
         cash_asset_class=str(_required(monitoring, "cash_asset_class", "monitoring")),
         max_asset_class_concentration_pct=concentration,
         allocation_decision_owner=str(_required(governance, "allocation_decision_owner", "governance")),
+        stress_scenarios=_stress_scenarios(raw.get("stress")),
     )
     if settings.reporting_period_start > settings.reporting_period_end:
         raise InputError("Reporting period start is after end")

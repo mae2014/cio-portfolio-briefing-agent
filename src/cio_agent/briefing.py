@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from .loader import Inputs
 from .rules import allocations, liquidity_outlook, manager_watchlist, open_exceptions
+from .stress import liquidity_stress
 
 
 def _cell(value: object) -> str:
@@ -24,6 +25,101 @@ def _money(amount: float, currency: str) -> str:
     return f"{amount:,.0f} {currency}"
 
 
+def _stress_summary(stress: list, currency: str) -> list[str]:
+    if not stress:
+        return []
+    worst = min(stress, key=lambda r: (r.lowest_cash, r.scenario.name))
+    return [f"- **Liquidity stress ({len(stress)} deterministic scenarios):** worst is {_cell(worst.scenario.name)}, "
+            f"lowest projected cash {_money(worst.lowest_cash, currency)} on {worst.lowest_period}"
+            + (", **below zero**" if worst.lowest_cash < 0 else "")]
+
+
+def _stress_section(stress: list, currency: str, floor: float) -> list[str]:
+    if not stress:
+        return []
+    return [
+        "",
+        "### Liquidity stress (deterministic scenarios)",
+        "Each scenario scales every supplied forecast flow: outflows are multiplied, inflows reduced by a haircut. "
+        "Starting cash and floor are unchanged. These are **not** probabilistic estimates and do not model the "
+        "market liquidity of non-cash assets.",
+        _table(
+            ["Scenario", "Outflows", "Inflows", "Lowest projected cash", "On", "First floor breach", "Funding gap to floor"],
+            [[r.scenario.name, f"×{r.scenario.outflow_multiplier:g}", f"−{r.scenario.inflow_haircut_pct:g}%",
+              _money(r.lowest_cash, currency) + (" (negative)" if r.lowest_cash < 0 else ""), r.lowest_period,
+              r.first_breach or "None", _money(r.funding_gap, currency)] for r in stress],
+        ),
+        f"Funding gap = amount needed to keep the lowest projected cash at the {_money(floor, currency)} floor. "
+        "No funding action is instructed.",
+    ]
+
+
+DECISION_FIELDS = ("decision", "next_step", "owner", "authority", "deadline", "rationale")
+
+
+def decision_items(inputs: Inputs) -> list[dict[str, object]]:
+    """Items requiring a human decision, in briefing order (extracted unchanged from ``generate_briefing``).
+
+    Each item also carries ``ref``: the exception it concerns, as (type, key), for the run-output export.
+    """
+    s = inputs.settings
+    allocation = allocations(inputs)
+    liquidity = liquidity_outlook(inputs)
+    compliance = open_exceptions(inputs)
+    watchlist = manager_watchlist(inputs)
+    breaches = [a for a in allocation if a.status == "BREACH"]
+    concentration_breaches = [a for a in allocation if a.concentration_status == "BREACH"]
+    constraints = [item for item in liquidity if item.status == "CONSTRAINT"]
+    items: list[dict[str, object]] = []
+
+    def add(ref: tuple[str, str], *values: object) -> None:
+        items.append({**dict(zip(DECISION_FIELDS, values)), "ref": ref})
+
+    for a in breaches:
+        add(("allocation", a.asset_class),
+            f"Review policy breach: {a.asset_class}",
+            "Assess options; NO trade authorization",
+            s.allocation_decision_owner,
+            "Check IPS / IC authority",
+            s.committee_date.isoformat(),
+            f"{a.weight_pct:.2f}% against {a.min_pct:.2f}–{a.max_pct:.2f}% range")
+    for a in concentration_breaches:
+        add(("concentration", a.asset_class),
+            f"Concentration cap review: {a.asset_class}",
+            "Review exposure and applicable limits; NO trade authorization",
+            s.allocation_decision_owner,
+            "Check IPS / IC authority",
+            s.committee_date.isoformat(),
+            f"{a.weight_pct:.2f}% exceeds {a.concentration_limit_pct:.2f}% concentration cap")
+    if constraints:
+        first = constraints[0]
+        add(("liquidity", first.period),
+            "Liquidity shortfall review",
+            "Validate forecast and develop funding options; no movement instructed",
+            "Treasury / CIO",
+            "Human approval per local policy",
+            first.period,
+            f"Projected cash {_money(first.projected_cash, s.currency)} below floor {_money(s.liquidity_floor, s.currency)}")
+    for item in watchlist:
+        add(("manager_watch", item["manager"]),
+            f"Manager watch: {item['manager']}",
+            item["action"] or "Request further evidence",
+            item["owner"],
+            "Human review",
+            item["due_date"],
+            item["update"])
+    for item in compliance:
+        if item["materiality"] == "High":
+            add(("compliance", item["exception_id"]),
+                f"Compliance escalation: {item['exception_id']}",
+                "Review and assign remediation; no automatic waiver",
+                item["owner"],
+                "Confirm authority with Compliance",
+                item["due_date"],
+                item["description"])
+    return items
+
+
 def generate_briefing(inputs: Inputs) -> str:
     s = inputs.settings
     allocation = allocations(inputs)
@@ -34,55 +130,8 @@ def generate_briefing(inputs: Inputs) -> str:
     concentration_breaches = [a for a in allocation if a.concentration_status == "BREACH"]
     constraints = [item for item in liquidity if item.status == "CONSTRAINT"]
     total = float(inputs.portfolio.market_value.sum())
-    decision_rows: list[list[object]] = []
-
-    for a in breaches:
-        decision_rows.append([
-            f"Review policy breach: {a.asset_class}",
-            "Assess options; NO trade authorization",
-            s.allocation_decision_owner,
-            "Check IPS / IC authority",
-            s.committee_date.isoformat(),
-            f"{a.weight_pct:.2f}% against {a.min_pct:.2f}–{a.max_pct:.2f}% range",
-        ])
-    for a in concentration_breaches:
-        decision_rows.append([
-            f"Concentration cap review: {a.asset_class}",
-            "Review exposure and applicable limits; NO trade authorization",
-            s.allocation_decision_owner,
-            "Check IPS / IC authority",
-            s.committee_date.isoformat(),
-            f"{a.weight_pct:.2f}% exceeds {a.concentration_limit_pct:.2f}% concentration cap",
-        ])
-    if constraints:
-        first = constraints[0]
-        decision_rows.append([
-            "Liquidity shortfall review",
-            "Validate forecast and develop funding options; no movement instructed",
-            "Treasury / CIO",
-            "Human approval per local policy",
-            first.period,
-            f"Projected cash {_money(first.projected_cash, s.currency)} below floor {_money(s.liquidity_floor, s.currency)}",
-        ])
-    for item in watchlist:
-        decision_rows.append([
-            f"Manager watch: {item['manager']}",
-            item["action"] or "Request further evidence",
-            item["owner"],
-            "Human review",
-            item["due_date"],
-            item["update"],
-        ])
-    for item in compliance:
-        if item["materiality"] == "High":
-            decision_rows.append([
-                f"Compliance escalation: {item['exception_id']}",
-                "Review and assign remediation; no automatic waiver",
-                item["owner"],
-                "Confirm authority with Compliance",
-                item["due_date"],
-                item["description"],
-            ])
+    stress = liquidity_stress(inputs)
+    decision_rows: list[list[object]] = [[item[f] for f in DECISION_FIELDS] for item in decision_items(inputs)]
 
     meta_verified = inputs.meta["verified"] is True
     data_warning = (
@@ -114,6 +163,7 @@ def generate_briefing(inputs: Inputs) -> str:
         f"- **Source-labelled closed compliance items:** {sum(inputs.compliance.status == 'Closed')} (closure not independently verified)",
         f"- **Manager watch-list items:** {len(watchlist)}",
         f"- **Items requiring human decisions / review:** {len(decision_rows)}",
+        *_stress_summary(stress, s.currency),
         "",
         "## 2. Asset allocation",
         _table(
@@ -136,6 +186,7 @@ def generate_briefing(inputs: Inputs) -> str:
             ["Period", "Inflows", "Outflows", "Net flow", "Projected cash", "Status"],
             [[r.period, _money(r.inflows, s.currency), _money(r.outflows, s.currency), _money(r.net_flow, s.currency), _money(r.projected_cash, s.currency), r.status] for r in liquidity],
         ),
+        *_stress_section(stress, s.currency, s.liquidity_floor),
         "",
         "## 5. Manager and operational updates",
         _table(

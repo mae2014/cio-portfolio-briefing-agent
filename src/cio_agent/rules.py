@@ -69,3 +69,19 @@ def open_exceptions(inputs: Inputs) -> list[dict[str, str]]:
 
 def manager_watchlist(inputs: Inputs) -> list[dict[str, str]]:
     return inputs.managers.loc[inputs.managers.watchlist.str.lower() == "yes"].to_dict("records")
+
+
+def collect_exceptions(inputs: Inputs) -> list[dict[str, object]]:
+    """The exception list recorded in the audit evidence (moved unchanged from ``cli.main``)."""
+    exceptions: list[dict[str, object]] = []
+    for item in allocations(inputs):
+        if item.status == "BREACH" or item.concentration_status == "BREACH":
+            exceptions.append({"type": "allocation_or_concentration", "asset_class": item.asset_class, "status": item.status, "concentration": item.concentration_status})
+    for item in liquidity_outlook(inputs):
+        if item.status == "CONSTRAINT":
+            exceptions.append({"type": "liquidity", "period": item.period, "projected_cash": item.projected_cash})
+    for item in open_exceptions(inputs):
+        exceptions.append({"type": "compliance", "id": item["exception_id"], "materiality": item["materiality"]})
+    for item in manager_watchlist(inputs):
+        exceptions.append({"type": "manager_watch", "manager": item["manager"]})
+    return exceptions
