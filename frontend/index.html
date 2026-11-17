@@ -1,0 +1,1772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIO Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+/* Layout: fixed 248px sidebar + thin context bar; content column capped at 1320px.
+   Warm monochrome workstation; colour appears only where a state demands it.
+   The IC briefing renders as an ivory paper document on the dark canvas. */
+:root{
+  --canvas:#0f0e0d;
+  --surface:#151412;
+  --raised:#1c1a18;
+  --hover:#22201d;
+  --line:rgba(250,250,249,.08);
+  --line-2:rgba(250,250,249,.14);
+  --ink:#f5f3ef;
+  --ink-2:#b6b2aa;
+  --ink-3:#9a968e;   /* 5.9:1 on --raised (WCAG AA) */
+  --ink-4:#8c887f;   /* 4.6:1 on --hover, the darkest surface it sits on (WCAG AA) */
+  --ivory:#fafaf9;
+
+  --paper:#f4f0e8;
+  --paper-ink:#1d1b18;
+  --paper-mute:#5f5a51;
+  --paper-line:#ddd5c7;
+
+  --crit:#e27c68;   --crit-soft:rgba(226,124,104,.12);
+  --warn:#d8aa5f;   --warn-soft:rgba(216,170,95,.12);
+  --ok:#97bb9e;     --ok-soft:rgba(151,187,158,.12);
+  --info:#a2b2c6;   --info-soft:rgba(162,178,198,.12);
+
+  --display:"Newsreader","Tiempos Headline",Georgia,"Times New Roman",serif;
+  --sans:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --r:4px; --r-l:6px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--canvas);color:var(--ink);font:13.5px/1.55 var(--sans);-webkit-font-smoothing:antialiased;font-feature-settings:"ss01","cv11"}
+::selection{background:rgba(250,250,249,.18)}
+a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink-2)}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:none;cursor:pointer}
+:focus-visible{outline:1.5px solid var(--ivory);outline-offset:2px;border-radius:var(--r)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.92em}
+.serif{font-family:var(--display)}
+.mut{color:var(--ink-2)} .mut3{color:var(--ink-3)}
+.t-crit{color:var(--crit)} .t-warn{color:var(--warn)} .t-ok{color:var(--ok)} .t-info{color:var(--info)}
+
+/* ---------- frame ---------- */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);height:100%}
+.side{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--canvas);min-height:0}
+.brand{padding:20px 20px 16px;display:flex;flex-direction:column;gap:2px}
+.brand .name{font-family:var(--display);font-size:21px;letter-spacing:-.01em;line-height:1.1}
+.brand .tag-line{font-size:12px;color:var(--ink-3)}
+.ws{margin:0 12px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:2px}
+.ws .l{font-size:11.5px;color:var(--ink-3)}
+.ws .v{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.nav{padding:4px 12px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
+.nav-group{display:flex;flex-direction:column;gap:1px}
+.nav-label{font-size:11.5px;color:var(--ink-4);padding:0 8px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:var(--r);color:var(--ink-2);font-size:13.5px;text-align:left;width:100%;transition:background .12s,color .12s}
+.nav-item svg{flex:none;opacity:.85}
+.nav-item:hover{background:var(--surface);color:var(--ink)}
+.nav-item.active{background:var(--raised);color:var(--ink)}
+.nav-item .count{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.nav-item.active .count{color:var(--ink-2)}
+.side-foot{margin-top:auto;padding:14px 20px 18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.sys{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ink-3)}
+
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex:none;background:var(--ink-3)}
+.dot.crit{background:var(--crit)} .dot.warn{background:var(--warn)} .dot.ok{background:var(--ok)} .dot.info{background:var(--info)}
+.dot.hollow{background:none;box-shadow:inset 0 0 0 1.2px var(--ink-2)}
+
+.work{display:grid;grid-template-rows:52px minmax(0,1fr);min-width:0;min-height:0}
+.ctx{display:flex;align-items:center;gap:14px;padding:0 24px 0 32px;border-bottom:1px solid var(--line)}
+.crumbs{font-size:13px;color:var(--ink-3);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
+.crumbs b{color:var(--ink);font-weight:500}
+.ctx-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.kbar{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px 0 12px;width:300px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink-3);font-size:13px;background:var(--surface);transition:border-color .12s}
+.kbar:hover{border-color:var(--line-2);color:var(--ink-2)}
+.kbar kbd,.kbd{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);border:1px solid var(--line-2);border-radius:3px;padding:0 5px;line-height:18px}
+.ro{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r)}
+.clock{font-family:var(--mono);font-size:12px;color:var(--ink-3);min-width:64px;text-align:right}
+
+.main{overflow-y:auto;min-width:0;scroll-behavior:smooth}
+.page{max-width:1320px;margin:0 auto;padding:36px 40px 72px;animation:pagein .2s ease}
+@keyframes pagein{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ---------- page head ---------- */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+.eyebrow{font-size:12.5px;color:var(--ink-3);margin-bottom:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.title{font-family:var(--display);font-weight:400;font-size:36px;line-height:1.1;letter-spacing:-.018em;text-wrap:balance}
+.lede{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:68ch}
+.actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r);font-size:13px;font-weight:500;color:var(--ink);background:transparent;transition:background .12s,border-color .12s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--surface);border-color:rgba(250,250,249,.22)}
+.btn.primary{background:var(--ivory);color:#0f0e0d;border-color:var(--ivory)}
+.btn.primary:hover{background:#e9e6e0;border-color:#e9e6e0}
+.btn.ghost{border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{color:var(--ink);background:var(--surface)}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+
+/* ---------- tags ---------- */
+.tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border:1px solid var(--line-2);border-radius:var(--r);font-size:12px;color:var(--ink-2);white-space:nowrap;background:transparent;line-height:1}
+.tag.crit{color:var(--crit);border-color:rgba(226,124,104,.32);background:var(--crit-soft)}
+.tag.warn{color:var(--warn);border-color:rgba(216,170,95,.3);background:var(--warn-soft)}
+.tag.ok{color:var(--ok);border-color:rgba(151,187,158,.28)}
+.tag.info{color:var(--info);border-color:rgba(162,178,198,.28)}
+.tag.solid{background:var(--raised)}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-l);min-width:0}
+.card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px 14px;border-bottom:1px solid var(--line)}
+.card-t{font-size:14px;font-weight:500;color:var(--ink)}
+.card-s{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+.card-b{padding:16px 20px}
+.card-b.flush{padding:0}
+.note{font-size:12.5px;color:var(--ink-3);line-height:1.6;margin-top:12px}
+.note b{color:var(--ink-2);font-weight:500}
+
+.grid{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media(max-width:1180px){.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+
+/* ---------- summary statement ---------- */
+.summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start;padding:22px 24px;margin-bottom:20px;border:1px solid var(--line);border-left:2px solid var(--crit);border-radius:var(--r-l);background:linear-gradient(90deg,rgba(226,124,104,.05),transparent 55%)}
+.summary .k{font-size:12.5px;color:var(--crit);display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.summary .s{font-family:var(--display);font-size:24px;line-height:1.25;letter-spacing:-.01em;text-wrap:balance;max-width:46ch}
+.summary .d{font-size:13.5px;color:var(--ink-2);margin-top:10px;max-width:84ch;line-height:1.65}
+.summary .d b{color:var(--ink);font-weight:500}
+
+/* ---------- stats strip ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin-bottom:20px}
+.stat{background:var(--surface);padding:16px 18px 15px;text-align:left;display:flex;flex-direction:column;gap:2px;transition:background .12s;min-width:0}
+.stat:hover{background:var(--raised)}
+.stat .l{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:7px}
+.stat .v{font-family:var(--display);font-size:34px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;margin-top:6px}
+.stat .v.small{font-family:var(--sans);font-size:15px;letter-spacing:0;font-weight:500;line-height:1.3;margin:10px 0 7px}
+.stat .x{font-size:12px;color:var(--ink-3)}
+
+/* ---------- tables ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;font-weight:400;font-size:12px;color:var(--ink-3);padding:10px 20px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:11px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tbody tr.link{cursor:pointer;transition:background .1s}
+.tbl tbody tr.link:hover{background:var(--raised)}
+.tbl .nw{white-space:nowrap}
+.tbl.tight td,.tbl.tight th{padding-left:14px;padding-right:14px}
+.tbl .num{text-align:right;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl th.num{text-align:right}
+.tbl .sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+.scroll-x{overflow-x:auto}
+
+/* ---------- range bar ---------- */
+.rb{position:relative;height:6px;background:rgba(250,250,249,.06);border-radius:3px;min-width:120px}
+.rb .band{position:absolute;top:0;bottom:0;background:rgba(250,250,249,.16);border-radius:3px}
+.rb .tgt{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--ink-3)}
+.rb .cur{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ivory);box-shadow:0 0 0 2.5px var(--surface)}
+.rb.breach .band{background:var(--crit-soft)} .rb.breach .cur{background:var(--crit)}
+.rb.near .cur{background:var(--warn)}
+.rb-scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ink-4);margin-top:6px}
+
+/* ---------- liquidity ---------- */
+.liq{display:flex;flex-direction:column;gap:18px}
+.liq-row .top{display:flex;justify-content:space-between;align-items:baseline}
+.liq-row .h{font-size:13px;color:var(--ink-2)}
+.liq-row .v{font-family:var(--display);font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums}
+.liq-track{position:relative;height:8px;background:rgba(250,250,249,.06);border-radius:2px;margin-top:8px}
+.liq-fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:rgba(250,250,249,.55)}
+.liq-fill.bad{background:var(--crit)}
+.liq-min{position:absolute;top:-5px;bottom:-5px;width:1.5px;background:var(--ink-2)}
+.liq-row .n{font-size:12px;color:var(--ink-3);margin-top:7px}
+
+/* ---------- lists ---------- */
+.rows{display:flex;flex-direction:column}
+.rowi{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rowi:last-child{border-bottom:none}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--ink-2);padding:6px 0}
+.check .i{width:16px;flex:none;text-align:center;font-family:var(--mono);font-size:12px;line-height:20px}
+.mgr{padding:12px 0;border-bottom:1px solid var(--line)}
+.mgr:first-child{padding-top:0}
+.mgr .n{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;font-weight:500}
+.mgr .w{font-size:12.5px;color:var(--ink-3);margin-top:4px;line-height:1.55}
+
+/* ---------- exceptions master/detail ---------- */
+.split{display:grid;grid-template-columns:392px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1120px){.split{grid-template-columns:1fr}}
+.reg{position:sticky;top:0}
+.filters{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.search{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas);color:var(--ink-3)}
+.search:focus-within{border-color:var(--line-2)}
+.search input{flex:1;background:none;border:none;outline:none;color:var(--ink);font-size:13px;min-width:0}
+.search input::placeholder{color:var(--ink-4)}
+.frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px}
+.seg button{height:24px;padding:0 9px;border-radius:3px;font-size:12px;color:var(--ink-3);transition:background .1s,color .1s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--raised);color:var(--ink)}
+.sel{height:30px;padding:0 26px 0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2386827a' fill='none' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 9px center;-webkit-appearance:none;appearance:none;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.sel:hover{border-color:var(--line-2)}
+.reg-meta{display:flex;justify-content:space-between;padding:9px 16px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.reg-list{max-height:calc(100vh - 330px);overflow-y:auto}
+.ri{display:block;width:100%;text-align:left;padding:13px 16px 13px 18px;border-bottom:1px solid var(--line);border-left:2px solid transparent;transition:background .1s}
+.ri:last-child{border-bottom:none}
+.ri:hover{background:var(--raised)}
+.ri.on{background:var(--raised);border-left-color:var(--ivory)}
+.ri .t{display:flex;gap:10px;align-items:baseline;font-size:13.5px;font-weight:500;line-height:1.4;color:var(--ink)}
+.ri .t .dot{transform:translateY(-2px)}
+.ri .m{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);margin:5px 0 0 16px}
+.ri .r{display:flex;gap:6px;align-items:center;margin:9px 0 0 16px;flex-wrap:wrap}
+.ri .r .e{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.empty{padding:40px 20px;text-align:center;color:var(--ink-3);font-size:13px}
+
+.dhead{padding:24px 28px 22px;border-bottom:1px solid var(--line)}
+.dhead .id{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--ink-3);margin-bottom:10px}
+.dhead h2{font-family:var(--display);font-weight:400;font-size:27px;line-height:1.2;letter-spacing:-.015em;text-wrap:balance;max-width:34ch}
+.dhead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.sec{padding:22px 28px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:none}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.sec-t{font-size:13px;font-weight:500;color:var(--ink)}
+.sec-s{font-size:12px;color:var(--ink-3)}
+.prose{font-size:14px;color:var(--ink-2);line-height:1.7;max-width:72ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.fig{background:var(--surface);padding:12px 14px}
+.fig .k{font-size:12px;color:var(--ink-3)}
+.fig .v{font-family:var(--display);font-size:22px;letter-spacing:-.01em;margin-top:4px;font-variant-numeric:tabular-nums lining-nums}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px}
+.kv .k{font-size:12px;color:var(--ink-3)}
+.kv .v{font-size:13px;margin-top:3px;word-break:break-word}
+.kv .v.m{font-family:var(--mono);font-size:12.5px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;position:relative}
+.steps::before{content:"";position:absolute;left:5px;right:12%;top:5px;height:1px;background:var(--line-2)}
+.step{position:relative;padding-top:20px;padding-right:12px}
+.step::before{content:"";position:absolute;left:0;top:0;width:11px;height:11px;border-radius:50%;background:var(--canvas);box-shadow:inset 0 0 0 1.5px var(--ink-3)}
+.step.done::before{background:var(--ink-2);box-shadow:none}
+.step.due::before{box-shadow:inset 0 0 0 1.5px var(--warn)}
+.step .k{font-size:12px;color:var(--ink-3)}
+.step .v{font-family:var(--mono);font-size:12px;margin-top:3px;color:var(--ink)}
+@media(max-width:700px){.steps{grid-template-columns:1fr 1fr;row-gap:16px}.steps::before{display:none}}
+.trail{display:flex;flex-direction:column}
+.tev{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding-bottom:16px;position:relative}
+.tev:not(:last-child)::after{content:"";position:absolute;left:4.5px;top:14px;bottom:2px;width:1px;background:var(--line-2)}
+.tev .p{width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--ink-3)}
+.tev .h{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.tev .h b{font-size:13px;font-weight:500}
+.tev .w{font-size:13px;color:var(--ink-2);margin-top:3px;line-height:1.55}
+.facts td{padding:8px 20px;font-family:var(--mono);font-size:12px}
+.facts td:first-child{color:var(--ink-3);width:200px}
+.facts td:last-child{word-break:break-all}
+
+/* ---------- briefing: paper ---------- */
+.brief{display:grid;grid-template-columns:196px minmax(0,1fr) 272px;gap:28px;align-items:start}
+@media(max-width:1400px){.brief{grid-template-columns:minmax(0,1fr)}.toc{display:none}
+  .rail{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start}}
+.toc{position:sticky;top:24px;display:flex;flex-direction:column;gap:1px}
+.toc .l{font-size:12px;color:var(--ink-4);padding:0 10px 8px}
+.toc a{display:flex;gap:10px;padding:6px 10px;border-radius:var(--r);font-size:13px;color:var(--ink-3);text-decoration:none;border-left:1.5px solid transparent}
+.toc a span{font-family:var(--mono);font-size:11.5px;color:var(--ink-4);width:16px}
+.toc a:hover{color:var(--ink);background:var(--surface)}
+.toc a.on{color:var(--ink);border-left-color:var(--ivory);border-radius:0 var(--r) var(--r) 0}
+.paper{background:var(--paper);color:var(--paper-ink);border-radius:var(--r);padding:60px 68px 72px;position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(255,255,255,.04),0 24px 60px -20px rgba(0,0,0,.6)}
+.paper .wm{position:absolute;top:340px;left:50%;transform:translateX(-50%) rotate(-22deg);font-family:var(--display);font-size:88px;letter-spacing:.02em;color:rgba(160,62,44,.055);pointer-events:none;white-space:nowrap}
+.paper .lh{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;padding-bottom:22px;border-bottom:1px solid var(--paper-line);font-size:12px;color:var(--paper-mute)}
+.paper .lh b{color:var(--paper-ink);font-weight:500}
+.paper .stamp{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:#a3402d;border:1px solid rgba(163,64,45,.4);padding:3px 7px;border-radius:3px;white-space:nowrap}
+.paper h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:1.12;letter-spacing:-.02em;margin:34px 0 10px;text-wrap:balance}
+.paper .meta{font-family:var(--mono);font-size:11.5px;color:var(--paper-mute);line-height:1.9}
+.paper h2{font-family:var(--display);font-weight:500;font-size:21px;letter-spacing:-.01em;margin:40px 0 12px;display:flex;gap:14px;align-items:baseline;scroll-margin-top:24px}
+.paper h2 .no{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--paper-mute);min-width:20px}
+.paper p,.paper li{font-family:var(--display);font-size:16.5px;line-height:1.65;color:#2d2a25;max-width:66ch}
+.paper p{margin:8px 0}
+.paper p b,.paper li b{color:var(--paper-ink);font-weight:500}
+.paper ul{margin:10px 0 10px 20px}
+.paper li{margin:5px 0}
+.paper a{color:var(--paper-ink);text-decoration-color:#b9b0a0}
+.paper .tbl{font-size:12.5px;margin:14px 0 6px}
+.paper .tbl .nw{white-space:nowrap}
+@media(max-width:1500px){.paper{padding:48px 44px 60px}}
+.paper .tbl th{color:var(--paper-mute);border-bottom-color:var(--paper-line);padding-left:0;padding-right:16px}
+.paper .tbl td{border-bottom-color:var(--paper-line);padding-left:0;padding-right:16px;color:#2d2a25}
+.paper .tbl tbody tr.link:hover{background:rgba(29,27,24,.04)}
+.paper .tag{border-color:#cfc6b6;color:#4d483f;background:transparent}
+.paper .tag.crit{color:#a3402d;border-color:rgba(163,64,45,.35)}
+.paper .tag.warn{color:#8b5c14;border-color:rgba(139,92,20,.35)}
+.paper .tag.ok{color:#3e6a49;border-color:rgba(62,106,73,.35)}
+.paper .tag.info{color:#475a70;border-color:rgba(71,90,112,.35)}
+.paper .p-crit{color:#a3402d} .paper .p-warn{color:#8b5c14}
+.paper .callout{margin:16px 0;padding:14px 18px;border-left:2px solid #a3402d;background:rgba(163,64,45,.05);font-size:13.5px;color:#3d3932;line-height:1.6}
+.paper .sig{margin-top:44px;padding-top:18px;border-top:1px solid var(--paper-line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;font-size:12px;color:var(--paper-mute)}
+.paper .sig .line{height:28px;border-bottom:1px dashed #c3b9a8;margin-bottom:6px}
+@media(max-width:700px){.paper{padding:36px 24px 44px}.paper .sig{grid-template-columns:1fr}}
+.rail{display:flex;flex-direction:column;gap:16px;position:sticky;top:24px}
+.kvl{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}
+.kvl:last-child{border-bottom:none}
+.kvl span:first-child{color:var(--ink-3)}
+
+/* ---------- data / runs ---------- */
+.hash{font-family:var(--mono);font-size:12px;color:var(--ink-2);word-break:break-all;line-height:1.6;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas)}
+.bullets{margin:8px 0 0 18px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.bullets li{margin:4px 0}
+.edge-warn{border-left:2px solid var(--warn)}
+.edge-crit{border-left:2px solid var(--crit)}
+.code{font-family:var(--mono);font-size:12.5px;color:var(--crit);padding:12px 14px;border:1px solid rgba(226,124,104,.25);border-radius:var(--r);background:var(--crit-soft)}
+.auth{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.auth > div{background:var(--surface);padding:16px 20px}
+.auth .w{font-size:13.5px;font-weight:500}
+.auth .d{font-size:13px;color:var(--ink-2);margin-top:5px;line-height:1.55}
+.link-row{display:flex;gap:10px;align-items:center;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line)}
+.link-row:last-child{border-bottom:none}
+
+.foot{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink-4)}
+.pipe{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-family:var(--mono);font-size:11.5px}
+.pipe i{font-style:normal;color:var(--ink-4)}
+.pipe span{color:var(--ink-3)}
+
+/* ---------- overlays ---------- */
+.scrim{position:fixed;inset:0;background:rgba(8,7,6,.62);backdrop-filter:blur(2px);display:none;z-index:80}
+.scrim.open{display:block}
+.palette{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(600px,calc(100% - 32px));background:var(--raised);border:1px solid var(--line-2);border-radius:8px;box-shadow:0 30px 80px -20px rgba(0,0,0,.7);display:none;z-index:90;overflow:hidden}
+.palette.open{display:block}
+.palette .in{display:flex;align-items:center;gap:10px;padding:0 16px;height:52px;border-bottom:1px solid var(--line)}
+.palette input{flex:1;background:none;border:none;outline:none;font-size:15px;color:var(--ink)}
+.palette input::placeholder{color:var(--ink-4)}
+.pres{max-height:52vh;overflow-y:auto;padding:6px}
+.pg{font-size:11.5px;color:var(--ink-4);padding:10px 10px 4px}
+.po{display:flex;width:100%;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--r);text-align:left;font-size:13.5px;color:var(--ink-2)}
+.po .s{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-4)}
+.po.on{background:var(--hover);color:var(--ink)}
+.pfoot{display:flex;gap:16px;padding:9px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-4)}
+.sheet{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(760px,calc(100% - 32px));background:var(--raised);border:1px solid var(--line-2);border-radius:8px;display:none;z-index:90;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
+.sheet.open{display:block}
+.sheet .h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.sheet textarea{display:block;width:100%;height:56vh;resize:vertical;background:var(--canvas);color:var(--ink-2);border:none;border-bottom:1px solid var(--line);padding:16px 20px;font:12.5px/1.6 var(--mono);outline:none}
+.sheet .f{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 20px;font-size:12.5px;color:var(--ink-3)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--ivory);color:#0f0e0d;font-size:13px;font-weight:500;padding:9px 16px;border-radius:var(--r);z-index:99;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:1100px){.kbar{width:auto}.kbar .lbl,.clock{display:none}}
+@media(max-width:860px){
+  .app{grid-template-columns:1fr}
+  .side{display:none}
+  .page{padding:24px 16px 56px}
+  .ctx{padding:0 16px}
+  .kbar{width:auto}
+  .kbar .lbl,.ro,.clock{display:none}
+  .title{font-size:30px}
+  .summary{grid-template-columns:1fr}
+}
+
+/* ---------- hardening additions ---------- */
+.skip{position:absolute;left:-999px;top:8px;z-index:100;background:var(--ivory);color:#0f0e0d;padding:8px 12px;border-radius:var(--r);text-decoration:none}
+.skip:focus{left:8px}
+.menu-btn{display:none;width:34px;height:34px;align-items:center;justify-content:center;border-radius:var(--r);color:var(--ink-2);margin-left:-6px}
+.menu-btn:hover{background:var(--surface);color:var(--ink)}
+.src{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);font-size:12px;color:var(--ink-2);white-space:nowrap}
+.src:hover{border-color:var(--line-2);color:var(--ink)}
+.src.fixture{border-color:rgba(216,170,95,.3);color:var(--warn)}
+.vstate{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:4px}
+.vstate.blocked{border-color:rgba(226,124,104,.3);background:var(--crit-soft)}
+.vstate .a{font-family:var(--mono);font-size:11px;letter-spacing:.03em}
+.vstate .b{font-size:12px;color:var(--ink-2);line-height:1.45}
+.main:focus{outline:none}
+.drop{display:block;cursor:pointer;border:1px dashed var(--line-2);border-radius:var(--r);padding:18px;text-align:center;font-size:13px;color:var(--ink-3);transition:border-color .12s,background .12s}
+.drop.over{border-color:var(--ivory);background:var(--raised);color:var(--ink)}
+.res{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px}
+.err-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.err-row .p{font-family:var(--mono);color:var(--crit);word-break:break-all}
+.decl{font-size:11.5px;color:var(--warn);margin-top:3px}
+@media(max-width:860px){
+  .menu-btn{display:inline-flex}
+  .side{display:flex;position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:85;transform:translateX(-102%);transition:transform .2s ease;box-shadow:20px 0 60px -20px rgba(0,0,0,.7)}
+  .side.open{transform:none}
+  .src .lbl{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="side" id="side" aria-label="Primary navigation">
+    <div class="brand">
+      <span class="name">CIO Control</span>
+      <span class="tag-line">Portfolio decision intelligence</span>
+    </div>
+    <div class="ws">
+      <span class="l">Active run</span>
+      <span class="v" id="ws-run"></span>
+      <span class="l" id="ws-period"></span>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot" id="sys" aria-live="polite"></div>
+  </aside>
+
+  <div class="work">
+    <header class="ctx">
+      <button class="menu-btn" id="menu-btn" aria-label="Open navigation" aria-controls="side" aria-expanded="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="ctx-right">
+        <button class="kbar" id="open-palette" aria-label="Search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span class="lbl">Search exceptions, runs, pages</span><kbd>⌘K</kbd>
+        </button>
+        <button class="src" id="src-chip" data-goto="data" data-scroll-to-id="run-source"></button>
+        <span class="ro" title="Read-only. No approvals or trades can be recorded here."><span class="dot hollow"></span>Read-only</span>
+        <span class="clock" id="clock">--:--</span>
+      </div>
+    </header>
+    <main class="main" id="main" tabindex="-1">
+      <div class="page" id="page"></div>
+    </main>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="palette" id="palette" role="dialog" aria-label="Search">
+  <div class="in">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="pal-input" type="text" placeholder="Jump to a page, exception, review item or run" autocomplete="off" aria-label="Search query">
+    <span class="kbd">esc</span>
+  </div>
+  <div class="pres" id="pal-results" role="listbox"></div>
+  <div class="pfoot"><span>↑↓ to move</span><span>↵ to open</span><span>esc to close</span></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Export briefing">
+  <div class="h">
+    <div><div class="card-t">Export browser summary</div><div class="card-s">Markdown · rendered from run_output.json · status draft, unapproved</div></div>
+    <button class="btn ghost sm" id="sheet-close">Close</button>
+  </div>
+  <textarea id="sheet-text" readonly aria-label="Briefing markdown"></textarea>
+  <div class="f"><span>The authoritative draft is the engine&#39;s briefing.md. This summary carries its SHA-256 and the draft status.</span><button class="btn primary sm" id="sheet-copy">Copy markdown</button></div>
+</div>
+<div class="sheet" id="err-sheet" role="dialog" aria-label="Run output rejected">
+  <div class="h">
+    <div><div class="card-t t-crit">Run output rejected</div><div class="card-s" id="err-sub"></div></div>
+    <button class="btn ghost sm" data-close>Close</button>
+  </div>
+  <div id="err-list" style="max-height:56vh;overflow-y:auto;padding:14px 20px"></div>
+  <div class="f"><span>Nothing was loaded. The page still shows the previous data.</span><button class="btn sm" data-copy-contract>Copy contract template</button></div>
+</div>
+<input type="file" id="file-in" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */
+const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.0","runId":"20261117T143025Z-7d5500a0e13b","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"+5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261117T143025Z-7d5500a0e13b."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261117T143025Z-7d5500a0e13b."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261117T143025Z-7d5500a0e13b."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261117T143025Z-7d5500a0e13b."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261117T143025Z-7d5500a0e13b."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-17 14:30 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261117T143025Z-7d5500a0e13b"},"status":"OPEN","detected":"2026-11-17 14:30 UTC","trail":[{"state":"DETECTED","ts":"2026-11-17 14:30 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261117T143025Z-7d5500a0e13b."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-17 14:30 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261117T143025Z-7d5500a0e13b","status":"DRAFT_CREATED","engine":"v0.2.0","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"94a79fd16fb1140893ffe9a535fc43f1e1c0f2589f54bbe4fa55469d29640ad4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-17 14:30 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4}],"artifacts":{"briefing":"briefing.md","briefingSha256":"94a79fd16fb1140893ffe9a535fc43f1e1c0f2589f54bbe4fa55469d29640ad4","audit":"audit/20261117T143025Z-7d5500a0e13b.json"}};
+/* ============================================================
+   CONTRACT RULES — pure functions, no DOM. Loaded by the page and by node (tests/test_rules_js_parity.py).
+   Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
+   A change here must be made there, and the reverse.
+   ============================================================ */
+const CONTRACT_VERSION = '2.1.0';
+const sevRank = {CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3};
+/* Strict: "YYYY-MM-DD HH:MM[:SS] UTC" or ...Z, same pattern as the Python validator */
+const parseTs = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:UTC|Z)$/); if(!m) return null; const t = Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)); const d = new Date(t); return (d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3] && +m[4]<24 && +m[5]<60) ? t : null; };
+const hoursOf = f => { const m = String(f).match(/^([\d.]+)\s*([hd])$/); return m ? +m[1] * (m[2]==='d'?24:1) : null; };
+
+/* Input re-checks: age recomputed from timestamps against the run's own freshness limit (check_inputs in Python) */
+function checkInputs(d){
+  const vp = d.validationPolicy, appliesTo = vp.freshnessAppliesTo ?? 'all';
+  return d.inputs.map(i=>{
+    const ref = parseTs(d.reporting.cutoff), t = parseTs(i.asOf);
+    let h = null, ageIssue = null;
+    if(ref==null) ageIssue = 'reporting cutoff timestamp is unreadable';
+    else if(t==null) ageIssue = 'as-of timestamp is unreadable';
+    else if(t > ref) ageIssue = 'as-of timestamp is later than the data cutoff';
+    else h = (ref - t) / 36e5;
+    const declaredH = hoursOf(i.freshness);
+    const ageMismatch = h!=null && (declaredH==null || Math.abs(declaredH - h) > 1);
+    const applies = appliesTo==='all' || (Array.isArray(appliesTo) && appliesTo.includes(i.kind));
+    const fresh = ageIssue ? 'FAIL' : !applies ? 'EXEMPT' : h <= vp.freshnessMaxH ? 'PASS' : 'FAIL';
+    let complete = 'NOT_MEASURED', pctv = null;
+    if(i.completeness != null){ pctv = parseFloat(String(i.completeness)); if(isNaN(pctv)) pctv = -1; complete = pctv >= 100 ? 'PASS' : 'FAIL'; }
+    const schema = i.schema === 'VALID' ? 'PASS' : 'FAIL';
+    const hashed = (i.sha256Verified === true && /^[0-9a-f]{64}$/.test(i.sha256)) ? 'PASS' : 'FAIL';
+    const computed = (schema==='FAIL' || ageIssue || hashed==='FAIL') ? 'INVALID' : fresh==='FAIL' ? 'STALE' : complete==='FAIL' ? 'PARTIAL' : (i.status==='VERIFIED' ? 'VERIFIED' : 'VALID');
+    return { file:i.file, kind:i.kind, fresh, ageH:h, ageIssue, declaredH, ageMismatch, complete, pct:pctv, schema, hashed, computed, declared:i.status, mismatch: computed!==i.status };
+  });
+}
+
+/* ---------- contract shape (mirrors SHAPE in contract/validate_contract.py) ---------- */
+const OPT = 'opt', NUL = 'nul';
+const OPTIONAL_BLOCKS = ['liquidityStress'];   /* added in 2.1; absent in 2.0 files and when no scenario is configured */
+const SHAPE = {
+  reporting:{_:'object', f:{period:'string', asOf:'string', cutoff:'string', engineVersion:'string', runId:'string', currency:'string', committeeDate:'string',
+    institution:['string',OPT], datasetId:['string',OPT], policyVersion:['string',NUL], sourceVerifiedClaim:['boolean',OPT], totalMarketValue:['number',OPT]}},
+  validationPolicy:{_:'object', f:{freshnessMaxH:'number', freshnessAppliesTo:['string',OPT], allocationWatchBufferPp:'number', liquidityFloor:'number', concentrationCapPct:'number', engineChecks:['array',OPT]}},
+  policy:{_:'array', f:{asset:'string', target:'number', current:'number', min:'number', max:'number', drift:'number', status:'string', concentrationStatus:'string', marketValue:['number',OPT]}},
+  concentration:{_:'array', f:{limit:'string', rule:'string', observed:'number', limitPct:'number', status:'string', holder:'string'}},
+  liquidity:{_:'array', f:{period:'string', inflows:'number', outflows:'number', netFlow:'number', projectedCash:'number', floor:'number', status:'string', note:['string',OPT]}},
+  exceptions:{_:'array', f:{id:'string', title:'string', category:'string', severity:['string',NUL], materiality:['string',NUL], status:'string', owner:'string', rule:'string', ruleRef:'string',
+    observed:'string', permitted:'string', deviation:'string', detected:'string', source:'string', risk:'string', action:['string',NUL], timeline:'object', trail:'array', facts:'object'}},
+  reviewQueue:{_:'array', f:{id:'string', item:'string', owner:'string', authority:'string', due:'string', linked:'string', state:'string', nextStep:['string',OPT], rationale:['string',OPT]}},
+  inputs:{_:'array', f:{file:'string', source:'string', owner:'string', asOf:'string', freshness:'string', schema:'string', classification:'string', status:'string', sha256:'string', sha256Verified:'boolean', kind:['string',OPT], completeness:['string',OPT]}},
+  manifest:{_:'object', f:{fullHash:'string', inputsHashed:'number', verified:'number', generated:'string'}},
+  runs:{_:'array', f:{id:'string', status:'string', engine:'string', findings:'number', approval:'string', briefingHash:'string', started:'string', errors:'number',
+    period:['string',OPT], dataset:['string',OPT], reviewItems:['number',OPT], manifest:['string',OPT], artifact:['string',OPT], errorDetail:['string',OPT]}},
+  liquidityStress:{_:'array', f:{name:'string', outflowMultiplier:'number', inflowHaircutPct:'number', startingCash:'number', path:'array',
+    lowestCash:'number', lowestPeriod:'string', firstBreach:['string',NUL], fundingGap:'number', description:['string',OPT]}}
+};
+const typeOf = v => Array.isArray(v) ? 'array' : v===null ? 'null' : typeof v;
+function checkSchema(d){
+  const errs = [];
+  if(typeOf(d)!=='object') return [{p:'$', m:'Top level must be a JSON object'}];
+  const major = CONTRACT_VERSION.split('.')[0];
+  if(String(d.contractVersion||'').split('.')[0] !== major) errs.push({p:'contractVersion', m:`Expected major version ${major}, got ${JSON.stringify(d.contractVersion)}`});
+  for(const [k,spec] of Object.entries(SHAPE)){
+    const v = d[k];
+    if(OPTIONAL_BLOCKS.includes(k) && v==null) continue;
+    if(typeOf(v)!==spec._){ errs.push({p:k, m:`Expected ${spec._}`}); continue; }
+    const rows = spec._==='array' ? v : [v];
+    rows.forEach((row,i)=>{
+      const at = spec._==='array' ? `${k}[${i}]` : k;
+      if(typeOf(row)!=='object'){ errs.push({p:at, m:'Expected object'}); return; }
+      for(const [f,s] of Object.entries(spec.f)){
+        const [t, mode] = Array.isArray(s) ? s : [s, null];
+        if(!(f in row)){ if(mode!==OPT) errs.push({p:`${at}.${f}`, m:'Missing'}); continue; }
+        if(row[f]===null && mode===NUL) continue;
+        if(typeOf(row[f])!==t) errs.push({p:`${at}.${f}`, m:`Wrong type (${typeOf(row[f])})`});
+      }
+    });
+  }
+  (d.exceptions||[]).forEach((e,i)=>{ if(e && typeOf(e.facts)==='object' && typeOf(e.facts.run)!=='string') errs.push({p:`exceptions[${i}].facts.run`, m:'Expected string'}); });
+  ['runs','policy','liquidity','inputs'].forEach(k=>{ if(Array.isArray(d[k]) && !d[k].length) errs.push({p:k, m:'At least one entry is required'}); });
+  return errs;
+}
+
+/* ---------- invariants: same IDs, wording and tolerances as the Python validator ---------- */
+const EXC_STATUS = ['OPEN','INVESTIGATING','ACKNOWLEDGED','RESOLVED','CLOSED'];
+const RUN_STATUS = ['DRAFT_CREATED','VALIDATED_ONLY','BLOCKED_DATA_QUALITY'];
+const ALLOC_STATUS = ['OK','WATCH','BREACH'];
+const HEX64 = /^[0-9a-f]{64}$/;
+const dupes = arr => [...new Set(arr.filter((x,i)=>arr.indexOf(x)!==i))];
+const allocTol = d => 0.05*d.policy.length + 1e-9;   /* 0.05 pp rounding per sleeve; see alloc_tolerance() */
+function engineAllocStatus(p, buffer){              /* same comparison as cio_agent.rules.allocations */
+  const w = p.current, lo = p.min, hi = p.max;
+  if(w < lo - 1e-9 || w > hi + 1e-9) return 'BREACH';
+  if(w <= lo + buffer + 1e-9 || w >= hi - buffer - 1e-9) return 'WATCH';
+  return 'OK';
+}
+function liquidityProblems(d){
+  const out = [], rows = d.liquidity;
+  if(rows.map(r=>r.period).join() !== [...rows.map(r=>r.period)].sort().join()) out.push('periods are not in ascending order');
+  rows.forEach((r,i)=>{
+    if(Math.abs((r.inflows - r.outflows) - r.netFlow) > 0.01) out.push(`${r.period}: netFlow ${r.netFlow} != inflows - outflows`);
+    if(i>0 && Math.abs(rows[i-1].projectedCash + r.netFlow - r.projectedCash) > 0.01) out.push(`${r.period}: projectedCash is not cumulative from ${rows[i-1].period}`);
+    if(!['OK','CONSTRAINT'].includes(r.status)) out.push(`${r.period}: unknown status ${r.status}`);
+    else if((r.projectedCash < r.floor) !== (r.status==='CONSTRAINT')) out.push(`${r.period}: status ${r.status} contradicts ${r.projectedCash} vs floor ${r.floor}`);
+    if(!(r.floor > 0)) out.push(`${r.period}: floor must be > 0`);
+  });
+  return out;
+}
+function stressProblems(d){
+  /* each scenario must be the base forecast scaled by its own factors, carried forward from the base start */
+  const out = [], base = d.liquidity, floor = d.validationPolicy.liquidityFloor;
+  const start = base[0].projectedCash - base[0].netFlow, scenarios = d.liquidityStress || [];
+  dupes(scenarios.map(s=>s.name)).forEach(x=>out.push(`duplicate scenario ${x}`));
+  for(const s of scenarios){
+    const n = s.name, keep = 1 - s.inflowHaircutPct/100, mult = s.outflowMultiplier;
+    if(!(0<=mult && mult<=10 && 0<=s.inflowHaircutPct && s.inflowHaircutPct<=100)) out.push(`${n}: factors out of range`);
+    if(Math.abs(s.startingCash - start) > 0.01) out.push(`${n}: startingCash ${s.startingCash} != base start ${start}`);
+    const path = s.path;
+    if(path.map(p=>p.period).join() !== base.map(b=>b.period).join()){ out.push(`${n}: periods differ from the base liquidity forecast`); continue; }
+    let cash = s.startingCash;
+    path.forEach((p,i)=>{
+      const b = base[i];
+      if(Math.abs(p.inflows - b.inflows*keep) > 0.01 || Math.abs(p.outflows - b.outflows*mult) > 0.01) out.push(`${n} ${p.period}: flows are not the base flows scaled by the scenario`);
+      if(Math.abs(p.netFlow - (p.inflows - p.outflows)) > 0.01) out.push(`${n} ${p.period}: netFlow != inflows - outflows`);
+      cash += p.netFlow;
+      if(Math.abs(p.projectedCash - cash) > 0.01) out.push(`${n} ${p.period}: projectedCash is not cumulative`);
+      if((p.projectedCash < floor) !== (p.status==='CONSTRAINT')) out.push(`${n} ${p.period}: status ${p.status} contradicts floor ${floor}`);
+    });
+    const low = [...path].sort((a,b)=>(a.projectedCash-b.projectedCash) || (a.period<b.period?-1:a.period>b.period?1:0))[0];
+    const breach = (path.find(p=>p.status==='CONSTRAINT')||{}).period ?? null;
+    if(Math.abs(s.lowestCash - low.projectedCash) > 0.01 || s.lowestPeriod !== low.period) out.push(`${n}: lowest point is ${low.projectedCash} on ${low.period}`);
+    if(s.firstBreach !== breach) out.push(`${n}: firstBreach should be ${breach}`);
+    if(Math.abs(s.fundingGap - Math.max(0, floor - low.projectedCash)) > 0.01) out.push(`${n}: fundingGap should be ${Math.max(0, floor - low.projectedCash)}`);
+  }
+  return out;
+}
+const reportedRun = d => d.runs.find(r=>r.id===d.reporting.runId);
+const INVARIANTS = [
+  {id:'C01', level:'error', desc:'Identifiers are unique (exceptions, review items, runs, inputs, asset classes)',
+   test:d=>[...dupes(d.exceptions.map(e=>e.id)).map(x=>`duplicate exception ${x}`), ...dupes(d.reviewQueue.map(r=>r.id)).map(x=>`duplicate review item ${x}`),
+     ...dupes(d.runs.map(r=>r.id)).map(x=>`duplicate run ${x}`), ...dupes(d.inputs.map(i=>i.file)).map(x=>`duplicate input ${x}`), ...dupes(d.policy.map(p=>p.asset)).map(x=>`duplicate asset class ${x}`)]},
+  {id:'C02', level:'error', desc:'Every review item links to an exception in this run',
+   test:d=>d.reviewQueue.filter(r=>!d.exceptions.some(e=>e.id===r.linked)).map(r=>`${r.id} links to unknown ${r.linked}`)},
+  {id:'C03', level:'error', desc:'Every exception was produced by the reported run',
+   test:d=>d.exceptions.filter(e=>e.facts.run!==d.reporting.runId).map(e=>`${e.id} cites run ${e.facts.run}`)},
+  {id:'C04', level:'error', desc:'The reported run exists, created a draft, and is not approved',
+   test:d=>{ const r = reportedRun(d); return !r ? [`${d.reporting.runId} missing from runs`] : [...(r.status!=='DRAFT_CREATED'?[`${r.id} has status ${r.status}`]:[]), ...(r.approval!=='DRAFT_UNAPPROVED'?[`${r.id} approval is ${r.approval}`]:[])]; }},
+  {id:'C05', level:'error', desc:'Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100',
+   test:d=>d.policy.filter(p=>!(0<=p.min && p.min<=p.target && p.target<=p.max && p.max<=100 && p.current>=0 && p.current<=100)).map(p=>`${p.asset}: min ${p.min}, target ${p.target}, max ${p.max}, current ${p.current}`)},
+  {id:'C06', level:'error', desc:'Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)',
+   test:d=>{ const t = d.policy.reduce((s,p)=>s+p.current,0), tol = allocTol(d); return Math.abs(t-100)>tol ? [`sum is ${t.toFixed(4)}%, tolerance +/- ${tol.toFixed(2)} pp`] : []; }},
+  {id:'C07', level:'error', desc:'Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor',
+   test:d=>liquidityProblems(d)},
+  {id:'C08', level:'error', desc:'Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)',
+   test:d=>[...(parseTs(d.reporting.cutoff)==null?[`reporting.cutoff "${d.reporting.cutoff}"`]:[]), ...d.inputs.filter(i=>parseTs(i.asOf)==null).map(i=>`${i.file} as-of "${i.asOf}"`),
+     ...(parseTs(d.manifest.generated)==null?[`manifest.generated "${d.manifest.generated}"`]:[]), ...d.runs.filter(r=>parseTs(r.started)==null).map(r=>`run ${r.id} started "${r.started}"`)]},
+  {id:'C09', level:'error', desc:'Enumerated fields use known values (severity, statuses, allocation and run states)',
+   test:d=>[...d.exceptions.filter(e=>e.severity!=null && !(e.severity in sevRank)).map(e=>`${e.id} severity ${e.severity}`), ...d.exceptions.filter(e=>!EXC_STATUS.includes(e.status)).map(e=>`${e.id} status ${e.status}`),
+     ...d.runs.filter(r=>!RUN_STATUS.includes(r.status)).map(r=>`${r.id} status ${r.status}`), ...d.policy.filter(p=>!ALLOC_STATUS.includes(p.status)).map(p=>`${p.asset} status ${p.status}`)]},
+  {id:'C10', level:'error', desc:'Concentration status agrees with observed vs limit',
+   test:d=>d.concentration.filter(c=>!['within','breach'].includes(c.status) || (c.observed > c.limitPct + 1e-9)!==(c.status==='breach')).map(c=>`${c.holder}: ${c.observed}% vs ${c.limitPct}% marked ${c.status}`)},
+  {id:'C11', level:'error', desc:'Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)',
+   test:d=>{ const t = d.policy.reduce((s,p)=>s+p.target,0), tol = allocTol(d); return Math.abs(t-100)>tol ? [`targets sum to ${t.toFixed(4)}%, tolerance +/- ${tol.toFixed(2)} pp`] : []; }},
+  {id:'C12', level:'error', desc:'Allocation status and drift agree with the band and the watch buffer (engine rule)',
+   test:d=>[...d.policy.filter(p=>p.status!==engineAllocStatus(p, d.validationPolicy.allocationWatchBufferPp)).map(p=>`${p.asset}: marked ${p.status}, band gives ${engineAllocStatus(p, d.validationPolicy.allocationWatchBufferPp)}`),
+     ...d.policy.filter(p=>Math.abs(p.current - p.target - p.drift) > 1e-6).map(p=>`${p.asset}: drift ${p.drift} != current - target`)]},
+  {id:'C13', level:'error', desc:'Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed',
+   test:d=>[...(HEX64.test(d.manifest.fullHash)?[]:['manifest.fullHash is not a SHA-256']), ...d.inputs.filter(i=>!HEX64.test(i.sha256)).map(i=>`${i.file} sha256 is not a SHA-256`),
+     ...(d.manifest.inputsHashed!==d.inputs.length?[`inputsHashed ${d.manifest.inputsHashed} != ${d.inputs.length} inputs`]:[]), ...(d.manifest.verified>d.manifest.inputsHashed?[`verified ${d.manifest.verified} > hashed ${d.manifest.inputsHashed}`]:[])]},
+  {id:'C14', level:'error', desc:'Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent',
+   test:d=>stressProblems(d)},
+  {id:'W01', level:'warning', desc:'Every allocation breach has an Allocation exception',
+   test:d=>d.policy.filter(p=>p.status==='BREACH' && !d.exceptions.some(e=>e.category==='Allocation' && e.title.includes(p.asset))).map(p=>`${p.asset} breaches its band with no exception`)},
+  {id:'W02', level:'warning', desc:'Every liquidity constraint has a Liquidity exception',
+   test:d=>d.liquidity.filter(r=>r.status==='CONSTRAINT' && !d.exceptions.some(e=>e.category==='Liquidity' && e.title.includes(r.period))).map(r=>`${r.period} constraint with no exception`)},
+  {id:'W03', level:'warning', desc:'Declared input age matches the age computed from timestamps (+/- 1h)',
+   test:(d,v)=>v.ageMismatches.map(c=>`${c.file}: declared ${c.declaredH}, computed ${c.ageH.toFixed(1)}h`)},
+  {id:'W04', level:'warning', desc:'Declared input status matches the status computed here',
+   test:(d,v)=>v.mismatches.map(c=>`${c.file}: declared ${c.declared}, computed ${c.computed}`)},
+  {id:'W05', level:'warning', desc:'Every concentration breach has a Concentration exception',
+   test:d=>d.concentration.filter(c=>c.status==='breach' && !d.exceptions.some(e=>e.category==='Concentration' && e.title.includes(c.holder))).map(c=>`${c.holder} above cap with no exception`)},
+  {id:'W06', level:'warning', desc:'Run findings count equals the exceptions in the register',
+   test:d=>{ const r = reportedRun(d); return r && r.findings!==d.exceptions.length ? [`run declares ${r.findings}, register holds ${d.exceptions.length}`] : []; }}
+];
+function runInvariants(d, v){
+  return INVARIANTS.map(inv=>{ let out; try{ out = inv.test(d, v); }catch(err){ out = ['check could not run: ' + err.message]; } return { ...inv, violations:out }; });
+}
+
+/* Full verdict, as returned by validate_contract.validate() */
+function evaluate(d){
+  const structure = checkSchema(d);
+  if(structure.length) return { state:'REJECTED', contract_accepted:false, data_quality_cleared:false, structure_errors:structure.map(e=>e.p), errors:[], warnings:[], failing_inputs:[] };
+  const checks = checkInputs(d);
+  const v = { checks, mismatches: checks.filter(c=>c.mismatch), ageMismatches: checks.filter(c=>c.ageMismatch) };
+  const inv = runInvariants(d, v);
+  const errors = inv.filter(c=>c.level==='error' && c.violations.length).map(c=>c.id);
+  const warnings = inv.filter(c=>c.level==='warning' && c.violations.length).map(c=>c.id);
+  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed)).map(c=>c.file);
+  const state = errors.length ? 'REJECTED' : failing.length ? 'BLOCKED_DATA_QUALITY' : 'DATA_QUALITY_CLEARED';
+  return { state, contract_accepted: !errors.length, data_quality_cleared: !errors.length && !failing.length, structure_errors:[], errors, warnings, failing_inputs: failing };
+}
+if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, checkSchema, checkInputs, runInvariants, evaluate };
+
+/* ============================================================
+   DATA SOURCE
+   The page shows one run output (contract v2, produced by src/cio_agent/export.py).
+   BUNDLED is a real engine run on data/sample, embedded at build time by scripts/build_frontend.py.
+   Every status on screen is either (a) computed by the engine and labelled as such, or
+   (b) re-checked here by validate() and labelled as computed in the browser.
+   ============================================================ */
+let DB = JSON.parse(JSON.stringify(BUNDLED));
+let SOURCE = { kind:'bundled', name:'Bundled sample run (data/sample)', bytes:null, sha256:null, loadedAt:null };
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SEV_TONE = {CRITICAL:'crit',HIGH:'warn',MEDIUM:'info',LOW:''};
+const ST_TONE = {OPEN:'',INVESTIGATING:'warn',ACKNOWLEDGED:'warn',PROPOSED:'info',VALID:'ok',VERIFIED:'ok',STALE:'warn',PARTIAL:'warn',INVALID:'crit',
+  DRAFT_CREATED:'ok',VALIDATED_ONLY:'info',DRAFT_UNAPPROVED:'crit',BLOCKED_DATA_QUALITY:'crit',BUNDLED_SAMPLE:'warn',IMPORTED_UNVERIFIED:'info',
+  BREACH:'crit',WATCH:'warn',OK:'ok',CONSTRAINT:'crit',EXEMPT:''};
+const LABELS = {DRAFT_UNAPPROVED:'Draft · unapproved',BLOCKED_DATA_QUALITY:'Blocked · data quality',BUNDLED_SAMPLE:'Bundled sample run',
+  IMPORTED_UNVERIFIED:'Imported · provenance unverified',DRAFT_CREATED:'Draft created',VALIDATED_ONLY:'Validated only'};
+const label = s => LABELS[s] || (String(s).charAt(0) + String(s).slice(1).toLowerCase()).replace(/_/g,' ');
+const tag = (s, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(label(s))}</span>`;
+const sevTag = s => s==null ? '<span class="tag" title="The engine does not rate this finding"><span class="dot hollow"></span>Not rated</span>' : tag(s, SEV_TONE[s]);
+const stTag  = s => tag(s, ST_TONE[s] ?? '');
+const pp = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(2) + ' pp';
+const pct = v => `${(+v).toFixed(2)}%`;
+const money = n => `${Math.round(n).toLocaleString('en-US')} ${DB.reporting.currency}`;
+const moneyM = n => `${(n/1e6).toFixed(2)}M`;
+const amount = n => Math.round(n).toLocaleString('en-US');
+const scenLabel = st => [st.outflowMultiplier!==1?`outflows ×${st.outflowMultiplier}`:null, st.inflowHaircutPct?`inflows −${st.inflowHaircutPct}%`:null].filter(Boolean).join(' · ') || 'flows unchanged';
+const short = h => h && h.length > 20 ? h.slice(0,8) + '…' + h.slice(-4) : h;
+const plural = (n, one, many) => `${n} ${n===1?one:(many||one+'s')}`;
+const OPEN_STATES = ['OPEN','INVESTIGATING'];
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function parseD(s){
+  let m = String(s).match(/(\d{1,2}) (\w{3}) (\d{4})/); if(m) return Date.UTC(+m[3], MONTHS.indexOf(m[2]), +m[1]);
+  m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);       if(m) return Date.UTC(+m[1], +m[2]-1, +m[3]);
+  return null;
+}
+const asOf = () => parseD(DB.reporting.asOf);
+const daysAfterCutoff = s => { const d = parseD(s); return d==null ? null : Math.round((d-asOf())/864e5); };
+const fmtDay = s => { const d = parseD(s); if(d==null) return s ?? '—'; const x = new Date(d); return `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]}`; };
+const fmtPeriod = () => { const [a,b] = DB.reporting.period.split(/ to | – /); const A=parseD(a), B=parseD(b); if(A==null||B==null) return DB.reporting.period; const x=new Date(A), y=new Date(B); return `${x.getUTCDate()}–${y.getUTCDate()} ${MONTHS[y.getUTCMonth()]} ${y.getUTCFullYear()}`; };
+const fmtH = h => h==null ? '—' : h < 72 ? `${(Math.round(h*10)/10)}h` : `${Math.round(h)}h (${(h/24).toFixed(1)}d)`;
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function copyText(txt, what){
+  const fail = () => toast('The browser blocked copying. Select the text and copy it manually.');
+  try{ navigator.clipboard.writeText(txt).then(()=>toast(`Copied ${what || txt.slice(0,32)}`)).catch(fail); }catch(_){ fail(); }
+}
+
+/* ============================================================
+   VALIDATION — re-checked in the browser, same rules and IDs as contract/validate_contract.py
+   ============================================================ */
+let V = null;
+function validate(){
+  const checks = checkInputs(DB);                       /* contract_rules.js, same as validate_contract.check_inputs */
+  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed));
+  const failingFiles = failing.map(c=>c.file);
+  const state = failing.length ? 'BLOCKED_DATA_QUALITY' : SOURCE.kind==='bundled' ? 'BUNDLED_SAMPLE' : 'IMPORTED_UNVERIFIED';
+  V = { checks, failing, failingFiles, state, mismatches: checks.filter(c=>c.mismatch), ageMismatches: checks.filter(c=>c.ageMismatch) };
+  V.contract = runInvariants(DB, V);
+  return V;
+}
+const sourcesOf = e => String(e.source).split('/').map(s=>s.trim()).filter(Boolean);
+const provisionalBy = e => sourcesOf(e).filter(f=>V.failingFiles.includes(f));
+const liqFiles = () => ['liquidity.csv','portfolio.csv'].filter(f=>DB.inputs.some(i=>i.file===f));
+const liqProvisional = () => liqFiles().some(f=>V.failingFiles.includes(f));
+const checkOf = f => V.checks.find(c=>c.file===f);
+const failText = c => c.ageIssue ? c.ageIssue
+  : c.hashed==='FAIL' ? 'not matched to its declared SHA-256 by the engine'
+  : c.schema==='FAIL' ? 'flagged with an invalid schema'
+  : c.computed==='STALE' ? `${fmtH(c.ageH)} old at cutoff against a ${DB.validationPolicy.freshnessMaxH}h limit`
+  : c.computed==='PARTIAL' ? `${c.pct}% complete` : 'failing validation';
+const VSTATE_TEXT = {
+  BLOCKED_DATA_QUALITY: () => `${plural(V.failing.length,'input')} fail validation. Findings stay visible for investigation; nothing may be presented as verified.`,
+  BUNDLED_SAMPLE:       () => 'A real engine run on the synthetic sample, embedded when the page was built. Re-run the engine to reproduce it.',
+  IMPORTED_UNVERIFIED:  () => 'Imported result: structurally validated, provenance not independently verified.'
+};
+
+async function sha256Hex(buf){
+  if(!(window.crypto && crypto.subtle)) return null;
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function loadFile(file){
+  if(!file) return;
+  if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:`File is ${(file.size/1048576).toFixed(1)} MB; the limit is 5 MB`}]); return; }
+  const buf = await file.arrayBuffer();
+  let data;
+  try{ data = JSON.parse(new TextDecoder().decode(buf)); }
+  catch(err){ showErrors(file.name, [{p:'$', m:'Not valid JSON: ' + err.message}]); return; }
+  const errs = checkSchema(data);
+  if(errs.length){ showErrors(file.name, errs); return; }
+  const prevDB = DB, prevSource = SOURCE; DB = data; SOURCE = {kind:'imported'};
+  let hard = [];
+  try{ const tmpV = validate(); hard = tmpV.contract.filter(c=>c.level==='error' && c.violations.length).flatMap(c=>c.violations.map(m=>({p:c.id, m:`${c.desc}: ${m}`}))); }
+  catch(err){ hard = [{p:'$', m:'Invariant checks could not run: ' + err.message}]; }
+  DB = prevDB; SOURCE = prevSource; validate();
+  if(hard.length){ showErrors(file.name, hard); return; }
+  DB = data;
+  SOURCE = { kind:'imported', name:file.name, bytes:buf.byteLength, sha256: await sha256Hex(buf), loadedAt:new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC' };
+  resetState();
+  toast(`Imported ${file.name}: structurally valid, provenance unverified`);
+  goto('data');
+}
+function revertBundled(){
+  DB = JSON.parse(JSON.stringify(BUNDLED));
+  SOURCE = { kind:'bundled', name:'Bundled sample run (data/sample)', bytes:null, sha256:null, loadedAt:null };
+  resetState(); toast('Back on the bundled sample run'); render();
+}
+function showErrors(name, errs){
+  $('#err-sub').textContent = `${name} · ${plural(errs.length,'problem')}`;
+  $('#err-list').innerHTML = errs.slice(0,40).map(e=>`<div class="err-row"><span class="p">${esc(e.p)}</span><span>${esc(e.m)}</span></div>`).join('') + (errs.length>40?`<p class="note">${errs.length-40} more not shown.</p>`:'');
+  openOverlay('#err-sheet');
+}
+const contractTemplate = () => JSON.stringify(BUNDLED, null, 2);
+
+/* ============================================================
+   CHART PRIMITIVES — allocation states come from the engine (p.status)
+   ============================================================ */
+const drift = p => ({ d: p.drift, breach: p.status==='BREACH', near: p.status==='WATCH' });
+const allocDomain = () => Math.max(50, Math.ceil(Math.max(...DB.policy.map(p=>Math.max(p.max,p.current)))/10)*10);
+function rangebar(p){
+  const {breach, near} = drift(p), D = allocDomain(), at = v => (v/D*100).toFixed(2)+'%';
+  return `<div class="rb ${breach?'breach':near?'near':''}" role="img" aria-label="Permitted band ${p.min}% to ${p.max}%, target ${p.target}%, current ${pct(p.current)}">
+    <div class="band" style="left:${at(p.min)};width:${at(p.max-p.min)}"></div>
+    <div class="tgt" style="left:${at(p.target)}"></div>
+    <div class="cur" style="left:${at(p.current)}"></div>
+  </div>`;
+}
+const bandTag = p => p.status==='BREACH' ? tag('Breach','crit') : p.status==='WATCH' ? tag('Watch','warn') : tag('Within','ok');
+const provTag = e => { const f = provisionalBy(e); return f.length ? `<span class="tag warn" title="Depends on ${esc(f.join(', '))}, which fails validation"><span class="dot warn"></span>Provisional</span>` : ''; };
+
+function clockTick(){ $('#clock').textContent = new Date().toTimeString().slice(0,5) + ' local'; }
+setInterval(clockTick, 15000); clockTick();
+
+/* ============================================================
+   SHELL
+   ============================================================ */
+const ICONS = {
+  overview:'<rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/>',
+  exceptions:'<path d="M12 3 2.5 19.5h19L12 3z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01"/>',
+  policy:'<path d="M4 21V10M12 21V3M20 21v-7"/><path d="M2 21h20"/>',
+  briefing:'<path d="M6 3h9l4 4v14H6z" stroke-linejoin="round"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
+  data:'<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v6c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8v-6M4 11.5v6c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8v-6"/>',
+  runs:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
+};
+const icon = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[k]}</svg>`;
+const NAV = [
+  ['Monitor', [['overview','Overview'],['exceptions','Exceptions'],['policy','Policy & limits']]],
+  ['Report',  [['briefing','IC briefing']]],
+  ['Evidence',[['data','Data quality'],['runs','Runs & audit']]]
+];
+const PAGE_NAME = Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
+
+function renderShell(){
+  const openCount = DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length;
+  $('#nav').innerHTML = NAV.map(([g,items])=>`
+    <div class="nav-group"><div class="nav-label">${g}</div>
+      ${items.map(([k,l])=>`<button class="nav-item ${k===currentRoute?'active':''}" data-nav="${k}" aria-current="${k===currentRoute?'page':'false'}">
+        ${icon(k)}<span>${esc(l)}</span>${k==='exceptions'?`<span class="count">${openCount}</span>`:k==='data'&&V.failing.length?`<span class="count t-crit">${V.failing.length}</span>`:''}
+      </button>`).join('')}
+    </div>`).join('');
+  const [g,l] = PAGE_NAME[currentRoute];
+  $('#crumbs').innerHTML = `<span>${g}</span><span>/</span><b>${esc(l)}</b>`;
+  $('#ws-run').textContent = DB.reporting.runId;
+  $('#ws-period').textContent = `${fmtPeriod()} · cutoff ${DB.reporting.cutoff.slice(11)}`;
+  $('#sys').innerHTML = `
+    <div class="vstate ${V.state==='BLOCKED_DATA_QUALITY'?'blocked':''}">
+      <span class="a ${V.state==='BLOCKED_DATA_QUALITY'?'t-crit':V.state==='BUNDLED_SAMPLE'?'t-warn':'t-info'}">${V.state}</span>
+      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':'Structurally validated · provenance not verified'}</span>
+    </div>
+    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':'Imported file · unattested'}</div>
+    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>`;
+  const chip = $('#src-chip');
+  chip.className = 'src ' + (SOURCE.kind==='bundled'?'fixture':'');
+  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':esc(SOURCE.name)}</span>`;
+  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
+}
+const foot = () => `<div class="foot">
+  <span>Decision support only · no trade execution · no approval authority</span>
+  <span class="pipe">${['Ingest','Validate','Rules','Exceptions','Review','Briefing','Audit'].map(s=>`<span>${s}</span>`).join('<i>→</i>')}</span>
+</div>`;
+const sourceLine = () => SOURCE.kind==='bundled'
+  ? `<span class="tag warn" title="Real engine run on synthetic data, bundled with the page"><span class="dot warn"></span>Sample run · synthetic data</span>`
+  : `<span class="tag info" title="Structurally validated; provenance not independently verified"><span class="dot info"></span>Imported · ${esc(SOURCE.name)}</span>`;
+
+/* ============================================================
+   DERIVED FACTS (counts only; every figure comes from the run output)
+   ============================================================ */
+function facts(){
+  const ex = DB.exceptions;
+  const allocBreaches = DB.policy.filter(p=>p.status==='BREACH');
+  const watch = DB.policy.filter(p=>p.status==='WATCH');
+  const concBreaches = DB.policy.filter(p=>p.concentrationStatus==='BREACH');
+  const constraints = DB.liquidity.filter(l=>l.status==='CONSTRAINT');
+  const lowest = [...DB.liquidity].sort((a,b)=>a.projectedCash-b.projectedCash)[0];
+  const compliance = ex.filter(e=>e.category==='Compliance');
+  const highCompliance = compliance.filter(e=>e.materiality==='HIGH');
+  const managers = ex.filter(e=>e.category==='Manager Oversight');
+  const unrated = ex.filter(e=>e.severity==null);
+  const liqExc = ex.find(e=>e.category==='Liquidity');
+  const stress = DB.liquidityStress || [];
+  const worstStress = [...stress].sort((a,b)=>(a.lowestCash-b.lowestCash) || a.name.localeCompare(b.name))[0];
+  return { stress, worstStress, ex, allocBreaches, watch, concBreaches, constraints, lowest, compliance, highCompliance, managers, unrated, liqExc };
+}
+
+/* ============================================================
+   01 — OVERVIEW
+   ============================================================ */
+function renderOverview(){
+  const F = facts(), vp = DB.validationPolicy;
+  const cleared = V.checks.length - V.failing.length;
+  const parts = [];
+  if(F.allocBreaches.length) parts.push(`${F.allocBreaches.map(p=>p.asset).join(', ')} outside ${F.allocBreaches.length===1?'its':'their'} permitted range`);
+  if(F.concBreaches.length) parts.push(`${F.concBreaches.map(p=>p.asset).join(', ')} above the concentration cap`);
+  if(F.constraints.length) parts.push(`projected cash below the ${moneyM(vp.liquidityFloor)} floor from ${fmtDay(F.constraints[0].period)}`);
+  if(F.highCompliance.length) parts.push(plural(F.highCompliance.length, 'high-materiality compliance item'));
+  const alarm = parts.length > 0;
+  const sentence = alarm ? parts.join('; ') + '.' : 'No allocation breach, liquidity constraint or high-materiality compliance item in this run.';
+
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${sourceLine()}<span>Reporting period ${fmtPeriod()}</span><span>·</span><span class="mono">${esc(DB.reporting.runId)}</span></div>
+      <h1 class="title">Portfolio overview</h1>
+      <p class="lede">${esc(DB.reporting.institution || '')}${DB.reporting.institution?' · ':''}where the portfolio stands against policy, what needs a decision, and how far the underlying data can be trusted.</p>
+    </div>
+    <div class="actions">
+      <button class="btn" data-goto="exceptions">Open exception register</button>
+      <button class="btn primary" data-goto="briefing">Review IC briefing</button>
+    </div>
+  </div>
+
+  <section class="summary" ${alarm?'role="alert"':''} style="${alarm?'':'border-left-color:var(--ok);background:none'}">
+    <div>
+      <div class="k" style="${alarm?'':'color:var(--ok)'}"><span class="dot ${alarm?'crit':'ok'}"></span>${alarm?'Requires Investment Committee review':'Within policy'}</div>
+      <div class="s">${esc(sentence.charAt(0).toUpperCase()+sentence.slice(1))}</div>
+      <p class="d">
+        ${F.allocBreaches.map(p=>`${esc(p.asset)} is at <b>${pct(p.current)}</b> against a ${pct(p.min)} – ${pct(p.max)} range.`).join(' ')}
+        ${F.constraints.length?`Projected cash falls to <b>${money(F.lowest.projectedCash)}</b> against a ${money(vp.liquidityFloor)} floor${F.liqExc?` (<a href="#" data-goto-exc="${esc(F.liqExc.id)}" class="mono">${esc(F.liqExc.id)}</a>)`:''}.`:''}
+        ${F.worstStress?`Under the <b>${esc(F.worstStress.name)}</b> stress scenario, projected cash reaches <b>${money(F.worstStress.lowestCash)}</b>${F.worstStress.lowestCash<0?', below zero':''}.`:''}
+        ${plural(DB.reviewQueue.length,'item')} proposed for human review; none approved.
+        ${V.failing.length?`<b class="t-warn">Verification is blocked:</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span> is ${esc(failText(c))}`).join('; ')}. Dependent findings are provisional.`:''}
+      </p>
+    </div>
+    <div class="actions" style="flex-direction:column;align-items:stretch">
+      ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">Inspect ${esc(e.id)}</button>`).join('')}
+    </div>
+  </section>
+
+  <div class="stats">
+    <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} not rated by engine</span></button>
+    <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>Allocation breaches</span><span class="v">${F.allocBreaches.length}</span><span class="x">${F.watch.length} on watch · ${F.concBreaches.length} above cap</span></button>
+    <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>Lowest projected cash</span><span class="v">${moneyM(F.lowest.projectedCash)}</span><span class="x">Floor ${moneyM(vp.liquidityFloor)} ${esc(DB.reporting.currency)} · ${fmtDay(F.lowest.period)}${liqProvisional()?' · provisional':''}</span></button>
+    <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Inputs passing validation</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} fail · verification blocked`:'Re-checked in browser'}</span></button>
+    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x">0 approved · draft unapproved</span></button>
+  </div>
+
+  <div class="grid">
+    <section class="card c7">
+      <div class="card-h"><div><div class="card-t">Allocation against policy</div><div class="card-s">Bar shows the permitted band, tick the target, dot the current weight · status computed by the engine</div></div>
+        <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
+      <div class="scroll-x"><table class="tbl tight">
+        <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Current</th><th class="num">Drift</th><th style="width:170px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
+        <tbody>${DB.policy.map(p=>`<tr data-asset="${esc(p.asset)}">
+          <td class="nw">${esc(p.asset)}</td>
+          <td class="num mut3">${pct(p.target)}</td>
+          <td class="num" data-k="current">${pct(p.current)}</td>
+          <td class="num ${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':'mut3'}">${pp(p.drift)}</td>
+          <td>${rangebar(p)}<div class="rb-scale"><span>${p.min}%</span><span>${p.max}%</span></div></td>
+          <td data-k="status">${bandTag(p)}</td></tr>`).join('')}
+        </tbody></table></div>
+    </section>
+
+    <section class="card c5">
+      <div class="card-h"><div><div class="card-t">Liquidity outlook</div><div class="card-s">Cumulative projected cash · line marks the ${money(vp.liquidityFloor)} floor</div></div>
+        ${liqProvisional()?'<span class="tag warn"><span class="dot warn"></span>Provisional</span>':''}</div>
+      <div class="card-b"><div class="liq">
+        ${DB.liquidity.map(l=>{ const bad = l.status==='CONSTRAINT', S = Math.max(vp.liquidityFloor*1.6, ...DB.liquidity.map(x=>x.projectedCash))*1.05; return `<div class="liq-row" data-period="${esc(l.period)}">
+          <div class="top"><span class="h">${fmtDay(l.period)} · net ${l.netFlow>=0?'+':'−'}${moneyM(Math.abs(l.netFlow))}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${moneyM(l.projectedCash)}</span></div>
+          <div class="liq-track" role="img" aria-label="${esc(l.period)} projected cash ${money(l.projectedCash)} against floor ${money(l.floor)}">
+            <div class="liq-fill ${bad?'bad':''}" style="width:${Math.max(0,Math.min(l.projectedCash/S*100,100))}%"></div>
+            <div class="liq-min" style="left:${l.floor/S*100}%"></div>
+          </div>
+          <div class="n">${esc(l.note||'')}${l.note?' · ':''}${bad?'below floor':'above floor'}</div></div>`;}).join('')}
+      </div>
+      ${F.stress.length?`<div class="card-s" style="margin:20px 0 4px">Stress scenarios · forecast flows scaled, same starting cash and floor</div>
+      <table class="tbl tight" style="margin:0 -14px;width:calc(100% + 28px)"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">Gap to floor</th></tr></thead><tbody>
+      ${F.stress.map(st=>`<tr data-scenario="${esc(st.name)}"><td>${esc(st.name)}<div class="sub">${esc(scenLabel(st))}</div></td>
+        <td class="num ${st.lowestCash<0?'t-crit':st.firstBreach?'t-warn':''}" data-k="lowestCash">${moneyM(st.lowestCash)}</td>
+        <td class="num" data-k="fundingGap">${moneyM(st.fundingGap)}</td></tr>`).join('')}
+      </tbody></table>`:''}
+      <p class="note">Projected cash starts from the ${esc(DB.policy.find(p=>/cash/i.test(p.asset))?.asset||'cash')} market value; flows are forecasts, not settled cash.</p></div>
+    </section>
+
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">Findings in engine order</div><div class="card-s">First ${Math.min(4,F.ex.length)} of ${F.ex.length} in the register</div></div>
+        <button class="btn ghost sm" data-goto="exceptions">View all</button></div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>Finding</th><th class="num">Observed</th><th>Rating</th></tr></thead>
+        <tbody>${F.ex.length?'':'<tr><td colspan="3" class="mut">No findings in this run.</td></tr>'}${F.ex.slice(0,4).map(e=>`
+          <tr class="link" data-goto-exc="${esc(e.id)}">
+            <td>${esc(e.title)}<div class="sub"><span class="mono">${esc(e.id)}</span> · ${esc(e.category)}${provisionalBy(e).length?' · <span class="t-warn">provisional</span>':''}</div></td>
+            <td class="num">${esc(e.observed)}</td>
+            <td>${sevTag(e.severity)}</td></tr>`).join('')}
+        </tbody></table></div>
+    </section>
+
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">Decision queue</div><div class="card-s">Proposed only · nothing here is approved or executed</div></div>
+        <button class="btn ghost sm" data-goto="briefing" data-scroll-to="s7">In briefing</button></div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>Item</th><th>Authority</th><th class="num">Due</th></tr></thead>
+        <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="3" class="mut">No decisions required.</td></tr>'}${DB.reviewQueue.map(r=>{ const dd = daysAfterCutoff(r.due); return `
+          <tr class="link" data-goto-exc="${esc(r.linked)}">
+            <td>${esc(r.item)}<div class="sub"><span class="mono">${esc(r.id)}</span> · ${esc(r.owner)}</div></td>
+            <td class="mut">${esc(r.authority)}</td>
+            <td class="num ${dd!==null&&dd<=4?'t-warn':''}">${fmtDay(r.due)}${dd!==null?`<div class="sub">cutoff +${dd}d</div>`:''}</td></tr>`;}).join('')}
+        </tbody></table></div>
+    </section>
+
+    <section class="card c4">
+      <div class="card-h"><div><div class="card-t">Manager oversight</div><div class="card-s">Watch-list entries from managers.csv</div></div></div>
+      <div class="card-b">
+        ${F.managers.length ? F.managers.map(e=>`<div class="mgr"><div class="n"><span>${esc(e.title)}</span>${tag('Watch list','warn',false)}</div>
+          <div class="w">${esc(e.risk)} <a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a></div></div>`).join('')
+          : '<p class="mut" style="font-size:13px">No manager on the watch list in this run.</p>'}
+        <p class="note">Organisational signals only. The engine copies supplied returns into the briefing but does not compute portfolio performance.</p>
+      </div>
+    </section>
+
+    <section class="card c4">
+      <div class="card-h"><div><div class="card-t">Input validation</div><div class="card-s">Engine checks, re-checked in the browser</div></div>
+        <button class="btn ghost sm" data-goto="data">Details</button></div>
+      <div class="card-b"><div class="rows">
+        ${V.checks.map(c=>`<div class="rowi"><span class="dot ${ST_TONE[c.computed]||''}"></span><span class="mono" style="flex:1">${esc(c.file)}</span><span class="${c.mismatch?'t-warn':'mut3'}" style="font-size:12px">${esc(label(c.computed))}${c.mismatch?' *':''}</span></div>`).join('')}
+      </div>
+      ${V.mismatches.length?`<p class="note">* The file declares a different status for ${plural(V.mismatches.length,'input')}. The re-checked result is shown.</p>`:''}</div>
+    </section>
+
+    <section class="card c4">
+      <div class="card-h"><div><div class="card-t">Briefing readiness</div><div class="card-s">Two separate gates: verification and approval</div></div>
+        <button class="btn primary sm" data-goto="briefing">Open</button></div>
+      <div class="card-b">
+        <div class="kvl"><span>Verification</span>${stTag(V.state)}</div>
+        <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
+        <div class="check" style="margin-top:6px"><span class="i t-ok">✓</span>Draft written by the engine · <span class="mono">${esc(short(DB.artifacts?.briefingSha256||''))}</span></div>
+        <div class="check"><span class="i t-ok">✓</span>${plural(DB.exceptions.length,'finding')} bound to run ${esc(DB.reporting.runId.slice(-12))}</div>
+        ${V.failing.length?`<div class="check"><span class="i t-crit">✕</span>Cannot be presented as verified until ${esc(V.failingFiles.join(', '))} pass</div>`:''}
+        <div class="check"><span class="i t-warn">!</span>${plural(DB.reviewQueue.length,'decision')} proposed, none approved</div>
+      </div>
+    </section>
+  </div>
+  ${foot()}`;
+}
+
+/* ============================================================
+   02 — EXCEPTIONS
+   ============================================================ */
+const EXC_STATE = { q:'', sev:'ALL', cat:'ALL', status:'ALL', sort:'ENGINE', sel:null };
+const RATING_FILTERS = ['ALL','HIGH','MEDIUM','LOW','UNRATED'];
+
+function filteredExceptions(){
+  const q = EXC_STATE.q.toLowerCase();
+  const list = DB.exceptions.map((e,i)=>({e,i})).filter(({e})=>
+    (EXC_STATE.sev==='ALL' || (EXC_STATE.sev==='UNRATED' ? e.severity==null : e.severity===EXC_STATE.sev)) &&
+    (EXC_STATE.cat==='ALL' || e.category===EXC_STATE.cat) &&
+    (EXC_STATE.status==='ALL' || e.status===EXC_STATE.status) &&
+    (!q || (e.id+e.title+e.category+e.rule+e.owner).toLowerCase().includes(q)));
+  const r = s => s==null ? 9 : sevRank[s];
+  list.sort((a,b)=> EXC_STATE.sort==='RATING' ? (r(a.e.severity)-r(b.e.severity)) || (a.i-b.i)
+    : EXC_STATE.sort==='DUE' ? String(a.e.timeline?.reviewDue||'9').localeCompare(String(b.e.timeline?.reviewDue||'9')) || (a.i-b.i)
+    : a.i-b.i);
+  return list.map(x=>x.e);
+}
+function regItems(list, sel){
+  if(!DB.exceptions.length) return '<div class="empty">This run recorded no findings. Every rule evaluated within policy.</div>';
+  if(!list.length) return '<div class="empty">No records match these filters.<br><button class="btn sm" style="margin-top:12px" data-reset>Clear filters</button></div>';
+  return list.map(e=>`
+    <button class="ri ${sel&&e.id===sel.id?'on':''}" role="option" aria-selected="${!!(sel&&e.id===sel.id)}" data-exc="${esc(e.id)}">
+      <span class="t"><span class="dot ${e.severity?SEV_TONE[e.severity]:(e.category==='Allocation'||e.category==='Liquidity'?'crit':'')}"></span><span>${esc(e.title)}</span></span>
+      <span class="m" style="display:block">${esc(e.id)} · ${esc(e.category)}</span>
+      <span class="r">${stTag(e.status)}${sevTag(e.severity)}${provTag(e)}</span>
+    </button>`).join('');
+}
+function excDetail(sel){
+  if(!sel) return `<section class="card"><div class="empty">${DB.exceptions.length?'Select a record from the register.':'Nothing to inspect: the register is empty for this run.'}</div></section>`;
+  const tone = sel.deviation.startsWith('+') ? 't-crit' : sel.deviation.startsWith('-') ? 't-warn' : '';
+  const tl = sel.timeline || {};
+  const due = daysAfterCutoff(tl.reviewDue);
+  const prov = provisionalBy(sel);
+  const review = DB.reviewQueue.find(r=>r.linked===sel.id);
+  return `
+  <section class="card">
+    <div class="dhead">
+      <div class="id"><button class="mono" data-copy="${esc(sel.id)}" title="Copy ID">${esc(sel.id)}</button><span>·</span><span>${esc(sel.category)}</span><span>·</span><span>Owner ${esc(sel.owner)}</span></div>
+      <h2>${esc(sel.title)}</h2>
+      <div class="tags">${sevTag(sel.severity)}${stTag(sel.status)}${sel.materiality?tag('Materiality ' + sel.materiality.toLowerCase() + ' (as supplied)', sel.materiality==='HIGH'?'warn':'', false):''}${provTag(sel)}</div>
+    </div>
+    ${prov.length?`<div class="sec" style="background:var(--warn-soft);padding-top:14px;padding-bottom:14px"><p style="font-size:13px;color:var(--warn)">Provisional. This finding depends on ${prov.map(f=>`<span class="mono">${esc(f)}</span> (${esc(failText(checkOf(f)))})`).join(', ')}. It stays visible for investigation but cannot be cited as verified.</p></div>`:''}
+
+    <div class="sec">
+      <div class="figs">
+        <div class="fig"><div class="k">Observed</div><div class="v">${esc(sel.observed)}</div></div>
+        <div class="fig"><div class="k">Permitted</div><div class="v">${esc(sel.permitted)}</div></div>
+        <div class="fig"><div class="k">Deviation</div><div class="v ${tone}">${esc(sel.deviation)}</div></div>
+      </div>
+      <p class="note">Rule <span class="mono">${esc(sel.rule)}</span> · ${esc(sel.ruleRef)}</p>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">Rationale</span><span class="sec-s">Text produced by the engine or copied from the source file</span></div>
+      <p class="prose">${esc(sel.risk)}</p>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">Proposed next step</span><span class="sec-s">Decision authority rests with people, not the system</span></div>
+      <p class="prose">${sel.action?esc(sel.action):'<span class="mut3">The engine generated no review item for this finding.</span>'}</p>
+      <div class="kv" style="margin-top:16px">
+        <div><div class="k">Owner</div><div class="v">${esc(sel.owner)}</div></div>
+        <div><div class="k">Review item</div><div class="v">${review?`<span class="mono">${esc(review.id)}</span> · ${esc(review.authority)}`:'None'}</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">Timeline</span>${due!==null?`<span class="sec-s ${due<=4?'t-warn':''}">Review due ${due} days after the period end</span>`:''}</div>
+      <div class="steps">
+        <div class="step done"><div class="k">Detected</div><div class="v">${esc(tl.detected||sel.detected)}</div></div>
+        <div class="step"><div class="k">Investigated</div><div class="v">${esc(tl.investigated||'—')}</div></div>
+        <div class="step ${due!==null&&due<=4?'due':''}"><div class="k">Review due</div><div class="v ${due!==null&&due<=4?'t-warn':''}">${esc(tl.reviewDue||'—')}</div></div>
+        <div class="step"><div class="k">Disposition</div><div class="v">${esc(tl.disposition||'—')}</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">Source evidence</span><span class="sec-s">${SOURCE.kind==='bundled'?'Engine run on data/sample':'As declared by the imported file'}</span></div>
+      <div class="kv">
+        <div><div class="k">Input files</div><div class="v m">${sourcesOf(sel).map(f=>`${esc(f)} <span class="${V.failingFiles.includes(f)?'t-warn':'t-ok'}">${V.failingFiles.includes(f)?'fails':'passes'}</span>`).join('<br>')}</div></div>
+        <div><div class="k">Evaluated by</div><div class="v m">${esc(sel.facts.evaluated_by||'—')}</div></div>
+        <div><div class="k">Run</div><div class="v m"><a href="#" data-goto-run="${esc(sel.facts.run)}">${esc(sel.facts.run)}</a></div></div>
+        <div><div class="k">Input rows</div><div class="v m">${esc(sel.facts.input_rows||'—')}</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span class="sec-t">Decision trail</span><span class="sec-s">Recorded events only</span></div>
+      <div class="trail">${(sel.trail||[]).map(t=>`<div class="tev"><span class="p"></span><div>
+        <div class="h"><b>${esc(label(t.state))}</b><span class="mono mut3">${esc(t.ts)}</span></div>
+        <div class="w">${esc(t.note)}</div></div></div>`).join('') || '<p class="mut">No events recorded.</p>'}</div>
+      <p class="note">No human approval exists for this record. Any approval must come from the authorised workflow, not this interface.</p>
+    </div>
+    <div class="sec" style="padding-bottom:6px">
+      <div class="sec-h"><span class="sec-t">System facts</span><button class="btn sm" data-copy-json="${esc(sel.id)}">Copy JSON</button></div>
+    </div>
+    <div class="scroll-x" style="border-top:1px solid var(--line)"><table class="tbl facts"><tbody>
+      ${Object.entries(sel.facts).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
+    </tbody></table></div>
+  </section>`;
+}
+function currentSel(list){
+  const sel = list.find(e=>e.id===EXC_STATE.sel) || list[0];
+  if(sel) EXC_STATE.sel = sel.id;
+  return sel;
+}
+function renderExceptions(){
+  const list = filteredExceptions(), sel = currentSel(list);
+  const cats = [...new Set(DB.exceptions.map(e=>e.category))];
+  const sts = [...new Set(DB.exceptions.map(e=>e.status))];
+  const provCount = DB.exceptions.filter(e=>provisionalBy(e).length).length;
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${sourceLine()}<span>Findings exported from the engine's audit exception list</span></div>
+      <h1 class="title">Exception register</h1>
+      <p class="lede">Select a record to inspect it without losing your place. Use <span class="kbd" style="margin:0">↑</span> <span class="kbd" style="margin:0">↓</span> to move and <span class="kbd" style="margin:0">/</span> to search. Ratings appear only where the source supplies one.</p>
+    </div>
+    <div class="actions"><button class="btn" data-goto="policy">Policy limits</button><button class="btn" data-goto="briefing" data-scroll-to="s6">Briefing §6</button></div>
+  </div>
+  <div class="split">
+    <section class="card reg">
+      <div class="filters">
+        <label class="search" for="exc-search">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="exc-search" type="text" placeholder="Search ID, title, rule or owner" value="${esc(EXC_STATE.q)}" autocomplete="off">
+          <span class="kbd">/</span>
+        </label>
+        <div class="frow">
+          <div class="seg" role="group" aria-label="Rating">${RATING_FILTERS.map(s=>`<button class="${EXC_STATE.sev===s?'on':''}" data-fsev="${s}" aria-pressed="${EXC_STATE.sev===s}">${s==='ALL'?'All':s==='UNRATED'?'Not rated':label(s)}</button>`).join('')}</div>
+        </div>
+        <div class="frow">
+          <select class="sel" id="f-cat" aria-label="Category"><option value="ALL">All categories</option>${cats.map(c=>`<option value="${esc(c)}" ${EXC_STATE.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+          <select class="sel" id="f-st" aria-label="Status"><option value="ALL">Any status</option>${sts.map(s=>`<option value="${esc(s)}" ${EXC_STATE.status===s?'selected':''}>${esc(label(s))}</option>`).join('')}</select>
+          <select class="sel" id="f-sort" aria-label="Sort order"><option value="ENGINE" ${EXC_STATE.sort==='ENGINE'?'selected':''}>Engine order</option><option value="RATING" ${EXC_STATE.sort==='RATING'?'selected':''}>By rating</option><option value="DUE" ${EXC_STATE.sort==='DUE'?'selected':''}>By due date</option></select>
+        </div>
+      </div>
+      <div class="reg-meta"><span id="reg-count">${list.length} of ${DB.exceptions.length} records</span><span>${DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length} open${provCount?` · ${provCount} provisional`:''}</span></div>
+      <div class="reg-list" id="reg-list" role="listbox" aria-label="Exceptions">${regItems(list, sel)}</div>
+    </section>
+    <div id="exc-detail">${excDetail(sel)}</div>
+  </div>
+  ${foot()}`;
+}
+function refreshExceptions(){
+  const list = filteredExceptions(), sel = currentSel(list);
+  $('#reg-list').innerHTML = regItems(list, sel);
+  $('#reg-count').textContent = `${list.length} of ${DB.exceptions.length} records`;
+  $('#exc-detail').innerHTML = excDetail(sel);
+  document.querySelectorAll('[data-fsev]').forEach(b=>{ const on = b.dataset.fsev===EXC_STATE.sev; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+}
+
+/* ============================================================
+   03 — IC BRIEFING (browser rendition of the engine's draft; same section order)
+   ============================================================ */
+const BRIEF_SECTIONS = [
+  ['s1','Executive summary'],['s2','Asset allocation'],['s3','Performance and risk'],['s4','Liquidity outlook'],
+  ['s5','Manager and operational updates'],['s6','Compliance and risk exceptions'],['s7','Decisions and human review required'],
+  ['s8','Open items from prior week'],['s9','Data lineage and limitations']
+];
+function brief(){
+  const F = facts(), vp = DB.validationPolicy, r = DB.reporting;
+  const sourceText = SOURCE.kind==='bundled'
+    ? `Engine run ${r.runId} on the synthetic sample data, bundled with this page.`
+    : `Imported file ${SOURCE.name}${SOURCE.sha256?` (file SHA-256 ${short(SOURCE.sha256)}, computed on import)`:''}: structurally validated, provenance not independently verified.`;
+  return {
+    summary: [
+      r.totalMarketValue!=null ? `Portfolio market value (input values): ${money(r.totalMarketValue)}` : null,
+      'Net portfolio performance vs. benchmark: not calculated by the engine.',
+      `Asset allocation: ${F.allocBreaches.length} breach(es), ${F.watch.length} watch condition(s)`,
+      `Asset-class concentration: ${F.concBreaches.length} cap breach(es)`,
+      `Liquidity: ${F.constraints.length?'Constraint':'No floor breach in supplied forecast'}; ${money(vp.liquidityFloor)} floor`,
+      `Open compliance exceptions: ${F.compliance.length} (including ${F.highCompliance.length} High)`,
+      `Manager watch-list items: ${F.managers.length}`,
+      `Items requiring human decisions / review: ${DB.reviewQueue.length}`,
+      F.worstStress ? `Liquidity stress (${F.stress.length} deterministic scenarios): worst is ${F.worstStress.name}, lowest projected cash ${money(F.worstStress.lowestCash)} on ${F.worstStress.lowestPeriod}${F.worstStress.lowestCash<0?', below zero':''}` : null
+    ].filter(Boolean),
+    lineage: [
+      `Inputs: ${DB.inputs.map(i=>i.file).join(', ')}. Each SHA-256 was matched to the manifest by the engine (${DB.manifest.verified}/${DB.manifest.inputsHashed}).`,
+      `Policy version (source metadata): ${r.policyVersion ?? 'not provided'}. Source verification claim: ${r.sourceVerifiedClaim?'claimed, not independently verified':'not claimed'}.`,
+      `Allocation percentages use current provided values; no look-through, FX conversion, derivatives, commitments or leverage treatment.`,
+      sourceText,
+      `Authoritative draft: ${DB.artifacts?.briefing||'briefing.md'}, SHA-256 ${DB.artifacts?.briefingSha256||'—'}; audit evidence ${DB.artifacts?.audit||'—'}. Local JSON audit records are not immutable.`
+    ],
+    inputLines: V.failing.length ? V.failing.map(c=>`${c.file} is ${failText(c)}.`) : [],
+    warnings: V.contract.filter(c=>c.level==='warning' && c.violations.length).map(c=>`${c.id} ${c.desc}: ${c.violations.join('; ')}.`)
+  };
+}
+function briefingMarkdown(){
+  const B = brief(), r = DB.reporting;
+  return `# Weekly Portfolio Monitoring Briefing — browser summary
+STATUS: DRAFT_UNAPPROVED · VERIFICATION: ${V.state}
+This summary is rendered in the browser from run_output.json. The authoritative draft is ${DB.artifacts?.briefing||'briefing.md'} (SHA-256 ${DB.artifacts?.briefingSha256||'—'}), written by the engine in run ${r.runId}.
+
+Institution: ${r.institution||'—'} · Period ${r.period} · Cutoff ${r.cutoff} · Committee ${r.committeeDate}
+
+## 1. Executive summary
+${B.summary.map(x=>`- ${x}`).join('\n')}
+
+## 2. Asset allocation
+${DB.policy.map(p=>`- ${p.asset}: target ${pct(p.target)}, range ${pct(p.min)}–${pct(p.max)}, current ${pct(p.current)}, drift ${pp(p.drift)} — ${p.status}${p.concentrationStatus==='BREACH'?' / CONCENTRATION BREACH':''}`).join('\n')}
+
+## 4. Liquidity outlook
+${DB.liquidity.map(l=>`- ${l.period}: in ${money(l.inflows)}, out ${money(l.outflows)}, projected cash ${money(l.projectedCash)} — ${l.status}`).join('\n')}
+
+${(DB.liquidityStress||[]).length?'### Liquidity stress\n'+DB.liquidityStress.map(st=>`- ${st.name} (outflows ×${st.outflowMultiplier}, inflows −${st.inflowHaircutPct}%): lowest ${money(st.lowestCash)} on ${st.lowestPeriod}; first breach ${st.firstBreach||'none'}; funding gap ${money(st.fundingGap)}`).join('\n')+'\n\n':''}## 6. Findings
+${DB.exceptions.map(e=>`- ${e.id} [${e.severity??'NOT RATED'}] ${e.title} — observed ${e.observed}, permitted ${e.permitted}${provisionalBy(e).length?' [provisional]':''}`).join('\n') || '- None'}
+
+## 7. Decisions and human review required
+${DB.reviewQueue.map(q=>`- ${q.id} ${q.item} — owner ${q.owner}; authority: ${q.authority}; due ${q.due}`).join('\n') || '- None'}
+
+## 9. Data lineage and limitations
+${[...B.lineage, ...B.inputLines, ...B.warnings].map(x=>`- ${x}`).join('\n')}
+`;
+}
+function renderBriefing(){
+  const B = brief(), F = facts(), vp = DB.validationPolicy, r = DB.reporting;
+  const h2 = (id, n) => `<h2 id="${id}"><span class="no">${String(n).padStart(2,'0')}</span>${BRIEF_SECTIONS[n-1][1]}</h2>`;
+  const blocked = V.state==='BLOCKED_DATA_QUALITY';
+  const run = DB.runs.find(x=>x.id===r.runId) || DB.runs[0];
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${stTag(V.state)}${sourceLine()}</div>
+      <h1 class="title">Investment Committee briefing</h1>
+      <p class="lede">Rendered here from the run output. The authoritative draft is the engine's <span class="mono">${esc(DB.artifacts?.briefing||'briefing.md')}</span>; its SHA-256 is recorded in the audit evidence.${blocked?' This draft cannot be presented as verified until the failing inputs are refreshed and the engine re-runs.':''}</p>
+    </div>
+    <div class="actions">
+      <button class="btn" data-goto-run="${esc(r.runId)}">Inspect run</button>
+      <button class="btn primary" id="export-md">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Export summary</button>
+    </div>
+  </div>
+
+  <div class="brief">
+    <nav class="toc" id="toc" aria-label="Contents">
+      <div class="l">Contents</div>
+      ${BRIEF_SECTIONS.map(([id,l],i)=>`<a href="#" data-scroll="${id}" class="${i===0?'on':''}"><span>${i+1}</span>${l}</a>`).join('')}
+    </nav>
+
+    <article class="paper" id="doc">
+      <div class="wm" aria-hidden="true">${blocked?'Not verified':'Draft · unapproved'}</div>
+      <div class="lh">
+        <div><b>${esc(r.institution||'Investment Office')}</b><br>Investment Committee ${esc(r.committeeDate)} · run ${esc(r.runId)}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+          <span class="stamp">DRAFT_UNAPPROVED</span>
+          ${blocked?'<span class="stamp">BLOCKED_DATA_QUALITY</span>':''}
+          ${r.datasetType==='synthetic_demo'?'<span class="stamp" style="color:#8b5c14;border-color:rgba(139,92,20,.4)">SYNTHETIC DEMONSTRATION</span>':''}
+        </div>
+      </div>
+      <h1>Weekly portfolio monitoring briefing</h1>
+      <div class="meta">Reporting period ${esc(r.period)} · Data cutoff ${esc(r.cutoffLocal||r.cutoff)}<br>Engine ${esc(r.engineVersion)} · Policy version ${esc(r.policyVersion??'not provided')}</div>
+      ${blocked?`<div class="callout"><b>Not verified.</b> ${esc(V.failing.map(c=>`${c.file} is ${failText(c)}`).join('; '))}. Findings that depend on these inputs are marked provisional.</div>`:''}
+
+      ${h2('s1',1)}
+      <ul>${B.summary.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+
+      ${h2('s2',2)}
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Range</th><th class="num">Current</th><th class="num">Drift</th><th>Status</th></tr></thead>
+      <tbody>${DB.policy.map(p=>`<tr>
+        <td>${esc(p.asset)}</td><td class="num">${pct(p.target)}</td><td class="num">${p.min}–${p.max}%</td><td class="num"><b>${pct(p.current)}</b></td>
+        <td class="num ${p.status==='BREACH'?'p-crit':''}">${pp(p.drift)}</td><td>${bandTag(p)}${p.concentrationStatus==='BREACH'?' '+tag('Above cap','crit'):''}</td></tr>`).join('')}
+      </tbody></table></div>
+
+      ${h2('s3',3)}
+      <p>The run output carries no performance figures. The engine's draft lists the supplied asset-class returns and their arithmetic excess, explicitly <b>not</b> a verified portfolio return or risk assessment. Stress tests, factor exposures, leverage, counterparty and currency exposures are not provided.</p>
+
+      ${h2('s4',4)}
+      <p>Projected cash begins at the cash asset-class market value. Flows are forecasts, not confirmed settlements. Floor: ${esc(money(vp.liquidityFloor))}.</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>Period</th><th class="num">Inflows</th><th class="num">Outflows</th><th class="num">Projected cash</th><th>Status</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
+      <tbody>${DB.liquidity.map(l=>`<tr><td><span class="nw">${esc(l.period)}</span><div class="sub" style="color:var(--paper-mute)">${esc(l.note||'')}</div></td><td class="num">${amount(l.inflows)}</td><td class="num">${amount(l.outflows)}</td>
+        <td class="num ${l.status==='CONSTRAINT'?'p-crit':''}"><b>${amount(l.projectedCash)}</b></td><td>${stTag(l.status)}</td></tr>`).join('')}</tbody></table></div>
+      ${F.stress.length?`<p><b>Liquidity stress.</b> Each scenario scales every supplied flow (outflows multiplied, inflows cut by a haircut) from the same starting cash. These are deterministic scenarios, not probabilities, and they do not model the market liquidity of other assets.</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">On</th><th class="num">First breach</th><th class="num">Gap to floor</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
+      <tbody>${F.stress.map(st=>`<tr><td>${esc(st.name)}<div class="sub" style="color:var(--paper-mute)">${esc(scenLabel(st))}</div></td>
+        <td class="num ${st.lowestCash<0?'p-crit':''}"><b>${amount(st.lowestCash)}</b></td><td class="num">${esc(st.lowestPeriod)}</td><td class="num">${esc(st.firstBreach||'None')}</td><td class="num">${amount(st.fundingGap)}</td></tr>`).join('')}</tbody></table></div>`:''}
+
+      ${h2('s5',5)}
+      ${F.managers.length?`<ul>${F.managers.map(e=>`<li><b>${esc(e.title)}.</b> ${esc(e.risk)} Next step: ${esc(e.action||'—')} (${esc(e.owner)}, due ${esc(e.timeline?.reviewDue||'—')}).</li>`).join('')}</ul>`:'<p>No manager on the watch list.</p>'}
+
+      ${h2('s6',6)}
+      <p>Priority follows the materiality labels supplied in compliance.csv; the engine does not infer root causes.</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>Finding</th><th>Rating</th><th class="num">Observed · permitted</th></tr></thead>
+      <tbody>${DB.exceptions.length?'':'<tr><td colspan="3">None reported</td></tr>'}${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
+        <td>${esc(e.title)}<div class="sub" style="color:var(--paper-mute)"><span class="mono">${esc(e.id)}</span> · ${esc(e.category)}${provisionalBy(e).length?' · provisional':''}</div></td>
+        <td>${sevTag(e.severity)}</td>
+        <td class="num">${esc(e.observed)}<div class="sub" style="color:var(--paper-mute)">${esc(e.permitted)}</div></td></tr>`).join('')}
+      </tbody></table></div>
+
+      ${h2('s7',7)}
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>Decision</th><th>Owner · authority</th><th class="num">Deadline</th><th>State</th></tr></thead>
+      <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="4">None reported</td></tr>'}${DB.reviewQueue.map(q=>`<tr>
+        <td>${esc(q.item)}<div class="sub" style="color:var(--paper-mute)">${esc(q.nextStep||'')}</div></td>
+        <td>${esc(q.owner)}<div class="sub" style="color:var(--paper-mute)">${esc(q.authority)}</div></td><td class="num">${esc(q.due)}</td>
+        <td>${tag(q.state,'info')}</td></tr>`).join('')}
+      </tbody></table></div>
+      <p><b>Execution boundary.</b> The engine never executes trades, transfers cash, terminates managers, approves exceptions or grants delegated authority.</p>
+
+      ${h2('s8',8)}
+      <p>Not provided in the supplied data. <b>Do not interpret this as zero outstanding items.</b></p>
+
+      ${h2('s9',9)}
+      <ul>${[...B.lineage, ...B.inputLines].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      ${B.warnings.length?`<div class="callout"><b>Consistency warnings.</b> ${esc(B.warnings.join(' '))}</div>`:''}
+
+      <div class="sig">
+        <div><div class="line"></div>Chief Investment Officer · not signed</div>
+        <div><div class="line"></div>IC Chair · not signed</div>
+        <div><div class="line"></div>Compliance · not signed</div>
+      </div>
+    </article>
+
+    <aside class="rail">
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Readiness</div><div class="card-s">Verification and approval are separate gates</div></div></div>
+        <div class="card-b" style="padding-top:8px;padding-bottom:8px">
+          <div class="kvl"><span>Verification</span>${stTag(V.state)}</div>
+          <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
+          <div class="kvl"><span>Failing inputs</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
+          <div class="kvl"><span>Provisional findings</span><span class="mono">${DB.exceptions.filter(e=>provisionalBy(e).length).length}</span></div>
+          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':'Imported · unattested'}</span></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Authoritative draft</div><div class="card-s">Written by the engine in this run</div></div></div>
+        <div class="card-b">
+          <div class="hash">${esc(DB.artifacts?.briefing||'briefing.md')}<br>sha256 ${esc(DB.artifacts?.briefingSha256||'—')}</div>
+          <button class="btn sm" style="margin-top:12px" data-copy="${esc(DB.artifacts?.briefingSha256||'')}" data-copy-what="briefing SHA-256">Copy hash</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Associated run</div><div class="card-s">${esc(label(run.status))} · ${esc(run.started)}</div></div></div>
+        <div class="card-b">
+          <div class="hash">${esc(run.id)}<br>${run.findings} findings · ${run.reviewItems ?? '—'} review items</div>
+          <button class="btn sm" style="margin-top:12px" data-goto-run="${esc(run.id)}">Open run record</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+  ${foot()}`;
+}
+let tocObserver = null;
+function wireToc(){
+  if(tocObserver){ tocObserver.disconnect(); tocObserver = null; }
+  if(currentRoute!=='briefing' || !('IntersectionObserver' in window)) return;
+  tocObserver = new IntersectionObserver(entries=>{
+    entries.forEach(en=>{ if(en.isIntersecting) document.querySelectorAll('#toc a').forEach(a=>a.classList.toggle('on', a.dataset.scroll===en.target.id)); });
+  }, { root: $('#main'), rootMargin: '0px 0px -70% 0px' });
+  BRIEF_SECTIONS.forEach(([id])=>{ const el = document.getElementById(id); if(el) tocObserver.observe(el); });
+}
+
+/* ============================================================
+   04 — DATA QUALITY & SOURCE
+   ============================================================ */
+const resTag = r => r==='PASS' ? '<span class="res t-ok">✓ pass</span>' : r==='FAIL' ? '<span class="res t-crit">✕ fail</span>' : r==='NOT_MEASURED' ? '<span class="res mut3">— not measured</span>' : '<span class="res mut3">— exempt</span>';
+function renderData(){
+  const vp = DB.validationPolicy, errorsN = V.contract.filter(c=>c.level==='error'&&c.violations.length).length, warnN = V.contract.filter(c=>c.level==='warning'&&c.violations.length).length;
+  const run = reportedRun(DB);
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${sourceLine()}${stTag(V.state)}</div>
+      <h1 class="title">Data quality and sources</h1>
+      <p class="lede">The engine validates every input before any rule runs and refuses to produce a briefing if one fails. This page re-checks the result, so an imported file is held to the same rules.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card c12" id="run-source">
+      <div class="card-h"><div><div class="card-t">Run source</div><div class="card-s">What this page is showing, and what has actually been checked</div></div>
+        <div class="actions">
+          <button class="btn sm" data-copy-contract>Copy contract example</button>
+          ${SOURCE.kind!=='bundled'?'<button class="btn sm" data-revert>Back to sample run</button>':''}
+          <button class="btn primary sm" data-load>Import run output</button>
+        </div></div>
+      <div class="card-b">
+        <div class="grid" style="gap:20px">
+          <div class="c7"><div class="kv">
+            <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:esc(SOURCE.name)}</div></div>
+            <div><div class="k">Loaded</div><div class="v m">${SOURCE.loadedAt?esc(SOURCE.loadedAt):'At page load'}</div></div>
+            <div><div class="k">File fingerprint (SHA-256) · computed here</div><div class="v m">${SOURCE.sha256?esc(SOURCE.sha256):SOURCE.kind==='bundled'?'Not applicable: no file was imported':'Unavailable in this browser'}</div></div>
+            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':'<span class="t-info">Not independently verified</span>'}</div></div>
+            <div><div class="k">Contract</div><div class="v">v${esc(DB.contractVersion)} · ${errorsN?'<span class="t-crit">Hard checks failing</span>':'all hard checks pass'} · ${warnN} warnings</div></div>
+            <div><div class="k">Size</div><div class="v m">${SOURCE.bytes?SOURCE.bytes.toLocaleString()+' bytes':'—'}</div></div>
+          </div>
+          <p class="note">Checked here: the JSON structure, ${INVARIANTS.length} consistency rules, input age recomputed from timestamps against the run's own freshness limit. The fingerprint identifies the imported file; it does not prove the engine produced it. To prove provenance, re-run the engine on the same inputs and compare the briefing SHA-256.</p></div>
+          <div class="c5"><label class="drop" id="drop" for="file-in" tabindex="0">Drop run_output.json here<br><span class="mut3" style="font-size:12px">or press Enter to choose a file · max 5 MB · read locally, never uploaded</span></label></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card c12">
+      <div class="card-h"><div><div class="card-t">Input validation</div><div class="card-s">Age = data cutoff (${esc(DB.reporting.cutoff)}) − input as-of · limit ${vp.freshnessMaxH}h from ${esc(vp.freshnessSource||'the run')} · SHA-256 matched by the engine</div></div>
+        ${V.failing.length?tag(`${V.failing.length} failing`,'crit'):tag('All passing','ok')}</div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>Input</th><th>Source · owner</th><th>As of</th><th class="num">Age at cutoff</th><th>Freshness</th><th>Schema</th><th>SHA-256</th><th>Result</th></tr></thead>
+        <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
+          <td class="mono">${esc(c.file)}<div class="sub" style="font-family:var(--sans)">${esc(i.classification)}</div></td>
+          <td class="mut">${esc(i.source)}<div class="sub">${esc(i.owner)}</div></td>
+          <td class="mono mut" style="white-space:nowrap">${esc(i.asOf)}</td>
+          <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}${c.ageMismatch?`<div class="decl">declared ${esc(i.freshness)}</div>`:''}${c.ageIssue?`<div class="decl" style="color:var(--crit)">${esc(c.ageIssue)}</div>`:''}</td>
+          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
+          <td title="${esc(i.sha256)}">${resTag(c.hashed)}<div class="sub mono">${esc(short(i.sha256))}</div></td>
+          <td>${stTag(c.computed)}${c.mismatch?`<div class="decl">File declares ${esc(label(c.declared))}</div>`:''}</td></tr>`;}).join('')}
+        </tbody></table></div>
+    </section>
+
+    ${V.failing.map(c=>`
+    <section class="card c6 ${c.computed==='INVALID'?'edge-crit':'edge-warn'}">
+      <div class="card-h"><div><div class="card-t">${c.computed==='STALE'?'Freshness':c.computed==='PARTIAL'?'Completeness':'Integrity'} failure · ${esc(c.file)}</div><div class="card-s">Blocks verification · display continues</div></div>${stTag(c.computed)}</div>
+      <div class="card-b">
+        <p class="prose" style="font-size:13.5px">${esc(c.file)} is ${esc(failText(c))}. The engine would have refused this input; the file was produced or altered outside a normal run.</p>
+        <ul class="bullets">
+          <li>Dependent findings: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>`).join(', ') || 'none in the register'}.</li>
+          <li>Refresh the file, update the manifest, re-run the engine and import the new output.</li>
+        </ul>
+      </div>
+    </section>`).join('')}
+
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">Engine validation</div><div class="card-s">Checks the engine's loader enforces before any rule runs</div></div>${run&&run.status==='DRAFT_CREATED'?tag('Passed','ok'):tag('Not passed','crit')}</div>
+      <div class="card-b">
+        <ul class="bullets" style="margin-top:0">${(vp.engineChecks||[]).map(x=>`<li>${esc(x)}</li>`).join('') || '<li>Not listed in this file.</li>'}</ul>
+        <p class="note">The engine fails closed: a run that reached the export passed every check, otherwise it records BLOCKED_DATA_QUALITY and writes no briefing.</p>
+      </div>
+    </section>
+
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">Manifest</div><div class="card-s">data_manifest.json · declared provenance of every input</div></div>${tag(`${DB.manifest.verified}/${DB.manifest.inputsHashed} matched by engine`, DB.manifest.verified===DB.manifest.inputsHashed?'ok':'crit', false)}</div>
+      <div class="card-b">
+        <div class="kv"><div><div class="k">Dataset</div><div class="v m">${esc(DB.manifest.datasetId||DB.reporting.datasetId||'—')}</div></div><div><div class="k">Run time</div><div class="v m">${esc(DB.manifest.generated)}</div></div></div>
+        <div class="k mut3" style="font-size:12px;margin:16px 0 6px">SHA-256 of data_manifest.json, as observed by the engine</div>
+        <div class="hash">${esc(DB.manifest.fullHash)}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
+          <p class="note" style="margin:0">Hashes detect change since the manifest was written. They do not prove the source values are true.</p>
+          <button class="btn sm" data-copy="${esc(DB.manifest.fullHash)}" data-copy-what="manifest hash">Copy hash</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card c12">
+      <div class="card-h"><div><div class="card-t">Contract and consistency checks</div><div class="card-s">Same rules and IDs as contract/validate_contract.py · errors reject an imported file, warnings are shown</div></div>
+        ${errorsN?tag(`${errorsN} failing`,'crit'):warnN?tag(`${warnN} warnings`,'warn'):tag('All passing','ok')}</div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th style="width:64px">Rule</th><th>Check</th><th style="width:110px">Result</th><th>Detail</th></tr></thead>
+        <tbody>${V.contract.map(c=>`<tr data-rule="${c.id}">
+          <td class="mono mut3">${c.id}</td><td>${esc(c.desc)}</td>
+          <td>${!c.violations.length?'<span class="res t-ok">✓ pass</span>':c.level==='error'?'<span class="res t-crit">✕ error</span>':'<span class="res t-warn">! warning</span>'}</td>
+          <td class="mut" style="font-size:12.5px">${c.violations.map(esc).join('<br>')||'—'}</td></tr>`).join('')}
+        </tbody></table></div>
+    </section>
+  </div>
+  ${foot()}`;
+}
+
+/* ============================================================
+   05 — RUNS & AUDIT (from the engine's audit folder)
+   ============================================================ */
+const RUN_STATE = { sel:null };
+function renderRuns(){
+  const sel = DB.runs.find(r=>r.id===RUN_STATE.sel) || DB.runs[0];
+  RUN_STATE.sel = sel.id;
+  const isLoaded = sel.id === DB.reporting.runId;
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${sourceLine()}<span>Read from the engine's local audit records · not tamper-evident</span></div>
+      <h1 class="title">Runs and audit</h1>
+      <p class="lede">Every engine execution recorded in the audit folder, including blocked runs. Only the reported run's findings are in this file.</p>
+    </div>
+  </div>
+  <div class="split" style="grid-template-columns:360px minmax(0,1fr)">
+    <section class="card reg">
+      <div class="card-h"><div><div class="card-t">Execution history</div><div class="card-s">${plural(DB.runs.length,'audit record')}</div></div></div>
+      <div class="reg-list" style="max-height:calc(100vh - 260px)" role="listbox" aria-label="Runs">
+        ${DB.runs.map(r=>`
+        <button class="ri ${r.id===sel.id?'on':''}" data-run="${esc(r.id)}" role="option" aria-selected="${r.id===sel.id}">
+          <span class="t"><span class="dot ${ST_TONE[r.status]||''}"></span><span class="mono" style="font-size:12.5px">${esc(r.id)}</span></span>
+          <span class="m" style="display:block">${esc(r.started)}</span>
+          <span class="r">${stTag(r.status)}<span class="e">${r.findings} findings · ${esc(r.engine)}</span></span>
+        </button>`).join('')}
+      </div>
+    </section>
+    <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+      <section class="card">
+        <div class="dhead">
+          <div class="id"><button class="mono" data-copy="${esc(sel.id)}" title="Copy run ID">${esc(sel.id)}</button><span>·</span><span>Engine execution record</span>${isLoaded?'<span>·</span><span>reported run</span>':''}</div>
+          <h2>${sel.period?`Run for ${esc(sel.period)}`:`Run started ${esc(sel.started)}`}</h2>
+          <div class="tags">${stTag(sel.status)}${sel.approval&&sel.approval!=='—'?tag(sel.approval, sel.approval==='DRAFT_UNAPPROVED'?'crit':'', true):''}${isLoaded?stTag(V.state):''}</div>
+        </div>
+        <div class="sec"><div class="kv">
+          <div><div class="k">Engine rule version</div><div class="v m">${esc(sel.engine)}</div></div>
+          <div><div class="k">Dataset</div><div class="v m">${esc(sel.dataset||'Not recorded in audit')}</div></div>
+          <div><div class="k">Started (UTC)</div><div class="v m">${esc(sel.started)}</div></div>
+          <div><div class="k">Findings / review items</div><div class="v m">${sel.findings} / ${sel.reviewItems ?? '—'}</div></div>
+          <div><div class="k">Errors</div><div class="v m ${sel.errors?'t-crit':''}">${sel.errors}</div></div>
+          <div><div class="k">Audit record</div><div class="v m">${esc(sel.artifact||'—')}</div></div>
+        </div></div>
+        ${sel.errorDetail?`<div class="sec"><div class="sec-h"><span class="sec-t t-crit">Blocking error</span><span class="sec-s">Run produced no briefing</span></div>
+          <div class="code">${esc(sel.errorDetail)}</div>
+          <p class="note">The engine fails closed. Correct the input, update the manifest if the change is intended, and re-run.</p></div>`:''}
+      </section>
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Hashes recorded by the engine</div><div class="card-s">From the audit record · not recomputed here</div></div></div>
+        <div class="scroll-x"><table class="tbl facts"><tbody>
+          <tr><td>briefing_sha256</td><td>${esc(sel.briefingHash)}</td></tr>
+          <tr><td>data_manifest.json</td><td>${esc(sel.manifest||'—')}</td></tr>
+          ${isLoaded?DB.inputs.map(i=>`<tr><td>${esc(i.file)}</td><td>${esc(i.sha256)}</td></tr>`).join(''):''}
+        </tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Findings from this run</div><div class="card-s">Each links to its record in the register</div></div></div>
+        ${sel.findings===0 && !isLoaded
+          ? `<div class="empty">${sel.status==='BLOCKED_DATA_QUALITY'?'No findings: the run was blocked before any rule ran.':'No findings recorded.'}</div>`
+          : isLoaded
+            ? (DB.exceptions.length?`<div class="scroll-x"><table class="tbl"><tbody>${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
+                <td>${esc(e.title)}<div class="sub"><span class="mono">${esc(e.id)}</span></div></td>
+                <td style="width:120px">${sevTag(e.severity)}</td><td style="width:120px">${stTag(e.status)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No findings in this run.</div>')
+            : `<div class="empty">This run recorded ${plural(sel.findings,'finding')}; their details are in its audit record, not in this file.</div>`}
+      </section>
+      <section class="card">
+        <div class="card-h"><div><div class="card-t">Storage integrity statement</div></div></div>
+        <div class="card-b"><p class="prose" style="font-size:13.5px">The engine writes each audit record once, with exclusive file creation. <b style="color:var(--ink);font-weight:500">That is not an immutable audit trail:</b> anyone with access to the folder can alter or delete it. Production use needs append-only storage with retention controls.</p></div>
+      </section>
+    </div>
+  </div>
+  ${foot()}`;
+}
+
+/* ============================================================
+   06 — POLICY & LIMITS
+   ============================================================ */
+function renderPolicy(){
+  const vp = DB.validationPolicy;
+  const cash = DB.policy.find(p=>/cash/i.test(p.asset));
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${tag('Monitoring only','info')}<span>Read-only · thresholds come from the run's configuration</span></div>
+      <h1 class="title">Policy and limits</h1>
+      <p class="lede">The constraints the engine evaluated in this run, and who holds authority over each.</p>
+    </div>
+  </div>
+  <div class="grid">
+    <section class="card c7">
+      <div class="card-h"><div><div class="card-t">Asset-class allocation bands</div><div class="card-s">Watch band: within ${vp.allocationWatchBufferPp} pp of either bound, bound included</div></div></div>
+      <div class="scroll-x"><table class="tbl tight">
+        <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Range</th><th class="num">Current</th><th class="num">Drift</th><th style="width:150px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
+        <tbody>${DB.policy.map(p=>`<tr>
+          <td class="nw">${esc(p.asset)}${p.marketValue!=null?`<div class="sub mono">${esc(moneyM(p.marketValue))} ${esc(DB.reporting.currency)}</div>`:''}</td>
+          <td class="num mut3">${pct(p.target)}</td><td class="num mut3">${p.min}–${p.max}%</td>
+          <td class="num">${pct(p.current)}</td>
+          <td class="num ${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':'mut3'}">${pp(p.drift)}</td>
+          <td>${rangebar(p)}</td><td>${bandTag(p)}</td></tr>`).join('')}
+        </tbody></table></div>
+    </section>
+    <section class="card c5">
+      <div class="card-h"><div><div class="card-t">Concentration and liquidity</div><div class="card-s">Single asset-class cap ${vp.concentrationCapPct}% · cash floor ${esc(money(vp.liquidityFloor))}</div></div></div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>Constraint</th><th class="num">Observed</th><th class="num">Limit</th><th>Status</th></tr></thead>
+        <tbody>${DB.concentration.map(c=>`<tr>
+          <td>${esc(c.holder)}<div class="sub">${esc(c.limit)}</div></td>
+          <td class="num ${c.status==='breach'?'t-crit':''}">${pct(c.observed)}</td>
+          <td class="num mut3">${pct(c.limitPct)}</td>
+          <td>${c.status==='breach'?tag('Breach','crit'):tag('Within','ok')}</td></tr>`).join('')}
+          ${DB.liquidity.map(l=>`<tr><td>Projected cash · ${esc(l.period)}<div class="sub"><span class="mono">liquidity_floor</span></div></td>
+            <td class="num ${l.status==='CONSTRAINT'?'t-crit':''}">${esc(moneyM(l.projectedCash))}</td><td class="num mut3">≥ ${esc(moneyM(l.floor))}</td>
+            <td>${stTag(l.status)}${liqProvisional()?' <span class="tag warn">Provisional</span>':''}</td></tr>`).join('')}
+          ${cash?`<tr><td>${esc(cash.asset)} band</td><td class="num">${pct(cash.current)}</td><td class="num mut3">${cash.min}–${cash.max}%</td><td>${bandTag(cash)}</td></tr>`:''}
+        </tbody></table></div>
+      <div class="card-b" style="border-top:1px solid var(--line)">
+        <div class="card-s" style="margin:0 0 6px">Rule to finding to review item</div>
+        ${DB.exceptions.length?DB.exceptions.map(e=>{ const r = DB.reviewQueue.find(x=>x.linked===e.id); return `<div class="link-row"><span class="mono" style="min-width:150px">${esc(e.rule)}</span><span class="mut3">→</span><a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>${r?`<span class="mut3">→ ${esc(r.id)}</span>`:''}</div>`;}).join(''):'<p class="mut" style="font-size:13px">No findings in this run.</p>'}
+      </div>
+    </section>
+    <section class="card c12">
+      <div class="card-h"><div><div class="card-t">Authority boundaries</div><div class="card-s">What the system may do, and who may decide</div></div></div>
+      <div class="auth" style="border-top:none">
+        <div><div class="w">The system does</div><div class="d">Validate inputs, compute allocations, liquidity and exceptions, draft a briefing and write audit evidence.</div></div>
+        <div><div class="w">The system never does</div><div class="d">Execute trades, move cash, terminate managers, approve exceptions or present a draft as approved.</div></div>
+        ${[...new Set(DB.reviewQueue.map(r=>r.owner))].map(o=>`<div><div class="w">${esc(o)}</div><div class="d">${DB.reviewQueue.filter(r=>r.owner===o).map(r=>`${esc(r.item)} (${esc(r.id)})`).join('; ')}</div></div>`).join('')}
+      </div>
+    </section>
+  </div>
+  ${foot()}`;
+}
+
+/* ============================================================
+   COMMAND PALETTE
+   ============================================================ */
+const PAL = { items:[], idx:0 };
+function palIndex(){
+  return [
+    ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
+    {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
+    {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
+    ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
+    ...DB.reviewQueue.map(r=>({g:'Review items', t:r.item, s:r.id, k:r.id+' '+r.owner, act:()=>goto('exceptions', r.linked)})),
+    ...DB.runs.map(r=>({g:'Runs', t:`${label(r.status)} · ${r.started}`, s:r.id.slice(-12), k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
+    ...BRIEF_SECTIONS.map(([id,l],i)=>({g:'Briefing sections', t:`${i+1}. ${l}`, s:'Briefing', act:()=>gotoSection(id)}))
+  ];
+}
+function palRender(){
+  const q = $('#pal-input').value.trim().toLowerCase();
+  const all = palIndex();
+  PAL.items = (q ? all.filter(i=>(i.t+' '+i.s+' '+(i.k||'')).toLowerCase().includes(q)) : all.filter(i=>i.g!=='Briefing sections')).slice(0,26);
+  PAL.idx = Math.min(PAL.idx, Math.max(PAL.items.length-1,0));
+  let last = '', html = '';
+  PAL.items.forEach((it,i)=>{
+    if(it.g!==last){ html += `<div class="pg">${it.g}</div>`; last = it.g; }
+    html += `<button class="po ${i===PAL.idx?'on':''}" data-pi="${i}" role="option" aria-selected="${i===PAL.idx}"><span>${esc(it.t)}</span><span class="s">${esc(it.s)}</span></button>`;
+  });
+  $('#pal-results').innerHTML = html || '<div class="empty">Nothing matches that search.</div>';
+  $('#pal-results .po.on')?.scrollIntoView({block:'nearest'});
+}
+
+/* ============================================================
+   OVERLAYS & MOBILE NAV
+   ============================================================ */
+let lastFocus = null;
+function openOverlay(sel){ lastFocus = document.activeElement; $('#scrim').classList.add('open'); $(sel).classList.add('open'); }
+function palOpen(){ openOverlay('#palette'); $('#pal-input').value=''; PAL.idx=0; palRender(); $('#pal-input').focus(); }
+function navOpen(){ lastFocus = document.activeElement; $('#side').classList.add('open'); $('#scrim').classList.add('open'); $('#menu-btn').setAttribute('aria-expanded','true'); $('#side .nav-item.active')?.focus(); }
+function overlaysClose(){
+  const wasOpen = document.querySelector('.palette.open,.sheet.open,.side.open');
+  ['#scrim','#palette','#sheet','#err-sheet','#side'].forEach(s=>$(s).classList.remove('open'));
+  $('#menu-btn').setAttribute('aria-expanded','false');
+  if(wasOpen && lastFocus && document.contains(lastFocus)) lastFocus.focus();
+}
+const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open');
+const palIsOpen = () => $('#palette').classList.contains('open');
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, runs:renderRuns, policy:renderPolicy };
+let currentRoute = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
+
+function resetState(){
+  Object.assign(EXC_STATE, { q:'', sev:'ALL', cat:'ALL', status:'ALL', sel:null });
+  RUN_STATE.sel = null;
+}
+function render(){
+  validate();
+  $('#page').innerHTML = ROUTES[currentRoute]();
+  $('#page').style.animation = 'none'; void $('#page').offsetWidth; $('#page').style.animation = '';
+  renderShell();
+  wireToc();
+  wireDrop();
+}
+function goto(route, excId){
+  overlaysClose();
+  if(excId){ Object.assign(EXC_STATE, { sel:excId, q:'', sev:'ALL', cat:'ALL', status:'ALL' }); }
+  const changed = route !== currentRoute;
+  currentRoute = route;
+  render();
+  $('#main').scrollTop = 0;
+  if(changed){ try{ history.replaceState(null,'','#'+route); }catch(_){} }
+  if(excId) document.querySelector(`[data-exc="${CSS.escape(excId)}"]`)?.scrollIntoView({block:'nearest'});
+  $('#main').focus({preventScroll:true});
+}
+function gotoSection(id){
+  if(currentRoute!=='briefing') goto('briefing'); else overlaysClose();
+  requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth', block:'start'}));
+}
+window.addEventListener('hashchange', ()=>{ const r = location.hash.slice(1); if(ROUTES[r] && r!==currentRoute) goto(r); });
+
+function wireDrop(){
+  const d = $('#drop'); if(!d) return;
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev, e=>{ e.preventDefault(); d.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev, e=>{ e.preventDefault(); d.classList.remove('over'); }));
+  d.addEventListener('drop', e=>loadFile(e.dataTransfer.files[0]));
+  d.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('#file-in').click(); } });
+}
+$('#file-in').addEventListener('change', e=>{ loadFile(e.target.files[0]); e.target.value=''; });
+
+/* ============================================================
+   INTERACTIONS
+   ============================================================ */
+document.addEventListener('click', e=>{
+  const t = e.target;
+  const pi = t.closest('[data-pi]');          if(pi){ PAL.items[+pi.dataset.pi]?.act(); return; }
+  if(t.closest('#scrim') || t.closest('#sheet-close') || t.closest('[data-close]')){ overlaysClose(); return; }
+  if(t.closest('#menu-btn')){ navOpen(); return; }
+  if(t.closest('#open-palette')){ palOpen(); return; }
+  if(t.closest('[data-load]')){ $('#file-in').click(); return; }
+  if(t.closest('[data-revert]')){ revertBundled(); return; }
+  if(t.closest('[data-copy-contract]')){ copyText(contractTemplate(), 'contract example (sample run)'); return; }
+  const nav = t.closest('[data-nav]');        if(nav){ goto(nav.dataset.nav); return; }
+  const gs = t.closest('[data-scroll-to]');   if(gs){ e.preventDefault(); gotoSection(gs.dataset.scrollTo); return; }
+  const gid = t.closest('[data-scroll-to-id]'); if(gid){ e.preventDefault(); goto(gid.dataset.goto); requestAnimationFrame(()=>document.getElementById(gid.dataset.scrollToId)?.scrollIntoView({block:'start'})); return; }
+  const g = t.closest('[data-goto]');         if(g){ e.preventDefault(); goto(g.dataset.goto); return; }
+  const ge = t.closest('[data-goto-exc]');    if(ge){ e.preventDefault(); goto('exceptions', ge.dataset.gotoExc); return; }
+  const gr = t.closest('[data-goto-run]');    if(gr){ e.preventDefault(); RUN_STATE.sel = gr.dataset.gotoRun; goto('runs'); return; }
+  const exc = t.closest('[data-exc]');        if(exc){ EXC_STATE.sel = exc.dataset.exc; refreshExceptions(); return; }
+  const run = t.closest('[data-run]');        if(run){ RUN_STATE.sel = run.dataset.run; render(); return; }
+  const cp = t.closest('[data-copy]');        if(cp){ copyText(cp.dataset.copy, cp.dataset.copyWhat); return; }
+  const cj = t.closest('[data-copy-json]');
+  if(cj){
+    const s = DB.exceptions.find(x=>x.id===cj.dataset.copyJson);
+    copyText(JSON.stringify({exception_id:s.id, category:s.category, severity:s.severity, status:s.status, rule:s.rule, provisional_by:provisionalBy(s), facts:s.facts}, null, 2), 'JSON payload');
+    return;
+  }
+  const fs = t.closest('[data-fsev]');        if(fs){ EXC_STATE.sev = fs.dataset.fsev; refreshExceptions(); return; }
+  if(t.closest('[data-reset]')){ Object.assign(EXC_STATE,{q:'',sev:'ALL',cat:'ALL',status:'ALL'}); render(); return; }
+  const sc = t.closest('[data-scroll]');
+  if(sc){ e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:'smooth', block:'start'}); return; }
+  if(t.closest('#export-md')){
+    $('#sheet-text').value = briefingMarkdown();
+    openOverlay('#sheet'); $('#sheet-text').focus(); $('#sheet-text').setSelectionRange(0,0);
+    return;
+  }
+  if(t.closest('#sheet-copy')){ copyText($('#sheet-text').value, `browser summary (${V.state})`); return; }
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='f-cat'){ EXC_STATE.cat = e.target.value; refreshExceptions(); }
+  if(e.target.id==='f-st'){ EXC_STATE.status = e.target.value; refreshExceptions(); }
+  if(e.target.id==='f-sort'){ EXC_STATE.sort = e.target.value; refreshExceptions(); }
+});
+document.addEventListener('input', e=>{
+  if(e.target.id==='exc-search'){ EXC_STATE.q = e.target.value; refreshExceptions(); }
+  if(e.target.id==='pal-input'){ PAL.idx = 0; palRender(); }
+});
+document.addEventListener('keydown', e=>{
+  const typing = ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); palIsOpen() ? overlaysClose() : palOpen(); return; }
+  if(e.key==='Escape'){ if(anyOverlay()) overlaysClose(); return; }
+  if(palIsOpen()){
+    if(e.key==='ArrowDown'){ e.preventDefault(); PAL.idx = Math.min(PAL.idx+1, PAL.items.length-1); palRender(); }
+    if(e.key==='ArrowUp'){ e.preventDefault(); PAL.idx = Math.max(PAL.idx-1, 0); palRender(); }
+    if(e.key==='Enter'){ e.preventDefault(); PAL.items[PAL.idx]?.act(); }
+    return;
+  }
+  if(anyOverlay() || currentRoute!=='exceptions') return;
+  if(e.key==='/' && !typing){ e.preventDefault(); $('#exc-search')?.focus(); return; }
+  if((e.key==='ArrowDown'||e.key==='ArrowUp') && !typing){
+    e.preventDefault();
+    const list = filteredExceptions(); if(!list.length) return;
+    let i = list.findIndex(x=>x.id===EXC_STATE.sel);
+    i = e.key==='ArrowDown' ? Math.min(i+1, list.length-1) : Math.max(i-1, 0);
+    EXC_STATE.sel = list[i].id; refreshExceptions();
+    document.querySelector(`[data-exc="${CSS.escape(EXC_STATE.sel)}"]`)?.scrollIntoView({block:'nearest'});
+  }
+});
+document.addEventListener('dragover', e=>e.preventDefault());
+document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.preventDefault(); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); } });
+
+render();
+</script>
+</body>
+</html>

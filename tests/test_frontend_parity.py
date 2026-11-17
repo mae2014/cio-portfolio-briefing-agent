@@ -1,0 +1,141 @@
+"""The frontend shows exactly what the engine computed, and reaches the same contract verdicts as Python.
+
+Runs the real engine, opens frontend/index.html in a headless browser, imports the run output and reads
+the rendered page back. Skipped when Playwright or a Chromium browser is not available
+(install with: pip install playwright && python -m playwright install chromium).
+Set CIO_CHROME to use an existing Chrome/Chromium binary instead.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+from cio_agent.cli import main as engine
+
+playwright_api = pytest.importorskip("playwright.sync_api")
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = ROOT / "frontend" / "index.html"
+EXAMPLES = ROOT / "contract" / "examples"
+_spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "contract" / "validate_contract.py")
+contract = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(contract)
+
+STATUS_LABEL = {"BREACH": "Breach", "WATCH": "Watch", "OK": "Within"}
+
+
+@pytest.fixture(scope="module")
+def browser():
+    if not PAGE.exists():
+        pytest.skip("frontend/index.html not built (run `make frontend`)")
+    with playwright_api.sync_playwright() as p:
+        try:
+            exe = os.environ.get("CIO_CHROME")
+            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else p.chromium.launch()
+        except Exception as exc:  # no browser installed in this environment
+            pytest.skip(f"No Chromium available: {exc}")
+        yield b
+        b.close()
+
+
+@pytest.fixture(scope="module")
+def engine_run(tmp_path_factory):
+    out = tmp_path_factory.mktemp("run")
+    code = engine(["--config", str(ROOT / "config/example.yaml"), "--data-dir", str(ROOT / "data/sample"),
+                   "--output", str(out / "briefing.md"), "--run-output", str(out / "run_output.json")])
+    assert code == 0
+    return out / "run_output.json", json.loads((out / "run_output.json").read_text(encoding="utf-8"))
+
+
+def open_page(browser, route="data"):
+    page = browser.new_page(viewport={"width": 1440, "height": 1000})
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{PAGE.as_uri()}#{route}")
+    page.wait_for_selector("#sys .vstate")
+    return page, errors
+
+
+def import_file(page, path: Path) -> bool:
+    page.set_input_files("#file-in", str(path))
+    page.wait_for_timeout(400)
+    return page.is_visible("#err-sheet.open")
+
+
+def money_m(n: float) -> str:
+    return f"{n / 1e6:.2f}M"
+
+
+def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
+    path, data = engine_run
+    page, errors = open_page(browser)
+    assert not import_file(page, path), page.inner_text("#err-list")
+    assert page.inner_text("#sys .vstate .a") == "IMPORTED_UNVERIFIED"
+
+    page.click('[data-nav="overview"]')
+    for p in data["policy"]:
+        row = page.locator(f'tr[data-asset="{p["asset"]}"]')
+        assert row.locator('[data-k="current"]').inner_text() == f"{p['current']:.2f}%"
+        assert row.locator('[data-k="status"]').inner_text().strip() == STATUS_LABEL[p["status"]]
+    for r in data["liquidity"]:
+        shown = page.locator(f'.liq-row[data-period="{r["period"]}"] [data-k="projectedCash"]').inner_text()
+        assert shown == money_m(r["projectedCash"])
+    assert data["liquidityStress"], "sample config defines stress scenarios"
+    for st in data["liquidityStress"]:
+        row = page.locator(f'tr[data-scenario="{st["name"]}"]')
+        assert row.locator('[data-k="lowestCash"]').inner_text() == money_m(st["lowestCash"])
+        assert row.locator('[data-k="fundingGap"]').inner_text() == money_m(st["fundingGap"])
+    stats = page.locator(".stat .v").all_inner_texts()
+    assert stats[0] == str(len(data["exceptions"]))
+    assert stats[1] == str(sum(p["status"] == "BREACH" for p in data["policy"]))
+    assert stats[2] == money_m(min(r["projectedCash"] for r in data["liquidity"]))
+    assert stats[4] == str(len(data["reviewQueue"]))
+
+    page.click('[data-nav="exceptions"]')
+    ids = page.locator(".ri").evaluate_all("els => els.map(e => e.dataset.exc)")
+    assert ids == [e["id"] for e in data["exceptions"]]  # engine order, nothing added or dropped
+
+    page.click('[data-nav="briefing"]')
+    assert data["artifacts"]["briefingSha256"] in page.inner_text(".rail")
+    assert errors == []
+    page.close()
+
+
+@pytest.mark.parametrize("name", ["valid_with_findings.json", "zero_exceptions.json", "stale_inputs.json", "corrupted.json"])
+def test_browser_and_python_reach_the_same_verdict(browser, name):
+    path = EXAMPLES / name
+    report = contract.validate(json.loads(path.read_text(encoding="utf-8")))
+    py_errors = sorted(c["id"] for c in report["invariants"] if c["level"] == "error" and c["violations"])
+    page, errors = open_page(browser)
+    rejected = import_file(page, path)
+    if report["state"] == "REJECTED":
+        assert rejected
+        ui_errors = sorted(set(re.findall(r"\b(C\d\d)\b", page.inner_text("#err-list"))))
+        assert ui_errors == py_errors
+    else:
+        assert not rejected
+        ui_state = page.inner_text("#sys .vstate .a")
+        expected = "BLOCKED_DATA_QUALITY" if report["state"] == "BLOCKED_DATA_QUALITY" else "IMPORTED_UNVERIFIED"
+        assert ui_state == expected
+        py_warnings = sorted(c["id"] for c in report["invariants"] if c["level"] == "warning" and c["violations"])
+        ui_rows = page.locator("tr[data-rule]").evaluate_all(
+            "els => els.filter(e => e.innerText.includes('warning')).map(e => e.dataset.rule)")
+        assert sorted(ui_rows) == py_warnings
+    assert errors == []
+    page.close()
+
+
+def test_bundled_page_shows_a_cleared_engine_run(browser):
+    page, errors = open_page(browser, "overview")
+    assert page.inner_text("#sys .vstate .a") == "BUNDLED_SAMPLE"
+    bundled = page.evaluate("BUNDLED")
+    assert contract.validate(bundled)["state"] == "DATA_QUALITY_CLEARED"
+    assert bundled["reporting"]["engineVersion"].startswith("cio-portfolio-briefing-agent v")
+    assert errors == []
+    page.close()
