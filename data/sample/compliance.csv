@@ -1,0 +1,3 @@
+exception_id,category,description,policy_limit,observed_value,materiality,status,owner,due_date,source_ref
+CMP-001,Operations,Delayed manager reporting,Manager reporting on time,10 days late,Medium,Open,Compliance,2026-11-18,manager-letter-001
+CMP-002,Fees,Unreconciled fee invoice,Invoice approved before payment,Review pending,High,Open,Finance,2026-11-17,invoice-002

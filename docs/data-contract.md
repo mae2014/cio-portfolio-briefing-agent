@@ -1,0 +1,36 @@
+# Data contract and operating assumptions
+
+All files are **required**. Text is UTF-8, CSV uses a header row, numeric percentages use `25.0` for 25% (not `0.25`), and dates use ISO `YYYY-MM-DD`.
+
+`data_manifest.json` must enumerate exactly the other six input files, each with a declared `source`, `owner`, timezone-aware `as_of`, `classification` (`SYNTHETIC`, `CONFIDENTIAL`, or `RESTRICTED`) and lowercase hex `sha256`. Classifications must match the manifest classification. File contents must match SHA-256 declarations or execution is blocked. This detects file changes; it does not prove the source itself is truthful.
+
+**Reference CLI safety boundary:** only `SYNTHETIC` manifests and `meta.json.dataset_type = synthetic_demo` are accepted. Confidential/production data are intentionally rejected until institution-specific storage, access controls and governance are implemented.
+
+| Input | Required columns |
+| --- | --- |
+| `portfolio.csv` | `asset_class`, `market_value`, `period_return_pct`, `benchmark_return_pct`, `valuation_asof` |
+| `policy.csv` | `asset_class`, `target_pct`, `min_pct`, `max_pct` |
+| `liquidity.csv` | `period`, `expected_inflows`, `expected_outflows`, `notes` |
+| `managers.csv` | `manager`, `asset_class`, `status`, `watchlist`, `update`, `action`, `owner`, `due_date` |
+| `compliance.csv` | `exception_id`, `category`, `description`, `policy_limit`, `observed_value`, `materiality`, `status`, `owner`, `due_date`, `source_ref` |
+| `meta.json` | `dataset_type`, `verified`; optional `policy_version`, `performance_method` |
+
+## Validation and formulas
+
+- Market values are nonnegative and expressed in **one configured currency**. Shorts and derivative look-through are out of scope.
+- Asset classes in portfolio and policy must match one-to-one; duplicates fail.
+- For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
+- Current allocation `% = 100 × asset-class market value / total market value`.
+- Drift is `current allocation − policy target`, measured in percentage points.
+- BREACH: current weight outside `[min_pct, max_pct]`.
+- CONCENTRATION BREACH: current weight above `max_asset_class_concentration_pct` (single global cap in this prototype, not a look-through exposure calculation).
+- WATCH: weight within a configurable number of percentage points of either bound, including the bound itself.
+- Liquidity starts with the market value of the configured cash class. Projected cash adds each period's expected inflows and subtracts outflows **cumulatively**. Below the configurable minimum is a CONSTRAINT.
+- Open compliance exceptions sort by user-provided materiality (High, Medium, Low), then due date. The engine does not infer root causes or determine legal severity.
+- Reported asset-class excess returns are `period_return_pct − benchmark_return_pct`. **No consolidated portfolio return or time-weighted return is calculated.**
+
+## Provenance and limitations
+
+All figures originate in the provided files; external reconciliation is not performed. `meta.json: verified: true` is only a **source claim**, not verification by this program. `source_ref` is retained as plain text, not dereferenced or authenticated. The program rejects missing/stale valuations, but cannot independently establish valuation accuracy or source authenticity.
+
+No live custodian, market-data, portfolio-management, compliance or settlement connectors are present. The CLI has no write access to financial systems and no transaction functions. Real systems require identity, permissions, approvals, event logs, reconciliations, security controls and institutional validation.

@@ -1,0 +1,48 @@
+{
+  "dataset_id": "DEMO-WEEK-2026-11-13",
+  "classification": "SYNTHETIC",
+  "files": {
+    "portfolio.csv": {
+      "source": "synthetic sample portfolio export",
+      "owner": "Demo Investment Operations",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12"
+    },
+    "policy.csv": {
+      "source": "synthetic example investment policy statement",
+      "owner": "Demo Investment Committee",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5"
+    },
+    "liquidity.csv": {
+      "source": "synthetic treasury forecast",
+      "owner": "Demo Treasury",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5"
+    },
+    "managers.csv": {
+      "source": "synthetic manager monitoring list",
+      "owner": "Demo Investment Team",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b"
+    },
+    "compliance.csv": {
+      "source": "synthetic compliance exception register",
+      "owner": "Demo Compliance",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676"
+    },
+    "meta.json": {
+      "source": "synthetic sample dataset metadata",
+      "owner": "Demo Investment Operations",
+      "as_of": "2026-11-13T17:00:00+03:00",
+      "classification": "SYNTHETIC",
+      "sha256": "6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720"
+    }
+  }
+}

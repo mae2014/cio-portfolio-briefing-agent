@@ -1,0 +1,44 @@
+# Governance and control framework
+
+**Purpose:** Supervised decision support and draft committee reporting. **Not** an investment manager, execution engine or legal/compliance determination service.
+
+## Principles
+
+1. **Human accountability.** An authorized investment professional must review every output before distribution. A draft cannot approve itself.
+2. **No transactions.** No placing trades, submitting orders, transferring funds, terminating managers or changing policy. There is no transaction connector.
+3. **Authority checks.** The CLI produces review recommendations only. Actual delegation must be established against the organization's signed investment policy and governance charter.
+4. **Source provenance.** Every required source file has a manifest entry with system, owner, timestamp, classification and hash. File classification is mandatory.
+5. **Fail closed.** Missing, stale, inconsistent or altered input blocks briefing generation. The CLI exits non-zero and attempts a `BLOCKED_DATA_QUALITY` audit evidence record.
+6. **No suppressed risk.** Disclose reported compliance breaches, liquidity constraints, concentration and manager concerns; disclose *missing* leverage, fee, conflict, FX and downside-stress data as unknown, not safe.
+7. **Separation of duties.** In a production deployment, preparer, policy custodian and approving officer should have distinct authorizations, with all review decisions recorded in controlled systems.
+
+## State and distribution
+
+```mermaid
+stateDiagram-v2
+    [*] --> Validation
+    Validation --> Blocked: invalid data
+    Validation --> Draft: valid data
+    Draft --> ExternalReview: human handoff
+    ExternalReview --> Approved: separately governed approval
+    ExternalReview --> Challenged: remediation requested
+```
+
+`Approved` is **external future workflow**, not a state that this CLI can create. No output from this repository should be distributed as approved by itself.
+
+## Confidentiality and retention
+
+Input portfolios, manager reports and exceptions can contain confidential information. Production files must not be committed to Git, copied into unapproved AI services or stored without institution-managed encryption, access controls and retention rules. The included sample is entirely synthetic.
+
+## Audit evidence claim
+
+This prototype records timestamped JSON in `output/audit/`, using unique names and exclusive creation. Each record holds observed source hashes, rule version, exceptions, draft hash and the `DRAFT_UNAPPROVED` flag. **This is not an immutable audit trail.** Administrators can still alter local storage. Immutable retention requires separate controlled infrastructure and verification.
+
+## Go/no-go before production
+
+- Signed IPS and delegation matrix mapped to rules and approvals.
+- Custody reconciliation and authorized source provenance.
+- Instrument-level risk, market data, valuation and FX methodology.
+- Authenticated reviewer identity, maker-checker approval and distribution controls.
+- Tamper-resistant logging, key management, disaster recovery and tested incident response.
+- Independent finance, risk, compliance and security sign-off.

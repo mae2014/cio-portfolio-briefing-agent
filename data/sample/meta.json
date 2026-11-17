@@ -1,0 +1,9 @@
+{
+  "dataset_type": "synthetic_demo",
+  "verified": false,
+  "portfolio_source": "invented sample positions, not custody records",
+  "policy_version": "DEMO-IPS-001",
+  "performance_method": "asset-class period-return inputs only; portfolio TWR not calculated",
+  "prior_open_items_provided": false,
+  "notice": "No real portfolios, recommendations, or investment decisions should rely on these files."
+}

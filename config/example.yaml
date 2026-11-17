@@ -1,0 +1,18 @@
+report:
+  institution: "Illustrative Investment Office (synthetic)"
+  reporting_period_start: "2026-11-09"
+  reporting_period_end: "2026-11-13"
+  data_cutoff: "2026-11-13T17:00:00+03:00"
+  committee_date: "2026-11-17"
+  currency: "USD"
+
+monitoring:
+  allocation_watch_buffer_pp: 1.0
+  liquidity_floor: 5000000
+  max_valuation_age_days: 7
+  cash_asset_class: "Cash"
+  max_asset_class_concentration_pct: 45.0
+
+governance:
+  allocation_decision_owner: "Investment Committee"
+  trading_enabled: false

@@ -1,0 +1,6 @@
+asset_class,target_pct,min_pct,max_pct
+Public Equity,40,35,45
+Fixed Income,25,20,30
+Private Equity,20,10,22
+Real Assets,10,5,15
+Cash,5,3,10

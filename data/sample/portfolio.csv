@@ -1,0 +1,6 @@
+asset_class,market_value,period_return_pct,benchmark_return_pct,valuation_asof
+Public Equity,48000000,0.80,0.70,2026-11-13
+Fixed Income,24000000,0.10,0.15,2026-11-13
+Private Equity,30000000,0.00,0.00,2026-11-13
+Real Assets,12000000,0.20,0.25,2026-11-13
+Cash,6000000,0.00,0.00,2026-11-13
