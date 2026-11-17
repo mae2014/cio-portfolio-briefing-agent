@@ -26,6 +26,7 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 - CONCENTRATION BREACH: current weight above `max_asset_class_concentration_pct` (single global cap in this prototype, not a look-through exposure calculation).
 - WATCH: weight within a configurable number of percentage points of either bound, including the bound itself.
 - Liquidity starts with the market value of the configured cash class. Projected cash adds each period's expected inflows and subtracts outflows **cumulatively**. Below the configurable minimum is a CONSTRAINT.
+- Liquidity stress (optional `stress.scenarios` in the config): for each scenario, every forecast inflow is multiplied by `1 − inflow_haircut_pct / 100` and every outflow by `outflow_multiplier` (0–10), then cash is projected cumulatively from the same starting balance. Reported: lowest projected cash and its period, first period below the floor, funding gap `max(0, floor − lowest cash)`. With multiplier 1 and haircut 0 the path equals the base projection.
 - Open compliance exceptions sort by user-provided materiality (High, Medium, Low), then due date. The engine does not infer root causes or determine legal severity.
 - Reported asset-class excess returns are `period_return_pct − benchmark_return_pct`. **No consolidated portfolio return or time-weighted return is calculated.**
 
@@ -34,3 +35,7 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 All figures originate in the provided files; external reconciliation is not performed. `meta.json: verified: true` is only a **source claim**, not verification by this program. `source_ref` is retained as plain text, not dereferenced or authenticated. The program rejects missing/stale valuations, but cannot independently establish valuation accuracy or source authenticity.
 
 No live custodian, market-data, portfolio-management, compliance or settlement connectors are present. The CLI has no write access to financial systems and no transaction functions. Real systems require identity, permissions, approvals, event logs, reconciliations, security controls and institutional validation.
+
+## Output contract
+
+The run export (`run_output.json`) is specified in `contract/run_output.schema.json` and validated by `contract/validate_contract.py`. Mapping, states and trust boundaries: [INTEGRATION.md](INTEGRATION.md).

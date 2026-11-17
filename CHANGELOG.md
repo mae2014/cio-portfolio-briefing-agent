@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
+
+## [0.2.0] — 2026-11-17
+
+### Added
+- **Liquidity stress** (`stress.py`): optional, configurable deterministic scenarios (outflow multiplier, inflow haircut) with lowest projected cash, first floor breach and funding gap, rendered in the briefing. Without a `stress` block the briefing is byte-identical to 0.1.0 (golden test).
+- **Run export** (`export.py`, `cio-briefing --run-output`): `run_output.json` built only from engine results; refuses to export if recomputed findings differ from the audit record. A blocked run removes any previous export.
+- **Contract 2.1** (`contract/`): JSON Schema, stdlib validator with 14 hard rules (C01–C14) and 6 warnings (W01–W06), separate exit codes for contract acceptance (1) and data-quality blocking (3), reference examples regenerated from real engine runs.
+- **CIO Control** (`frontend/`): single-file interface for the export; contract rules in a pure module (`contract_rules.js`) shared with Node tests; import of other run outputs, local only.
+- Tests: end-to-end chain, Python/JavaScript rule parity on 27 cases (4 references, 23 targeted mutations), headless-browser display parity, WCAG AA contrast of colour tokens. 25 → 134 tests.
+- `make run | frontend | e2e | examples`, CI pipeline running engine → validator → build → all tests, GitHub Pages workflow.
+
+### Changed
+- `rules.collect_exceptions` and `briefing.decision_items` extracted from `cli.main` and `generate_briefing`, without behaviour change.
+- Audit records now carry `rule_version` 0.2.0 (new stress rule).
+
+## [0.1.0]
+
+Initial reference implementation: validated inputs, manifest hashes, allocation, concentration, liquidity, compliance and manager rules, Markdown draft and audit evidence.

@@ -1,23 +1,40 @@
 # CIO Portfolio Briefing Agent
 
-**From portfolio data to a traceable investment-committee draft.**
+**From portfolio data to a traceable investment-committee draft, and an interface that shows exactly what the engine computed.**
 
-A small, testable decision-support reference implementation for weekly monitoring of asset allocation, cash liquidity, manager watch lists and compliance exceptions. Financial calculations and exception detection run in deterministic Python; no language model, transaction API or external portfolio connection is required.
+A small, testable decision-support reference implementation for weekly monitoring of asset allocation, cash liquidity, liquidity stress, manager watch lists and compliance exceptions. Financial calculations and exception detection run in deterministic Python; no language model, transaction API or external portfolio connection is required.
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
 
 **Data safety:** The CLI deliberately rejects non-synthetic classifications. Production portfolio data are out of scope.
+
+![CIO Control: portfolio overview of the sample run](docs/img/overview.png)
+
+| | |
+| --- | --- |
+| ![Exception register](docs/img/exceptions.png) | ![Investment Committee briefing](docs/img/briefing.png) |
+
+<sub>CIO Control on the bundled engine run of `data/sample`. Every figure on screen comes from `run_output.json`; a browser test checks them against the Python results.</sub>
+
+**What makes it trustworthy, in one line each**
+
+- **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
+- **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
+- **Proven, not claimed.** 134 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast.
+- **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
 
 Investment committees need repeatable answers to practical questions:
 
 1. **Are allocations inside policy?** Identify overweight/underweight breaches and near-boundary exposure.
-2. **Can planned cash needs be met?** Project cumulative cash against a configurable minimum.
+2. **Can planned cash needs be met?** Project cumulative cash against a configurable minimum, then stress the forecast with deterministic scenarios.
 3. **What demands attention?** Surface open compliance exceptions, manager watch items and asset-class concentration.
 4. **Who must decide?** Turn exceptions into review items with explicit owners and **no automatic action**.
 
 The output is a consistent Markdown briefing accompanied by a timestamped JSON audit-evidence file. Source hashes help detect changed files; they do **not** establish the truth of the underlying valuations.
+
+Each run can also be exported as `run_output.json` and explored in **CIO Control**, a single-file browser interface that reads the export locally (no server, nothing uploaded).
 
 ## Quick start
 
@@ -27,30 +44,46 @@ Python 3.10+ required.
 cd cio-portfolio-briefing-agent
 python -m venv .venv
 source .venv/bin/activate
-make install
-make test
-make run
+make install        # engine, contract validator, developer tools
+make test           # unit, contract and end-to-end tests
+make run            # engine run + run_output.json + contract validation
 ```
 
-On Windows, activate `.venv` with your shell's standard activation command. To run without `make`:
+Then open `frontend/index.html` in a browser. It starts on a bundled engine run of the sample data; use **Data quality → Import run output** to load the `output/run_output.json` you just produced. Nothing leaves your machine.
+
+On Windows, activate `.venv` with your shell's standard activation command. Without `make`:
 
 ```bash
 python -m pip install -e '.[dev]'
-cio-briefing --config config/example.yaml --data-dir data/sample --output output/briefing.md
+cio-briefing --config config/example.yaml --data-dir data/sample --output output/briefing.md --run-output output/run_output.json
+python contract/validate_contract.py output/run_output.json --report output/validation_report.json
 ```
 
-Generated files (intentionally Git-ignored):
+### What a run produces
 
-- `output/briefing.md` — standardized **DRAFT** with exceptions, pending decisions and unknowns.
-- `output/audit/<UTC-timestamp>-<run-id>.json` — SHA-256 input fingerprints, rule version, findings, briefing digest and non-approved status.
+All generated files are Git-ignored.
 
-Explore the [full sample briefing](docs/example-briefing.md) without running anything.
+| File | Produced by | Content |
+| --- | --- | --- |
+| `output/briefing.md` | engine | The standardized **DRAFT** briefing: exceptions, pending decisions and unknowns |
+| `output/audit/<UTC-timestamp>-<run-id>.json` | engine | SHA-256 input fingerprints, rule version, findings, briefing digest, non-approved status |
+| `output/run_output.json` | engine (`--run-output`) | Everything the interface shows, in the shared contract (`contract/run_output.schema.json`) |
+| `output/validation_report.json` | `contract/validate_contract.py` | Contract and consistency checks C01–C14 / W01–W06, input re-checks, verdict |
 
-Try validation without generating a briefing:
+### Validation outcomes
 
-```bash
-make check
-```
+The engine **fails closed**: invalid, stale or altered inputs stop the run, write a `BLOCKED_DATA_QUALITY` audit record and produce no briefing and no export (exit code 2). The contract validator is a second line of checks on the exported JSON:
+
+| Exit | State | Meaning |
+| --- | --- | --- |
+| 0 | `DATA_QUALITY_CLEARED` | Contract accepted, every input passes; the draft may go to human review (still `DRAFT_UNAPPROVED`) |
+| 3 | `BLOCKED_DATA_QUALITY` | Contract accepted for inspection only; an input fails, nothing may be presented as verified |
+| 1 | `REJECTED` | Structure or a hard consistency rule is violated |
+| 2 | `UNREADABLE` | File missing or not JSON |
+
+Accepted, cleared and *authentic* are three different guarantees. Passing the contract does not prove that the engine produced a file; re-running the engine on the same inputs and comparing the briefing SHA-256 does.
+
+Explore the [full sample briefing](docs/example-briefing.md) without running anything. Validate inputs without generating a briefing with `make check`.
 
 ## Controls demonstrated
 
@@ -60,9 +93,11 @@ make check
 | Provenance | Manifest with source, owner, timestamp, classification and expected SHA-256 for every input | A source can still be inaccurate or malicious |
 | Asset allocation | Deterministic weights, drift, limits and watch bands | No derivatives, look-through or currency conversion |
 | Liquidity | Dated cumulative inflow/outflow forecast and minimum cash floor | Forecast inputs are not settled cash |
+| Liquidity stress | Configurable scenarios scale every forecast flow (outflow multiplier, inflow haircut); lowest cash, first breach, funding gap | Deterministic, not probabilistic; no market liquidity of non-cash assets |
 | Concentration | Configurable maximum by top-level asset class | No issuer, counterparty or correlated exposure check |
 | Governance | `DRAFT_UNAPPROVED`; no order placement, settlement or approval function | No RBAC/signature service in this repository |
 | Audit evidence | Exclusive-creation JSON file with content hashes | **Not truly immutable**; production needs WORM/append-only storage |
+| Export contract | `run_output.json` checked by a stdlib validator and the same rules in the browser | Proves structure and consistency, **not** provenance |
 
 **Important performance distinction:** The demonstration shows supplied asset-class returns and arithmetic excess returns. It **does not calculate a portfolio TWR, IRR, attribution, drawdown, stress test or manager composite**. These would require additional governed data and methodologies.
 
@@ -72,6 +107,7 @@ Synthetic demo inputs deliberately include:
 
 - Private Equity at **25%** against a **22%** permitted maximum.
 - An expected **17 November 2026** outflow leaving projected cash **below** the sample liquidity floor.
+- Under the combined stress scenario (outflows ×1.5, no inflows), projected cash falls to **−750,000 USD**: a 5.75M funding gap to the floor.
 - A **Credit Fund Alpha** manager watch-list item.
 - Open compliance items ranked according to *supplied*, not inferred, severity.
 
@@ -87,21 +123,33 @@ cio-portfolio-briefing-agent/
 ├── Makefile                     # Developer commands
 ├── pyproject.toml               # Installable CLI and tool configuration
 ├── requirements.txt             # Compatible dependency ranges
-├── config/example.yaml         # Reporting, monitoring and governance settings
+├── config/example.yaml         # Reporting, monitoring, governance and stress settings
 ├── data/sample/                # Fully synthetic CSV, JSON and input manifest
+├── contract/
+│   ├── run_output.schema.json   # JSON Schema of the export (contract v2)
+│   ├── validate_contract.py     # Stdlib validator: structure, C01–C14, W01–W06, exit codes
+│   ├── examples/                # Reference outputs generated from real engine runs (+ regenerate.py)
+│   └── tests/                   # Contract tests
+├── frontend/
+│   ├── index.html               # CIO Control, single self-contained file (built)
+│   └── src/                     # shell.html, contract_rules.js (pure, Node-tested), app.js
+├── scripts/build_frontend.py    # Embeds a validated engine run into frontend/index.html
 ├── docs/
 │   ├── ARCHITECTURE.md          # Data flow and trust boundaries
 │   ├── GOVERNANCE.md            # Responsible operation and approval policy
-│   └── data-contract.md         # Input schema and calculation conventions
+│   ├── data-contract.md         # Input schema and calculation conventions
+│   └── INTEGRATION.md           # Engine → contract → interface: states, trust boundaries
 ├── src/cio_agent/
 │   ├── cli.py                   # Command entry and failure handling
 │   ├── loader.py                # CSV, config and cross-file validation
 │   ├── schemas.py               # Pydantic models
 │   ├── validation.py            # Manifest and source hashes
 │   ├── rules.py                 # Deterministic calculations
+│   ├── stress.py                # Deterministic liquidity stress scenarios
 │   ├── briefing.py              # Markdown output
-│   └── audit.py                 # Local audit evidence
-└── tests/                       # Rule, data-quality, governance and CLI tests
+│   ├── audit.py                 # Local audit evidence
+│   └── export.py                # run_output.json for the interface (reads results, adds no logic)
+└── tests/                       # Rule, data-quality, governance, CLI, export, end-to-end, frontend parity
 ```
 
 ## Developer commands
@@ -109,13 +157,21 @@ cio-portfolio-briefing-agent/
 | Command | What it does |
 | --- | --- |
 | `make install` | Install project plus developer tools |
-| `make test` | Run unit and integration tests |
+| `make test` | Run unit, contract, end-to-end and (if Playwright is installed) frontend parity tests |
+| `make install-ui-test` | Optional: Playwright + Chromium for the frontend parity tests |
+| `make e2e` | Only the integration chain: engine → export → contract → interface |
 | `make lint` | Run Ruff static lint checks |
 | `make audit` | Check dependency advisories with pip-audit (network required) |
 | `make check` | Validate the sample data without a briefing |
-| `make run` | Produce sample draft and audit evidence |
+| `make run` | Draft, audit evidence, `run_output.json` and validation report (fails if verification is blocked) |
+| `make frontend` | Re-run the engine and rebuild `frontend/index.html` around that run |
+| `make examples` | Regenerate `contract/examples/` from real engine runs |
 
-CI checks supported Python versions, tests, lint and dependency advisories on pushes and pull requests. Passing CI proves only those checks passed, **not** institutional compliance or production suitability.
+CI checks supported Python versions, runs the engine and the contract validator on the sample data, rebuilds the interface, runs all tests including browser parity, lint and dependency advisories on pushes and pull requests. Passing CI proves only those checks passed, **not** institutional compliance or production suitability.
+
+## Demo hosting
+
+`.github/workflows/pages.yml` publishes `frontend/` to GitHub Pages on pushes to `main`, once Pages is enabled for the repository (Settings → Pages → Source: GitHub Actions). The page is fully static and processes imported files in the browser only.
 
 ## Boundaries and roadmap
 

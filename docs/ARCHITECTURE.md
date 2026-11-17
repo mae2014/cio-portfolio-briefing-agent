@@ -6,6 +6,8 @@ flowchart TD
     B --> C["Deterministic monitoring rules"]
     C --> D["Draft briefing"]
     C --> E["Local audit evidence"]
+    C --> G["run_output.json (optional export)"]
+    G --> H["Contract validator + CIO Control interface"]
     D --> F["Authorized human review"]
 ```
 
@@ -16,6 +18,7 @@ flowchart TD
 3. **Rules (`rules.py`)** compute allocation drift, global asset-class concentration, projected cash and exception ordering without a model call.
 4. **Briefing (`briefing.py`)** renders human-readable Markdown. It always identifies itself as a draft and calls out absent risk/performance data.
 5. **Audit evidence (`audit.py`)** saves local records of hashes, exceptions, run version and approval state. Output is not an authorization or transaction.
+6. **Export (`export.py`)** serializes a completed run for the CIO Control interface. It reads results only and refuses to export if they disagree with the audit record. See [INTEGRATION.md](INTEGRATION.md).
 
 ## Failure sequence
 
