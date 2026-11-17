@@ -1,19 +1,44 @@
-.PHONY: install test lint audit check run
+PY ?= python
+CONFIG ?= config/example.yaml
+DATA ?= data/sample
+OUT ?= output
 
-install:
-	python -m pip install -e '.[dev]'
+.PHONY: install install-ui-test test e2e lint audit check run validate frontend demo examples
 
-test:
-	python -m pytest
+install:            ## engine, contract validator and developer tools
+	$(PY) -m pip install -e '.[dev]'
+
+install-ui-test:    ## optional: headless browser for the frontend parity tests
+	$(PY) -m pip install -e '.[dev,ui-test]'
+	$(PY) -m playwright install chromium
+
+test:               ## unit, contract, end-to-end (and frontend parity when Playwright is installed)
+	$(PY) -m pytest
+
+e2e:                ## only the integration chain: engine -> run_output.json -> contract -> frontend
+	$(PY) -m pytest tests/test_end_to_end.py tests/test_frontend_parity.py contract/tests -v
 
 lint:
-	python -m ruff check .
+	$(PY) -m ruff check .
 
 audit:
-	python -m pip_audit -r requirements.txt
+	$(PY) -m pip_audit -r requirements.txt
 
-check:
-	cio-briefing --config config/example.yaml --data-dir data/sample --check-only
+check:              ## validate inputs only, no briefing
+	cio-briefing --config $(CONFIG) --data-dir $(DATA) --check-only
 
-run:
-	cio-briefing --config config/example.yaml --data-dir data/sample --output output/briefing.md
+run:                ## engine run + export + contract validation (exit 3 if data quality blocks verification)
+	cio-briefing --config $(CONFIG) --data-dir $(DATA) --output $(OUT)/briefing.md --run-output $(OUT)/run_output.json
+	$(PY) contract/validate_contract.py $(OUT)/run_output.json --report $(OUT)/validation_report.json
+
+validate:           ## re-validate an existing export
+	$(PY) contract/validate_contract.py $(OUT)/run_output.json --report $(OUT)/validation_report.json
+
+frontend: run       ## rebuild frontend/index.html around a fresh engine run
+	$(PY) scripts/build_frontend.py --run-output $(OUT)/run_output.json
+
+demo: frontend      ## rebuild, then open frontend/index.html in a browser
+	@echo "Open frontend/index.html in your browser, then import $(OUT)/run_output.json from the Data quality page."
+
+examples:           ## regenerate contract/examples from real engine runs
+	$(PY) contract/examples/regenerate.py
