@@ -8,8 +8,8 @@ from pathlib import Path
 
 from .audit import write_audit
 from .briefing import generate_briefing
-from .loader import InputError, load_inputs
 from .export import write_run_output
+from .loader import InputError, load_inputs
 from .rules import collect_exceptions
 
 

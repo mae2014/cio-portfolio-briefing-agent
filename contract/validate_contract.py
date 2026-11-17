@@ -54,40 +54,40 @@ class Num:  # marker for "int or float, not bool"
     pass
 
 
-S, O, A, B = str, dict, list, bool
-N = Num
+STR, OBJ, ARR, BOOL = str, dict, list, bool
+NUM = Num
 OPT = "optional"  # field may be absent
 NUL = "nullable"  # field must be present, value may be null
 
 SHAPE: dict[str, tuple[type, dict[str, Any]]] = {
-    "reporting": (O, {"period": S, "asOf": S, "cutoff": S, "engineVersion": S, "runId": S, "currency": S,
-                      "committeeDate": S, "institution": (S, OPT), "datasetId": (S, OPT), "policyVersion": (S, NUL),
-                      "sourceVerifiedClaim": (B, OPT), "totalMarketValue": (N, OPT)}),
-    "validationPolicy": (O, {"freshnessMaxH": N, "freshnessAppliesTo": (S, OPT), "allocationWatchBufferPp": N,
-                             "liquidityFloor": N, "concentrationCapPct": N, "engineChecks": (A, OPT)}),
-    "policy": (A, {"asset": S, "target": N, "current": N, "min": N, "max": N, "drift": N, "status": S,
-                   "concentrationStatus": S, "marketValue": (N, OPT)}),
-    "concentration": (A, {"limit": S, "rule": S, "observed": N, "limitPct": N, "status": S, "holder": S}),
-    "liquidity": (A, {"period": S, "inflows": N, "outflows": N, "netFlow": N, "projectedCash": N, "floor": N,
-                      "status": S, "note": (S, OPT)}),
-    "exceptions": (A, {"id": S, "title": S, "category": S, "severity": (S, NUL), "materiality": (S, NUL), "status": S,
-                       "owner": S, "rule": S, "ruleRef": S, "observed": S, "permitted": S, "deviation": S,
-                       "detected": S, "source": S, "risk": S, "action": (S, NUL), "timeline": O, "trail": A,
-                       "facts": O}),
-    "reviewQueue": (A, {"id": S, "item": S, "owner": S, "authority": S, "due": S, "linked": S, "state": S,
-                        "nextStep": (S, OPT), "rationale": (S, OPT)}),
-    "inputs": (A, {"file": S, "source": S, "owner": S, "asOf": S, "freshness": S, "schema": S,
-                   "classification": S, "status": S, "sha256": S, "sha256Verified": B, "kind": (S, OPT),
-                   "completeness": (S, OPT)}),
-    "manifest": (O, {"fullHash": S, "inputsHashed": N, "verified": N, "generated": S}),
-    "runs": (A, {"id": S, "status": S, "engine": S, "findings": N, "approval": S, "briefingHash": S,
-                 "started": S, "errors": N, "period": (S, OPT), "dataset": (S, OPT), "reviewItems": (N, OPT),
-                 "manifest": (S, OPT), "artifact": (S, OPT), "errorDetail": (S, OPT)}),
+    "reporting": (OBJ, {"period": STR, "asOf": STR, "cutoff": STR, "engineVersion": STR, "runId": STR, "currency": STR,
+                      "committeeDate": STR, "institution": (STR, OPT), "datasetId": (STR, OPT), "policyVersion": (STR, NUL),
+                      "sourceVerifiedClaim": (BOOL, OPT), "totalMarketValue": (NUM, OPT)}),
+    "validationPolicy": (OBJ, {"freshnessMaxH": NUM, "freshnessAppliesTo": (STR, OPT), "allocationWatchBufferPp": NUM,
+                             "liquidityFloor": NUM, "concentrationCapPct": NUM, "engineChecks": (ARR, OPT)}),
+    "policy": (ARR, {"asset": STR, "target": NUM, "current": NUM, "min": NUM, "max": NUM, "drift": NUM, "status": STR,
+                   "concentrationStatus": STR, "marketValue": (NUM, OPT)}),
+    "concentration": (ARR, {"limit": STR, "rule": STR, "observed": NUM, "limitPct": NUM, "status": STR, "holder": STR}),
+    "liquidity": (ARR, {"period": STR, "inflows": NUM, "outflows": NUM, "netFlow": NUM, "projectedCash": NUM, "floor": NUM,
+                      "status": STR, "note": (STR, OPT)}),
+    "exceptions": (ARR, {"id": STR, "title": STR, "category": STR, "severity": (STR, NUL), "materiality": (STR, NUL), "status": STR,
+                       "owner": STR, "rule": STR, "ruleRef": STR, "observed": STR, "permitted": STR, "deviation": STR,
+                       "detected": STR, "source": STR, "risk": STR, "action": (STR, NUL), "timeline": OBJ, "trail": ARR,
+                       "facts": OBJ}),
+    "reviewQueue": (ARR, {"id": STR, "item": STR, "owner": STR, "authority": STR, "due": STR, "linked": STR, "state": STR,
+                        "nextStep": (STR, OPT), "rationale": (STR, OPT)}),
+    "inputs": (ARR, {"file": STR, "source": STR, "owner": STR, "asOf": STR, "freshness": STR, "schema": STR,
+                   "classification": STR, "status": STR, "sha256": STR, "sha256Verified": BOOL, "kind": (STR, OPT),
+                   "completeness": (STR, OPT)}),
+    "manifest": (OBJ, {"fullHash": STR, "inputsHashed": NUM, "verified": NUM, "generated": STR}),
+    "runs": (ARR, {"id": STR, "status": STR, "engine": STR, "findings": NUM, "approval": STR, "briefingHash": STR,
+                 "started": STR, "errors": NUM, "period": (STR, OPT), "dataset": (STR, OPT), "reviewItems": (NUM, OPT),
+                 "manifest": (STR, OPT), "artifact": (STR, OPT), "errorDetail": (STR, OPT)}),
 }
 
-SHAPE["liquidityStress"] = (A, {"name": S, "outflowMultiplier": N, "inflowHaircutPct": N, "startingCash": N, "path": A,
-                                "lowestCash": N, "lowestPeriod": S, "firstBreach": (S, NUL), "fundingGap": N,
-                                "description": (S, OPT)})
+SHAPE["liquidityStress"] = (ARR, {"name": STR, "outflowMultiplier": NUM, "inflowHaircutPct": NUM, "startingCash": NUM, "path": ARR,
+                                "lowestCash": NUM, "lowestPeriod": STR, "firstBreach": (STR, NUL), "fundingGap": NUM,
+                                "description": (STR, OPT)})
 OPTIONAL_BLOCKS = {"liquidityStress"}  # added in 2.1; absent in 2.0 files and when no scenario is configured
 
 TS_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:UTC|Z)$")
@@ -129,11 +129,11 @@ def check_structure(d: Any) -> list[dict[str, str]]:
         if key in OPTIONAL_BLOCKS and v is None:
             continue
         if not is_type(v, kind):
-            errs.append({"path": key, "message": f"Expected {'array' if kind is A else 'object'}"})
+            errs.append({"path": key, "message": f"Expected {'array' if kind is ARR else 'object'}"})
             continue
-        rows = v if kind is A else [v]
+        rows = v if kind is ARR else [v]
         for i, row in enumerate(rows):
-            at = f"{key}[{i}]" if kind is A else key
+            at = f"{key}[{i}]" if kind is ARR else key
             if not isinstance(row, dict):
                 errs.append({"path": at, "message": "Expected object"})
                 continue
