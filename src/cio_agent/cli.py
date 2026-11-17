@@ -9,7 +9,8 @@ from pathlib import Path
 from .audit import write_audit
 from .briefing import generate_briefing
 from .loader import InputError, load_inputs
-from .rules import allocations, liquidity_outlook, manager_watchlist, open_exceptions
+from .export import write_run_output
+from .rules import collect_exceptions
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -19,8 +20,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", type=Path, default=Path("output/briefing.md"), help="Markdown output file")
     parser.add_argument("--audit-dir", type=Path, default=None, help="Audit evidence folder (default: sibling 'audit' of output)")
     parser.add_argument("--check-only", action="store_true", help="Validate inputs without writing a report")
+    parser.add_argument("--run-output", type=Path, default=None,
+                        help="Also export the run as JSON for the CIO Control frontend (contract/run_output.schema.json)")
     args = parser.parse_args(argv)
     audit_dir = args.audit_dir or (args.output.parent / "audit")
+    if args.run_output is not None and args.run_output.exists():
+        args.run_output.unlink()  # never leave a previous run's export behind a failed run
     try:
         inputs = load_inputs(args.config, args.data_dir)
         if args.check_only:
@@ -28,20 +33,13 @@ def main(argv: list[str] | None = None) -> int:
             print("Inputs validated; source values remain unverified.")
             return 0
         report = generate_briefing(inputs)
-        exceptions: list[dict[str, object]] = []
-        for item in allocations(inputs):
-            if item.status == "BREACH" or item.concentration_status == "BREACH":
-                exceptions.append({"type": "allocation_or_concentration", "asset_class": item.asset_class, "status": item.status, "concentration": item.concentration_status})
-        for item in liquidity_outlook(inputs):
-            if item.status == "CONSTRAINT":
-                exceptions.append({"type": "liquidity", "period": item.period, "projected_cash": item.projected_cash})
-        for item in open_exceptions(inputs):
-            exceptions.append({"type": "compliance", "id": item["exception_id"], "materiality": item["materiality"]})
-        for item in manager_watchlist(inputs):
-            exceptions.append({"type": "manager_watch", "manager": item["manager"]})
-        write_audit(audit_dir, status="DRAFT_CREATED", config_path=args.config, data_dir=args.data_dir, briefing=report, exceptions=exceptions)
+        exceptions = collect_exceptions(inputs)
+        audit_path = write_audit(audit_dir, status="DRAFT_CREATED", config_path=args.config, data_dir=args.data_dir, briefing=report, exceptions=exceptions)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(report, encoding="utf-8")
+        if args.run_output is not None:
+            write_run_output(args.run_output, inputs=inputs, audit_path=audit_path, briefing_path=args.output, data_dir=args.data_dir)
+            print(f"Wrote run output: {args.run_output}")
     except (InputError, OSError) as exc:
         try:
             write_audit(audit_dir, status="BLOCKED_DATA_QUALITY", config_path=args.config, data_dir=args.data_dir, briefing=None, exceptions=[{"type": "data_quality", "message": str(exc)}], errors=[str(exc)])

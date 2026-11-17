@@ -1,0 +1,733 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/maempah/cio-portfolio-briefing-agent/contract/run_output.schema.json",
+  "title": "CIO Control run output",
+  "description": "Contract between the cio_agent engine (producer, src/cio_agent/export.py) and the CIO Control frontend (consumer). Structure only: financial and referential invariants (C01-C13, W01-W06) are enforced by contract/validate_contract.py and mirrored in frontend/index.html. Passing validation does not attest that the engine produced the file.",
+  "type": "object",
+  "required": [
+    "contractVersion",
+    "reporting",
+    "validationPolicy",
+    "policy",
+    "concentration",
+    "liquidity",
+    "exceptions",
+    "reviewQueue",
+    "inputs",
+    "manifest",
+    "runs"
+  ],
+  "properties": {
+    "contractVersion": {
+      "type": "string",
+      "pattern": "^2\\.\\d+\\.\\d+$"
+    },
+    "reporting": {
+      "type": "object",
+      "required": [
+        "period",
+        "asOf",
+        "cutoff",
+        "engineVersion",
+        "runId",
+        "currency",
+        "committeeDate"
+      ],
+      "properties": {
+        "institution": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date"
+        },
+        "cutoff": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?\\s*(UTC|Z)$"
+        },
+        "cutoffLocal": {
+          "type": "string"
+        },
+        "committeeDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "engineVersion": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "datasetType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "policyVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceVerifiedClaim": {
+          "type": "boolean"
+        },
+        "totalMarketValue": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "validationPolicy": {
+      "type": "object",
+      "required": [
+        "freshnessMaxH",
+        "allocationWatchBufferPp",
+        "liquidityFloor",
+        "concentrationCapPct"
+      ],
+      "properties": {
+        "freshnessMaxH": {
+          "type": "number"
+        },
+        "freshnessAppliesTo": {
+          "oneOf": [
+            {
+              "const": "all"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        },
+        "freshnessSource": {
+          "type": "string"
+        },
+        "allocationWatchBufferPp": {
+          "type": "number"
+        },
+        "liquidityFloor": {
+          "type": "number"
+        },
+        "concentrationCapPct": {
+          "type": "number"
+        },
+        "engineChecks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "policy": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "asset",
+          "target",
+          "current",
+          "min",
+          "max",
+          "drift",
+          "status",
+          "concentrationStatus"
+        ],
+        "properties": {
+          "asset": {
+            "type": "string"
+          },
+          "target": {
+            "type": "number"
+          },
+          "current": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "drift": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "WATCH",
+              "BREACH"
+            ]
+          },
+          "concentrationStatus": {
+            "enum": [
+              "OK",
+              "BREACH"
+            ]
+          },
+          "marketValue": {
+            "type": "number"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "concentration": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "limit",
+          "rule",
+          "observed",
+          "limitPct",
+          "status",
+          "holder"
+        ],
+        "properties": {
+          "limit": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "number"
+          },
+          "limitPct": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "within",
+              "breach"
+            ]
+          },
+          "holder": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "liquidity": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "period",
+          "inflows",
+          "outflows",
+          "netFlow",
+          "projectedCash",
+          "floor",
+          "status"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "inflows": {
+            "type": "number"
+          },
+          "outflows": {
+            "type": "number"
+          },
+          "netFlow": {
+            "type": "number"
+          },
+          "projectedCash": {
+            "type": "number"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "CONSTRAINT"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "category",
+          "severity",
+          "materiality",
+          "status",
+          "owner",
+          "rule",
+          "ruleRef",
+          "observed",
+          "permitted",
+          "deviation",
+          "detected",
+          "source",
+          "risk",
+          "action",
+          "timeline",
+          "trail",
+          "facts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "Allocation",
+              "Concentration",
+              "Liquidity",
+              "Compliance",
+              "Manager Oversight"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              null
+            ],
+            "description": "null when the engine does not rate the finding"
+          },
+          "materiality": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              null
+            ],
+            "description": "only as provided in compliance.csv"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "INVESTIGATING",
+              "ACKNOWLEDGED",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "ruleRef": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          },
+          "permitted": {
+            "type": "string"
+          },
+          "deviation": {
+            "type": "string"
+          },
+          "detected": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?\\s*(UTC|Z)$"
+          },
+          "source": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "object"
+          },
+          "trail": {
+            "type": "array"
+          },
+          "facts": {
+            "type": "object",
+            "required": [
+              "run",
+              "evaluated_by"
+            ],
+            "properties": {
+              "run": {
+                "type": "string"
+              },
+              "evaluated_by": {
+                "type": "string"
+              },
+              "input_rows": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "reviewQueue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "owner",
+          "authority",
+          "due",
+          "linked",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "string"
+          },
+          "state": {
+            "const": "PROPOSED"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "file",
+          "source",
+          "owner",
+          "asOf",
+          "freshness",
+          "schema",
+          "classification",
+          "status",
+          "sha256",
+          "sha256Verified"
+        ],
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?\\s*(UTC|Z)$"
+          },
+          "freshness": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "schema": {
+            "enum": [
+              "VALID",
+              "INVALID"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "sha256Verified": {
+            "type": "boolean"
+          },
+          "completeness": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "fullHash",
+        "inputsHashed",
+        "verified",
+        "generated"
+      ],
+      "properties": {
+        "fullHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "inputsHashed": {
+          "type": "integer"
+        },
+        "verified": {
+          "type": "integer"
+        },
+        "generated": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?\\s*(UTC|Z)$"
+        },
+        "datasetId": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "runs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "engine",
+          "findings",
+          "approval",
+          "briefingHash",
+          "started",
+          "errors"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT_CREATED",
+              "VALIDATED_ONLY",
+              "BLOCKED_DATA_QUALITY"
+            ]
+          },
+          "engine": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "integer"
+          },
+          "approval": {
+            "enum": [
+              "DRAFT_UNAPPROVED",
+              "NOT_APPLICABLE",
+              "BLOCKED",
+              "—"
+            ]
+          },
+          "briefingHash": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "started": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?\\s*(UTC|Z)$"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "errorDetail": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "reviewItems": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "artifacts": {
+      "type": "object",
+      "required": [
+        "briefing",
+        "briefingSha256",
+        "audit"
+      ],
+      "properties": {
+        "briefing": {
+          "type": "string"
+        },
+        "briefingSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "audit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "liquidityStress": {
+      "type": "array",
+      "description": "Added in 2.1. Deterministic scenarios; omitted when none are configured.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "name",
+          "outflowMultiplier",
+          "inflowHaircutPct",
+          "startingCash",
+          "path",
+          "lowestCash",
+          "lowestPeriod",
+          "firstBreach",
+          "fundingGap"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "outflowMultiplier": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "inflowHaircutPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startingCash": {
+            "type": "number"
+          },
+          "lowestCash": {
+            "type": "number"
+          },
+          "lowestPeriod": {
+            "type": "string"
+          },
+          "firstBreach": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fundingGap": {
+            "type": "number",
+            "minimum": 0
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "period",
+                "inflows",
+                "outflows",
+                "netFlow",
+                "projectedCash",
+                "status"
+              ],
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "inflows": {
+                  "type": "number"
+                },
+                "outflows": {
+                  "type": "number"
+                },
+                "netFlow": {
+                  "type": "number"
+                },
+                "projectedCash": {
+                  "type": "number"
+                },
+                "status": {
+                  "enum": [
+                    "OK",
+                    "CONSTRAINT"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

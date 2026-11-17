@@ -1,0 +1,360 @@
+{
+  "contractVersion": "2.1.0",
+  "reporting": {
+    "institution": "Illustrative Investment Office (synthetic)",
+    "period": "2026-11-09 to 2026-11-13",
+    "asOf": "2026-11-13",
+    "cutoff": "2026-11-13 14:00 UTC",
+    "cutoffLocal": "2026-11-13T17:00:00+03:00",
+    "committeeDate": "2026-11-17",
+    "currency": "USD",
+    "engineVersion": "cio-portfolio-briefing-agent v0.2.0",
+    "runId": "20261117T143025Z-18f0d0f45416",
+    "datasetId": "DEMO-WEEK-2026-11-13",
+    "datasetType": "synthetic_demo",
+    "policyVersion": "DEMO-IPS-001",
+    "sourceVerifiedClaim": false,
+    "totalMarketValue": 120000000.0
+  },
+  "validationPolicy": {
+    "freshnessMaxH": 168,
+    "freshnessAppliesTo": "all",
+    "freshnessSource": "config monitoring.max_valuation_age_days",
+    "allocationWatchBufferPp": 1.0,
+    "liquidityFloor": 5000000.0,
+    "concentrationCapPct": 45.0,
+    "engineChecks": [
+      "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
+      "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
+      "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
+      "Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo",
+      "CSV: required columns present, files not empty, typed Pydantic row models",
+      "Numbers finite; market values, policy weights and flows non-negative",
+      "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",
+      "Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100",
+      "Valuation dates not future-dated and not older than max_valuation_age_days",
+      "Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"
+    ]
+  },
+  "policy": [
+    {
+      "asset": "Public Equity",
+      "target": 40.0,
+      "current": 40.0,
+      "min": 35.0,
+      "max": 45.0,
+      "drift": 0.0,
+      "status": "OK",
+      "concentrationStatus": "OK",
+      "marketValue": 48000000.0
+    },
+    {
+      "asset": "Fixed Income",
+      "target": 25.0,
+      "current": 25.0,
+      "min": 20.0,
+      "max": 30.0,
+      "drift": 0.0,
+      "status": "OK",
+      "concentrationStatus": "OK",
+      "marketValue": 30000000.0
+    },
+    {
+      "asset": "Private Equity",
+      "target": 20.0,
+      "current": 20.0,
+      "min": 10.0,
+      "max": 22.0,
+      "drift": 0.0,
+      "status": "OK",
+      "concentrationStatus": "OK",
+      "marketValue": 24000000.0
+    },
+    {
+      "asset": "Real Assets",
+      "target": 10.0,
+      "current": 10.0,
+      "min": 5.0,
+      "max": 15.0,
+      "drift": 0.0,
+      "status": "OK",
+      "concentrationStatus": "OK",
+      "marketValue": 12000000.0
+    },
+    {
+      "asset": "Cash",
+      "target": 5.0,
+      "current": 5.0,
+      "min": 3.0,
+      "max": 10.0,
+      "drift": 0.0,
+      "status": "OK",
+      "concentrationStatus": "OK",
+      "marketValue": 6000000.0
+    }
+  ],
+  "concentration": [
+    {
+      "limit": "Asset-class concentration cap",
+      "rule": "concentration_cap",
+      "observed": 40.0,
+      "limitPct": 45.0,
+      "status": "within",
+      "holder": "Public Equity"
+    },
+    {
+      "limit": "Asset-class concentration cap",
+      "rule": "concentration_cap",
+      "observed": 25.0,
+      "limitPct": 45.0,
+      "status": "within",
+      "holder": "Fixed Income"
+    },
+    {
+      "limit": "Asset-class concentration cap",
+      "rule": "concentration_cap",
+      "observed": 20.0,
+      "limitPct": 45.0,
+      "status": "within",
+      "holder": "Private Equity"
+    },
+    {
+      "limit": "Asset-class concentration cap",
+      "rule": "concentration_cap",
+      "observed": 10.0,
+      "limitPct": 45.0,
+      "status": "within",
+      "holder": "Real Assets"
+    },
+    {
+      "limit": "Asset-class concentration cap",
+      "rule": "concentration_cap",
+      "observed": 5.0,
+      "limitPct": 45.0,
+      "status": "within",
+      "holder": "Cash"
+    }
+  ],
+  "liquidity": [
+    {
+      "period": "2026-11-17",
+      "inflows": 200000.0,
+      "outflows": 100000.0,
+      "netFlow": 100000.0,
+      "projectedCash": 6100000.0,
+      "floor": 5000000.0,
+      "status": "OK",
+      "note": "Expected distribution"
+    },
+    {
+      "period": "2026-12-01",
+      "inflows": 1000000.0,
+      "outflows": 500000.0,
+      "netFlow": 500000.0,
+      "projectedCash": 6600000.0,
+      "floor": 5000000.0,
+      "status": "OK",
+      "note": "Projected distribution and fees"
+    }
+  ],
+  "liquidityStress": [
+    {
+      "name": "Capital calls +50%",
+      "description": "Every expected outflow is 50% larger than forecast.",
+      "outflowMultiplier": 1.5,
+      "inflowHaircutPct": 0.0,
+      "startingCash": 6000000.0,
+      "path": [
+        {
+          "period": "2026-11-17",
+          "inflows": 200000.0,
+          "outflows": 150000.0,
+          "netFlow": 50000.0,
+          "projectedCash": 6050000.0,
+          "status": "OK"
+        },
+        {
+          "period": "2026-12-01",
+          "inflows": 1000000.0,
+          "outflows": 750000.0,
+          "netFlow": 250000.0,
+          "projectedCash": 6300000.0,
+          "status": "OK"
+        }
+      ],
+      "lowestCash": 6050000.0,
+      "lowestPeriod": "2026-11-17",
+      "firstBreach": null,
+      "fundingGap": 0.0
+    },
+    {
+      "name": "Distributions withheld",
+      "description": "No expected inflow arrives within the horizon.",
+      "outflowMultiplier": 1.0,
+      "inflowHaircutPct": 100.0,
+      "startingCash": 6000000.0,
+      "path": [
+        {
+          "period": "2026-11-17",
+          "inflows": 0.0,
+          "outflows": 100000.0,
+          "netFlow": -100000.0,
+          "projectedCash": 5900000.0,
+          "status": "OK"
+        },
+        {
+          "period": "2026-12-01",
+          "inflows": 0.0,
+          "outflows": 500000.0,
+          "netFlow": -500000.0,
+          "projectedCash": 5400000.0,
+          "status": "OK"
+        }
+      ],
+      "lowestCash": 5400000.0,
+      "lowestPeriod": "2026-12-01",
+      "firstBreach": null,
+      "fundingGap": 0.0
+    },
+    {
+      "name": "Combined",
+      "description": "Both shocks at once.",
+      "outflowMultiplier": 1.5,
+      "inflowHaircutPct": 100.0,
+      "startingCash": 6000000.0,
+      "path": [
+        {
+          "period": "2026-11-17",
+          "inflows": 0.0,
+          "outflows": 150000.0,
+          "netFlow": -150000.0,
+          "projectedCash": 5850000.0,
+          "status": "OK"
+        },
+        {
+          "period": "2026-12-01",
+          "inflows": 0.0,
+          "outflows": 750000.0,
+          "netFlow": -750000.0,
+          "projectedCash": 5100000.0,
+          "status": "OK"
+        }
+      ],
+      "lowestCash": 5100000.0,
+      "lowestPeriod": "2026-12-01",
+      "firstBreach": null,
+      "fundingGap": 0.0
+    }
+  ],
+  "exceptions": [],
+  "reviewQueue": [],
+  "inputs": [
+    {
+      "file": "portfolio.csv",
+      "kind": "portfolio",
+      "source": "synthetic sample portfolio export",
+      "owner": "Demo Investment Operations",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "9bf4ab35049082d57799095adb51e2677c098da1f486b4b510687a6101073be9",
+      "sha256Verified": true
+    },
+    {
+      "file": "policy.csv",
+      "kind": "policy",
+      "source": "synthetic example investment policy statement",
+      "owner": "Demo Investment Committee",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5",
+      "sha256Verified": true
+    },
+    {
+      "file": "liquidity.csv",
+      "kind": "liquidity",
+      "source": "synthetic treasury forecast",
+      "owner": "Demo Treasury",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "3a3b9a086ab819ee1db7c0779cb76244cd440fe63530ada4305fd27da17033ce",
+      "sha256Verified": true
+    },
+    {
+      "file": "managers.csv",
+      "kind": "managers",
+      "source": "synthetic manager monitoring list",
+      "owner": "Demo Investment Team",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "8483a2b28320395fb707c3ef1a6f8c31dee634ed1aa1c949efdee244a0eb5e10",
+      "sha256Verified": true
+    },
+    {
+      "file": "compliance.csv",
+      "kind": "compliance",
+      "source": "synthetic compliance exception register",
+      "owner": "Demo Compliance",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "ba55699af040032cf22ade042f3ef34ec8970df6a07aa0e133571f2a8ea90e0e",
+      "sha256Verified": true
+    },
+    {
+      "file": "meta.json",
+      "kind": "meta",
+      "source": "synthetic sample dataset metadata",
+      "owner": "Demo Investment Operations",
+      "asOf": "2026-11-13 14:00 UTC",
+      "freshness": "0h",
+      "classification": "SYNTHETIC",
+      "schema": "VALID",
+      "status": "VERIFIED",
+      "sha256": "6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720",
+      "sha256Verified": true
+    }
+  ],
+  "manifest": {
+    "fullHash": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
+    "inputsHashed": 6,
+    "verified": 6,
+    "generated": "2026-11-17 14:30 UTC",
+    "datasetId": "DEMO-WEEK-2026-11-13"
+  },
+  "runs": [
+    {
+      "id": "20261117T143025Z-18f0d0f45416",
+      "status": "DRAFT_CREATED",
+      "engine": "v0.2.0",
+      "findings": 0,
+      "approval": "DRAFT_UNAPPROVED",
+      "briefingHash": "6fc5c58720ab8f083592a82dbb6695c4a8e50a4645116b9097ca07d84473b35d",
+      "manifest": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
+      "artifact": "briefing.md",
+      "started": "2026-11-17 14:30 UTC",
+      "errors": 0,
+      "period": "2026-11-09 to 2026-11-13",
+      "dataset": "DEMO-WEEK-2026-11-13",
+      "reviewItems": 0
+    }
+  ],
+  "artifacts": {
+    "briefing": "briefing.md",
+    "briefingSha256": "6fc5c58720ab8f083592a82dbb6695c4a8e50a4645116b9097ca07d84473b35d",
+    "audit": "audit/20261117T143025Z-18f0d0f45416.json"
+  }
+}

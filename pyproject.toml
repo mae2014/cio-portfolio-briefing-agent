@@ -13,7 +13,8 @@ keywords = ["portfolio", "investment-committee", "governance", "risk", "complian
 classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS Independent"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0,<10", "ruff>=0.8,<1", "pip-audit>=2.7,<3"]
+dev = ["pytest>=8.0,<10", "ruff>=0.8,<1", "pip-audit>=2.7,<3", "jsonschema>=4.18,<5"]
+ui-test = ["playwright>=1.40,<2"]
 
 [project.scripts]
 cio-briefing = "cio_agent.cli:main"
@@ -22,7 +23,7 @@ cio-briefing = "cio_agent.cli:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "contract/tests"]
 addopts = "-ra"
 
 [tool.ruff]
