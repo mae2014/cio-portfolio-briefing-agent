@@ -49,6 +49,7 @@ def main(argv: list[str] | None = None) -> int:
         f"const BUNDLED = {payload};\n",
         (SRC / "contract_rules.js").read_text(encoding="utf-8"),
         (SRC / "systemmap.js").read_text(encoding="utf-8"),
+        (SRC / "guide.js").read_text(encoding="utf-8"),
         (SRC / "app.js").read_text(encoding="utf-8"),
         "</script>\n</body>\n</html>\n",
     ])

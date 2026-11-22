@@ -441,6 +441,71 @@ button{background:none;border:none;cursor:pointer}
 .sm-go{font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2)}
 @media(max-width:1100px){.sm-layers{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.sm-layers{grid-template-columns:1fr}}
+/* ---------- welcome guide ---------- */
+#tour{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%);width:min(860px,calc(100% - 32px));display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--raised);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 40px 120px -30px rgba(0,0,0,.8);z-index:95;overflow:hidden;opacity:0}
+#tour.open{display:grid;animation:tourIn .42s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes tourIn{to{opacity:1;transform:translate(-50%,-50%)}}
+.tour-art{background:var(--paper);display:flex;align-items:center;justify-content:center;padding:18px;min-height:300px}
+.tour-art svg{width:100%;max-width:400px;height:auto}
+.tour-body{padding:32px 32px 24px;display:flex;flex-direction:column}
+.tour-k{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4)}
+.tour-body h2{font:400 30px/1.12 var(--display);color:var(--ink);margin:12px 0 12px;letter-spacing:-.01em}
+.tour-body p{font-size:14.5px;line-height:1.6;color:var(--ink-2);margin:0 0 20px}
+.tour-link{font-size:13.5px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2);align-self:flex-start;margin:-6px 0 20px}
+.tour-link:hover{border-color:var(--ink)}
+.tour-dots{display:flex;gap:6px;margin-top:auto;margin-bottom:18px}
+.tour-dots button{width:22px;height:4px;border-radius:2px;border:0;background:var(--line-2);cursor:pointer;padding:0;transition:background .2s,width .2s}
+.tour-dots button.on{background:var(--ink);width:34px}
+.tour-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:760px){#tour{grid-template-columns:1fr;top:auto;bottom:0;transform:translate(-50%,0);border-radius:12px 12px 0 0;max-height:92vh;overflow:auto}
+  #tour.open{animation:none;opacity:1} .tour-art{min-height:200px;padding:10px} .tour-body{padding:22px 20px 18px} .tour-body h2{font-size:24px}}
+.sm-mini .sm-lbl{font-size:8px}
+/* ---------- committee prep path ---------- */
+.prep{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);margin-bottom:20px;overflow:hidden}
+.prep-h{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 20px 12px}
+.prep-bar{width:160px;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden;flex:none}
+.prep-bar i{display:block;height:100%;background:var(--ok);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.prep-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.prep-steps li+li{border-left:1px solid var(--line)}
+.prep-s{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;column-gap:10px;row-gap:3px;width:100%;padding:14px 18px 16px;cursor:pointer;transition:background .15s}
+.prep-s:hover{background:var(--hover)} .prep-s:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
+.prep-n{grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 11px var(--mono);color:var(--ink-3)}
+.prep-s.done .prep-n{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.prep-t{font-size:13.5px;color:var(--ink);font-weight:500}
+.prep-x{font-size:12.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1100px){.prep-steps{grid-template-columns:1fr 1fr}.prep-steps li:nth-child(3){border-left:0}.prep-steps li:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:600px){.prep-steps{grid-template-columns:1fr}.prep-steps li+li{border-left:0;border-top:1px solid var(--line)}.prep-h{flex-direction:column;align-items:flex-start}.prep-bar{width:100%}}
+/* ---------- liquidity chart ---------- */
+.lc{margin:0 0 18px;border-radius:var(--r)}
+.lc svg{display:block;width:100%;height:auto;overflow:visible}
+.lc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+.lc-leg span{display:inline-flex;align-items:center;gap:6px}
+.lc-leg i{width:18px;height:0;border-top:2px solid var(--ink)}
+.lc-leg .stress i{border-top:1.6px dashed var(--ink-3)} .lc-leg .worst i{border-top:1.6px dashed var(--crit)} .lc-leg .floor i{border-top:1.2px dashed var(--crit)}
+.lc-leg .worst{color:var(--crit)}
+.stat.settle .v{animation:figIn .6s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+@keyframes figIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lc figcaption{font-size:12px;color:var(--ink-4);margin-top:6px;line-height:1.45}
+.lc-grid{stroke:var(--line);stroke-width:1}
+.lc-zero{stroke:var(--ink-4);stroke-width:1}
+.lc-ax{font:400 10.5px var(--mono);fill:var(--ink-4)}
+.lc-floor{stroke:var(--crit);stroke-width:1.2;stroke-dasharray:4 4}
+.lc-fl{font:500 10.5px var(--mono);fill:var(--crit)}
+.lc-below{fill:var(--crit-soft)}
+.lc-l{fill:none;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;animation:lcDraw 1.1s cubic-bezier(.3,.6,.2,1) forwards}
+.lc-l.base{stroke:var(--ink);stroke-width:2.2}
+.lc-l.stress,.lc-l.worst{stroke-dasharray:.014 .012;stroke-dashoffset:0;animation:lcFade .6s ease both}
+.lc-l.stress{stroke:var(--ink-3)}
+.lc-l.worst{stroke:var(--crit)}
+.lc-d{fill:var(--canvas);stroke-width:1.6;animation:lcFade .4s ease .9s both}
+.lc-d.base{stroke:var(--ink)} .lc-d.stress{stroke:var(--ink-3)} .lc-d.worst{stroke:var(--crit)}
+.lc-end{font:500 11px var(--sans);animation:lcFade .4s ease 1s both}
+.lc-end.base{fill:var(--ink)} .lc-end.stress{fill:var(--ink-3)} .lc-end.worst{fill:var(--crit)}
+@keyframes lcDraw{to{stroke-dashoffset:0}}
+@keyframes lcFade{from{opacity:0}to{opacity:1}}
+.lc.flash{animation:lcFlash 1.4s ease}
+@keyframes lcFlash{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 6px rgba(151,187,158,.18)}}
+@media (prefers-reduced-motion:reduce){.lc-l{stroke-dashoffset:0}#tour.open{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 </style>
 </head>
 <body>
@@ -513,7 +578,7 @@ button{background:none;border:none;cursor:pointer}
 
 <script>
 /* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */
-const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261122T134226Z-f6cca9b0c8d6","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261122T134226Z-f6cca9b0c8d6."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T134226Z-f6cca9b0c8d6."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T134226Z-f6cca9b0c8d6."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T134226Z-f6cca9b0c8d6."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T134226Z-f6cca9b0c8d6."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-22 13:42 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261122T134226Z-f6cca9b0c8d6"},"status":"OPEN","detected":"2026-11-22 13:42 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:42 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261122T134226Z-f6cca9b0c8d6."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-22 13:42 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261122T134226Z-f6cca9b0c8d6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-22 13:42 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261122T134200Z-d7396df91d2a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134200Z-d7396df91d2a.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134149Z-e3f6be5ffa0f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134149Z-e3f6be5ffa0f.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T134115Z-2e499dfdf434","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134115Z-2e499dfdf434.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T133414Z-278644ee4883","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133414Z-278644ee4883.json","started":"2026-11-22 13:34 UTC","errors":0},{"id":"20261122T133346Z-3336f0b25ce5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133346Z-3336f0b25ce5.json","started":"2026-11-22 13:33 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261122T134226Z-f6cca9b0c8d6.json"}};
+const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261122T135236Z-598092a37ee5","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261122T135236Z-598092a37ee5."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T135236Z-598092a37ee5."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T135236Z-598092a37ee5."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T135236Z-598092a37ee5."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T135236Z-598092a37ee5."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261122T135236Z-598092a37ee5."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-22 13:52 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261122T135236Z-598092a37ee5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-22 13:52 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261122T135210Z-7a5a4a7b36dd","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135210Z-7a5a4a7b36dd.json","started":"2026-11-22 13:52 UTC","errors":0},{"id":"20261122T135148Z-5444ebb3d0bb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135148Z-5444ebb3d0bb.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135123Z-73c1d3249a8a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135123Z-73c1d3249a8a.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135055Z-6dc2fb5478ac","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135055Z-6dc2fb5478ac.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135026Z-1be7a52e34ab","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135026Z-1be7a52e34ab.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135016Z-59355d9bf160","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135016Z-59355d9bf160.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T134226Z-f6cca9b0c8d6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134226Z-f6cca9b0c8d6.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134200Z-d7396df91d2a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134200Z-d7396df91d2a.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134149Z-e3f6be5ffa0f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134149Z-e3f6be5ffa0f.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T134115Z-2e499dfdf434","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134115Z-2e499dfdf434.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T133414Z-278644ee4883","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133414Z-278644ee4883.json","started":"2026-11-22 13:34 UTC","errors":0},{"id":"20261122T133346Z-3336f0b25ce5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133346Z-3336f0b25ce5.json","started":"2026-11-22 13:33 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261122T135236Z-598092a37ee5.json"}};
 /* ============================================================
    CONTRACT RULES — pure functions, no DOM. Loaded by the page and by node (tests/test_rules_js_parity.py).
    Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
@@ -930,6 +995,236 @@ function smAfterRender() {
 }
 
 /* ============================================================
+   FIRST-RUN GUIDANCE: welcome tour, committee-prep path, liquidity chart
+   Original drawings. Every figure is read from the run output (DB).
+   ============================================================ */
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(_) { return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(_) {} }
+};
+const REDUCED = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- mini axonometric kit (shares the .sm styles) ---------- */
+const isoK = (cx, cy, k) => (x, y, z) => [cx + (x - y) * 0.866 * k, cy + (x + y) * 0.5 * k - z * k];
+function gSlab(P, h, z, t) {
+  return `${smPoly([P(-h, h, z), P(h, h, z), P(h, h, z - t), P(-h, h, z - t)], 'sm-fl')}
+    ${smPoly([P(h, h, z), P(h, -h, z), P(h, -h, z - t), P(h, h, z - t)], 'sm-fr')}
+    ${smPoly([P(-h, -h, z), P(h, -h, z), P(h, h, z), P(-h, h, z)], 'sm-ft')}`;
+}
+function gBox(P, x, y, z, a, ht, cls = '') {
+  const s = a / 2;
+  return `<g class="sm-box ${cls}">
+    ${smPoly([P(x - s, y + s, z), P(x + s, y + s, z), P(x + s, y + s, z + ht), P(x - s, y + s, z + ht)], 'sm-fl')}
+    ${smPoly([P(x + s, y + s, z), P(x + s, y - s, z), P(x + s, y - s, z + ht), P(x + s, y + s, z + ht)], 'sm-fr')}
+    ${smPoly([P(x - s, y - s, z + ht), P(x + s, y - s, z + ht), P(x + s, y + s, z + ht), P(x - s, y + s, z + ht)], 'sm-ft')}</g>`;
+}
+function gPanel(P, x, y, z, w, d) {
+  let l = '';
+  for (let i = 1; i <= 3; i++) { const yy = y - d / 2 + d * i / 4 + 2; l += smLine(P(x - w / 2 + 6, yy, z), P(x - w / 2 + 6 + (w - 12) * [0.8, 0.5, 0.65][i - 1], yy, z), 'sm-txt'); }
+  return `<g class="sm-panel">${smPoly([P(x - w / 2, y - d / 2, z), P(x + w / 2, y - d / 2, z), P(x + w / 2, y + d / 2, z), P(x - w / 2, y + d / 2, z)], 'sm-pt')}${l}</g>`;
+}
+const gMove = (a, b, dur, begin, r = 2.6) => `<circle class="sm-pk" r="${r}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${begin}s"/><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${smPath([a, b])}"/></circle>`;
+const gWrap = (inner, label) => `<svg class="sm sm-mini" viewBox="0 0 360 256" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+
+function tourArt(i) {
+  const P = isoK(180, 132, 1);
+  if (i === 0) { /* files become a draft */
+    let s = gSlab(P, 88, 0, 12);
+    [[-50, 40], [-50, 10], [-20, 52]].forEach(([x, y], k) => { s += gBox(P, x, y, 0, 20, 6, 'sm-file') + gBox(P, x, y, 6, 20, 4, 'sm-file'); });
+    s += `<path class="sm-flow" d="${smPath([P(-30, 30, 4), P(30, 30, 4), P(30, -30, 4)])}"/>`;
+    s += gBox(P, 34, -36, 0, 26, 18, 'sm-node');
+    s += gPanel(P, 34, -36, 82, 70, 50);
+    s += smLine(P(34, -36, 18), P(34, -11, 82), 'sm-dash');
+    s += gMove(P(34, -36, 18), P(34, -11, 82), 2.2, 0.4);
+    return gWrap(s, 'Source files flow through the engine into a draft briefing');
+  }
+  if (i === 1) { /* one breach among the checks */
+    let s = gSlab(P, 88, 0, 12);
+    const F = facts(), hot = F.allocBreaches.length || F.constraints.length;
+    for (let gx = -1; gx <= 1; gx++) for (let gy = -1; gy <= 1; gy++) {
+      const bad = hot && gx === 1 && gy === 0;
+      s += `<g class="sm-node ${bad ? 'crit' : ''}">${gBox(P, gx * 48, gy * 48, 0, 22, bad ? 26 : 12)}</g>`;
+    }
+    const c = P(48, 0, 13);
+    if (hot) s += `<ellipse class="sm-ring" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="26" ry="15"/>`;
+    const a = F.allocBreaches[0];
+    s += smPill(P(48, 0, 62), a ? `${a.asset} · ${pct(a.current)}` : hot ? 'Cash below floor' : 'All within policy', hot ? 'crit' : 'ok');
+    return gWrap(s, 'One position stands out from the rest of the portfolio');
+  }
+  if (i === 2) { /* layers with a hash beam */
+    let s = gSlab(P, 80, -20, 10) + gSlab(P, 80, 14, 10) + gSlab(P, 80, 48, 10);
+    for (let k = 0; k < 8; k++) { const q = P(-70 + k * 20, 72, 14); s += `<ellipse class="sm-chk" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" rx="3.4" ry="2" style="animation-delay:${(k * 0.15).toFixed(2)}s"/>`; }
+    s += gBox(P, 0, 0, 48, 24, 16, 'sm-node');
+    s += smPill(P(0, 0, 100), `SHA-256 · ${DB.manifest.verified}/${DB.manifest.inputsHashed} matched`, 'ok');
+    s += smLine(P(60, 72, -26), P(60, 72, 48), 'sm-pipe') + gMove(P(60, 72, -26), P(60, 72, 48), 2.4, 0.2);
+    return gWrap(s, 'Inputs are hashed and checked before any rule runs');
+  }
+  /* i === 3: people decide */
+  let s = gSlab(P, 88, 0, 12) + gPanel(P, 0, 10, 34, 90, 60);
+  const h = P(0, 10, 112);
+  s += `<g class="sm-human"><circle cx="${h[0]}" cy="${h[1]}" r="20"/><circle class="sm-hd" cx="${h[0]}" cy="${h[1] - 6}" r="5"/><path class="sm-hd" d="M${h[0] - 9} ${h[1] + 12} Q${h[0]} ${h[1] - 2} ${h[0] + 9} ${h[1] + 12}"/></g>`;
+  s += smLine(P(0, 10, 34), [h[0], h[1] + 20], 'sm-dash');
+  const approved = DB.reviewQueue.filter(r => /approv/i.test(r.state) && !/unapprov/i.test(r.state)).length;
+  s += smPill([h[0] + 88, h[1] + 4], `${approved} of ${DB.reviewQueue.length} approved`, 'ok');
+  return gWrap(s, 'A person reviews the draft; the system approves nothing');
+}
+
+/* ---------- welcome tour ---------- */
+const TOUR = { i: 0, open: false, last: null };
+function tourSteps() {
+  const F = facts(), a = F.allocBreaches[0];
+  const need = [a ? `${a.asset} is outside its permitted range` : null,
+    F.constraints.length ? `projected cash falls below the ${moneyM(DB.validationPolicy.liquidityFloor)} floor on ${fmtDay(F.constraints[0].period)}` : null].filter(Boolean);
+  return [
+    { k: 'What this is', t: 'Your weekly portfolio review, prepared before the committee',
+      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : ''}` },
+    { k: 'Where to look first', t: need.length ? 'Start with what needs a decision' : 'Nothing needs a decision this week',
+      d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
+      cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
+    { k: 'Why you can rely on it', t: 'Every number traces back to a file',
+      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files matched their SHA-256 fingerprint, and the run passed its contract checks. If a check fails, no briefing is produced, and the screen says why.`,
+      cta: ['See the evidence', () => { tourClose(); goto('data'); }] },
+    { k: 'Who decides', t: 'The system drafts. People decide.',
+      d: `Nothing here executes a trade, moves cash or approves an exception. The ${DB.reviewQueue.length} review items wait for their owners.`,
+      cta: ['Prepare the committee', () => { tourClose(); goto('overview'); requestAnimationFrame(() => document.getElementById('prep')?.scrollIntoView({ block: 'center', behavior: REDUCED() ? 'auto' : 'smooth' })); }] }
+  ];
+}
+function tourRender() {
+  const S = tourSteps(), s = S[TOUR.i], last = TOUR.i === S.length - 1;
+  $('#tour').innerHTML = `
+    <div class="tour-art" aria-hidden="false">${tourArt(TOUR.i)}</div>
+    <div class="tour-body">
+      <div class="tour-k">${TOUR.i + 1} / ${S.length} · ${esc(s.k)}</div>
+      <h2 id="tour-t">${esc(s.t)}</h2>
+      <p>${esc(s.d)}</p>
+      ${s.cta && !last ? `<a href="#" class="tour-link" data-tour-cta>${esc(s.cta[0])} →</a>` : ''}
+      <div class="tour-dots" role="tablist" aria-label="Guide steps">${S.map((_, j) => `<button role="tab" aria-selected="${j === TOUR.i}" aria-label="Step ${j + 1}" class="${j === TOUR.i ? 'on' : ''}" data-tour-go="${j}"></button>`).join('')}</div>
+      <div class="tour-act">
+        <button class="btn ghost" data-tour-skip>${last ? 'Close' : 'Skip the guide'}</button>
+        <span style="flex:1"></span>
+        ${TOUR.i > 0 ? `<button class="btn" data-tour-prev>Back</button>` : ''}
+        ${last ? (s.cta ? `<button class="btn primary" data-tour-cta>${esc(s.cta[0])}</button>` : '') : `<button class="btn primary" data-tour-next>Next</button>`}
+      </div>
+    </div>`;
+  const svg = $('#tour svg.sm'); if (svg && REDUCED() && svg.pauseAnimations) svg.pauseAnimations();
+  ($('#tour [data-tour-next]') || $('#tour button[data-tour-cta]') || $('#tour [data-tour-skip]'))?.focus();
+}
+function tourOpen(i = 0) {
+  if (!$('#tour')) { const el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tour-t'); document.body.appendChild(el); }
+  TOUR.last = document.activeElement; TOUR.i = i; TOUR.open = true;
+  $('#scrim').classList.add('open'); $('#tour').classList.add('open'); tourRender();
+}
+function tourClose() {
+  if (!TOUR.open) return;
+  TOUR.open = false; store.set('cio.tour.v1', 'done');
+  $('#tour')?.classList.remove('open'); $('#scrim').classList.remove('open');
+  TOUR.last?.focus?.();
+}
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('[data-tour-open]')) { e.preventDefault(); tourOpen(0); return; }
+  if (!TOUR.open) return;
+  const S = tourSteps();
+  if (t.closest('[data-tour-next]')) { TOUR.i = Math.min(TOUR.i + 1, S.length - 1); tourRender(); }
+  else if (t.closest('[data-tour-prev]')) { TOUR.i = Math.max(TOUR.i - 1, 0); tourRender(); }
+  else if (t.closest('[data-tour-skip]') || t.closest('#scrim')) tourClose();
+  else if (t.closest('[data-tour-cta]')) { e.preventDefault(); S[TOUR.i].cta[1](); }
+  else { const g = t.closest('[data-tour-go]'); if (g) { TOUR.i = +g.dataset.tourGo; tourRender(); } }
+}, true);
+document.addEventListener('keydown', e => {
+  if (!TOUR.open) return;
+  const S = tourSteps();
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); tourClose(); }
+  else if (e.key === 'ArrowRight' && TOUR.i < S.length - 1) { TOUR.i++; tourRender(); }
+  else if (e.key === 'ArrowLeft' && TOUR.i > 0) { TOUR.i--; tourRender(); }
+  else if (e.key === 'Tab') {
+    const f = [...$('#tour').querySelectorAll('button,a[href]')]; if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+  }
+}, true);
+
+/* ---------- committee-prep path (overview) ---------- */
+function prepSeen() { return store.get('cio.prep.' + DB.reporting.runId) || {}; }
+function prepMark(k) { const s = prepSeen(); if (!s[k]) { s[k] = 1; store.set('cio.prep.' + DB.reporting.runId, s); } }
+function guideTrack(route) { if (['exceptions', 'briefing', 'data'].includes(route)) prepMark(route); }
+function renderPrep() {
+  const F = facts(), seen = prepSeen(), ex0 = DB.exceptions[0], worst = F.worstStress;
+  const steps = [
+    { k: 'exceptions', t: ex0 ? 'Review the top finding' : 'Review the findings', s: ex0 ? ex0.title : 'No findings in this run', attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
+    { k: 'liq', t: 'Check cash against the floor', s: worst ? `${esc(worst.name)}: lowest ${moneyM(worst.lowestCash)}` : `Floor ${moneyM(DB.validationPolicy.liquidityFloor)}`, attr: 'data-prep-liq' },
+    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, unapproved', attr: 'data-goto="briefing"' },
+    { k: 'data', t: 'Confirm the data holds', s: `SHA-256 ${DB.manifest.verified}/${DB.manifest.inputsHashed} · ${V.failing.length ? V.failing.length + ' failing' : 'all checks pass'}`, attr: 'data-goto="data"' }
+  ];
+  const done = steps.filter(s => seen[s.k]).length;
+  return `<section class="prep" id="prep" aria-label="Committee preparation">
+    <div class="prep-h"><div><div class="card-t">Prepare the ${fmtDay(DB.reporting.committeeDate)} committee</div>
+      <div class="card-s">Four steps, in the order a reviewer would take them · ${done} of ${steps.length} done on this device</div></div>
+      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${done / steps.length * 100}%"></i></div></div>
+    <ol class="prep-steps">${steps.map((s, i) => `<li><button class="prep-s ${seen[s.k] ? 'done' : ''}" ${s.attr}>
+      <span class="prep-n">${seen[s.k] ? '✓' : i + 1}</span><span class="prep-t">${s.t}</span><span class="prep-x">${s.s}</span></button></li>`).join('')}</ol>
+  </section>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-prep-liq]'); if (!b) return;
+  e.preventDefault(); prepMark('liq');
+  const c = document.getElementById('liq-chart'); c?.scrollIntoView({ block: 'center', behavior: REDUCED() ? 'auto' : 'smooth' });
+  c?.classList.remove('flash'); void c?.offsetWidth; c?.classList.add('flash');
+  b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
+});
+
+/* ---------- liquidity chart: base path, stress paths, floor ---------- */
+function liqChart() {
+  const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
+  const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
+  if (start == null || !DB.liquidity.length) return '';
+  const labels = ['Start', ...DB.liquidity.map(l => fmtDay(l.period))];
+  const series = [{ name: 'Forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' }];
+  const worst = facts().worstStress;
+  (DB.liquidityStress || []).forEach(s => series.push({ name: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }));
+  const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
+  const W = 440, H = 220, L = 46, R = 52, T = 14, B = 26;
+  const x = i => L + i * (W - L - R) / (labels.length - 1);
+  const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
+  const ticks = []; const step = Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) * ((hi - lo) / Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) > 5 ? 2 : 1);
+  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
+  const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  const reduced = REDUCED();
+  return `<figure class="lc" id="liq-chart">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected cash from ${moneyM(start)}: forecast reaches ${moneyM(series[0].v.at(-1))}; floor ${moneyM(vp.liquidityFloor)}${worst ? `; worst stress ${esc(worst.name)} reaches ${moneyM(worst.lowestCash)}` : ''}.">
+      <rect class="lc-below" x="${L}" y="${y(vp.liquidityFloor).toFixed(1)}" width="${W - L - R}" height="${(H - B - y(vp.liquidityFloor)).toFixed(1)}"/>
+      ${ticks.map(v => `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lc-ax" x="${L - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${moneyM(v)}</text>`).join('')}
+      ${lo < 0 ? `<line class="lc-zero" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>` : ''}
+      <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${y(vp.liquidityFloor).toFixed(1)}" y2="${y(vp.liquidityFloor).toFixed(1)}"/>
+      <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(y(vp.liquidityFloor) - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
+      ${labels.map((l, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>`).join('')}
+      ${series.slice().reverse().map((s, k) => `<path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
+        ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"><title>${esc(s.name)} · ${esc(labels[i])}: ${money(v)}</title></circle>`).join('')}`).join('')}
+      ${ends.map(e => `<text class="lc-end ${e.s.cls}" x="${W - R + 8}" y="${(e.y + 4).toFixed(1)}">${moneyM(e.s.v.at(-1))}</text>`).join('')}
+    </svg>
+    <div class="lc-leg">${series.map(s => `<span class="${s.cls}"><i></i>${esc(s.name)}</span>`).join('')}<span class="floor"><i></i>Floor</span></div>
+    <figcaption>Solid line: the cash forecast supplied with the run. Dashed: the engine's stress scenarios from the same starting cash. Shaded: below the floor.</figcaption>
+  </figure>`;
+}
+
+/* ---------- figures settle in (CSS only: the text is always the true value) ---------- */
+function settleFigures() {
+  if (REDUCED() || store.get('cio.seen.figs') === DB.reporting.runId) return;
+  store.set('cio.seen.figs', DB.reporting.runId);
+  document.querySelectorAll('.stat').forEach((el, i) => { el.style.setProperty('--d', (i * 70) + 'ms'); el.classList.add('settle'); });
+}
+function guideAfterRender(route) {
+  guideTrack(route);
+  if (route === 'overview') settleFigures();
+}
+function guideBoot() {
+  if (!store.get('cio.tour.v1') && !/[?&]notour\b/.test(location.search)) setTimeout(() => tourOpen(0), REDUCED() ? 0 : 450);
+}
+
+/* ============================================================
    DATA SOURCE
    The page shows one run output (contract v2, produced by src/cio_agent/export.py).
    BUNDLED is a real engine run on data/sample, embedded at build time by scripts/build_frontend.py.
@@ -1166,6 +1461,7 @@ function renderOverview(){
       <p class="lede">${esc(DB.reporting.institution || '')}${DB.reporting.institution?' · ':''}where the portfolio stands against policy, what needs a decision, and how far the underlying data can be trusted.</p>
     </div>
     <div class="actions">
+      <button class="btn ghost" data-tour-open>Take the guide</button>
       <button class="btn" data-goto="exceptions">Open exception register</button>
       <button class="btn primary" data-goto="briefing">Review IC briefing</button>
     </div>
@@ -1187,6 +1483,8 @@ function renderOverview(){
       ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">Inspect ${esc(e.id)}</button>`).join('')}
     </div>
   </section>
+
+  ${renderPrep()}
 
   <div class="stats">
     <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
@@ -1215,7 +1513,7 @@ function renderOverview(){
     <section class="card c5">
       <div class="card-h"><div><div class="card-t">Liquidity outlook</div><div class="card-s">Cumulative projected cash · line marks the ${money(vp.liquidityFloor)} floor</div></div>
         ${liqProvisional()?'<span class="tag warn"><span class="dot warn"></span>Provisional</span>':''}</div>
-      <div class="card-b"><div class="liq">
+      <div class="card-b">${liqChart()}<div class="liq">
         ${DB.liquidity.map(l=>{ const bad = l.status==='CONSTRAINT', S = Math.max(vp.liquidityFloor*1.6, ...DB.liquidity.map(x=>x.projectedCash))*1.05; return `<div class="liq-row" data-period="${esc(l.period)}">
           <div class="top"><span class="h">${fmtDay(l.period)} · net ${l.netFlow>=0?'+':'−'}${moneyM(Math.abs(l.netFlow))}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${moneyM(l.projectedCash)}</span></div>
           <div class="liq-track" role="img" aria-label="${esc(l.period)} projected cash ${money(l.projectedCash)} against floor ${money(l.floor)}">
@@ -1886,6 +2184,7 @@ const PAL = { items:[], idx:0 };
 function palIndex(){
   return [
     ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
+    {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
     {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
     {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
     ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
@@ -1921,7 +2220,7 @@ function overlaysClose(){
   $('#menu-btn').setAttribute('aria-expanded','false');
   if(wasOpen && lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
-const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open');
+const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open,#tour.open');
 const palIsOpen = () => $('#palette').classList.contains('open');
 
 /* ============================================================
@@ -1942,6 +2241,7 @@ function render(){
   wireToc();
   wireDrop();
   smAfterRender();
+  guideAfterRender(currentRoute);
 }
 function goto(route, excId){
   overlaysClose();
@@ -2041,6 +2341,7 @@ document.addEventListener('dragover', e=>e.preventDefault());
 document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.preventDefault(); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); } });
 
 render();
+guideBoot();
 </script>
 </body>
 </html>

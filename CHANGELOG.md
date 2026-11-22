@@ -5,6 +5,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- First-visit guide: four steps with animated drawings driven by the run (what it is, where to look, why to trust it, who decides); keyboard, focus trap, reduced motion, mobile sheet. Reopen from the overview or the command palette.
+- "Prepare the committee" path on the overview, ticked as each step is visited (per run, on this device).
+- Liquidity chart: forecast, stress scenarios and floor on one axis, below-floor area shaded.
+- docs/AUDIT.md: product audit and prioritised gaps.
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed

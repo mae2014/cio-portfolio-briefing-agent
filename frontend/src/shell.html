@@ -441,6 +441,71 @@ button{background:none;border:none;cursor:pointer}
 .sm-go{font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2)}
 @media(max-width:1100px){.sm-layers{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.sm-layers{grid-template-columns:1fr}}
+/* ---------- welcome guide ---------- */
+#tour{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%);width:min(860px,calc(100% - 32px));display:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);background:var(--raised);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 40px 120px -30px rgba(0,0,0,.8);z-index:95;overflow:hidden;opacity:0}
+#tour.open{display:grid;animation:tourIn .42s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes tourIn{to{opacity:1;transform:translate(-50%,-50%)}}
+.tour-art{background:var(--paper);display:flex;align-items:center;justify-content:center;padding:18px;min-height:300px}
+.tour-art svg{width:100%;max-width:400px;height:auto}
+.tour-body{padding:32px 32px 24px;display:flex;flex-direction:column}
+.tour-k{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-4)}
+.tour-body h2{font:400 30px/1.12 var(--display);color:var(--ink);margin:12px 0 12px;letter-spacing:-.01em}
+.tour-body p{font-size:14.5px;line-height:1.6;color:var(--ink-2);margin:0 0 20px}
+.tour-link{font-size:13.5px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2);align-self:flex-start;margin:-6px 0 20px}
+.tour-link:hover{border-color:var(--ink)}
+.tour-dots{display:flex;gap:6px;margin-top:auto;margin-bottom:18px}
+.tour-dots button{width:22px;height:4px;border-radius:2px;border:0;background:var(--line-2);cursor:pointer;padding:0;transition:background .2s,width .2s}
+.tour-dots button.on{background:var(--ink);width:34px}
+.tour-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+@media(max-width:760px){#tour{grid-template-columns:1fr;top:auto;bottom:0;transform:translate(-50%,0);border-radius:12px 12px 0 0;max-height:92vh;overflow:auto}
+  #tour.open{animation:none;opacity:1} .tour-art{min-height:200px;padding:10px} .tour-body{padding:22px 20px 18px} .tour-body h2{font-size:24px}}
+.sm-mini .sm-lbl{font-size:8px}
+/* ---------- committee prep path ---------- */
+.prep{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);margin-bottom:20px;overflow:hidden}
+.prep-h{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 20px 12px}
+.prep-bar{width:160px;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden;flex:none}
+.prep-bar i{display:block;height:100%;background:var(--ok);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.prep-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
+.prep-steps li+li{border-left:1px solid var(--line)}
+.prep-s{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;column-gap:10px;row-gap:3px;width:100%;padding:14px 18px 16px;cursor:pointer;transition:background .15s}
+.prep-s:hover{background:var(--hover)} .prep-s:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
+.prep-n{grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 11px var(--mono);color:var(--ink-3)}
+.prep-s.done .prep-n{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.prep-t{font-size:13.5px;color:var(--ink);font-weight:500}
+.prep-x{font-size:12.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1100px){.prep-steps{grid-template-columns:1fr 1fr}.prep-steps li:nth-child(3){border-left:0}.prep-steps li:nth-child(n+3){border-top:1px solid var(--line)}}
+@media(max-width:600px){.prep-steps{grid-template-columns:1fr}.prep-steps li+li{border-left:0;border-top:1px solid var(--line)}.prep-h{flex-direction:column;align-items:flex-start}.prep-bar{width:100%}}
+/* ---------- liquidity chart ---------- */
+.lc{margin:0 0 18px;border-radius:var(--r)}
+.lc svg{display:block;width:100%;height:auto;overflow:visible}
+.lc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--ink-3)}
+.lc-leg span{display:inline-flex;align-items:center;gap:6px}
+.lc-leg i{width:18px;height:0;border-top:2px solid var(--ink)}
+.lc-leg .stress i{border-top:1.6px dashed var(--ink-3)} .lc-leg .worst i{border-top:1.6px dashed var(--crit)} .lc-leg .floor i{border-top:1.2px dashed var(--crit)}
+.lc-leg .worst{color:var(--crit)}
+.stat.settle .v{animation:figIn .6s cubic-bezier(.2,.7,.2,1) var(--d,0ms) both}
+@keyframes figIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lc figcaption{font-size:12px;color:var(--ink-4);margin-top:6px;line-height:1.45}
+.lc-grid{stroke:var(--line);stroke-width:1}
+.lc-zero{stroke:var(--ink-4);stroke-width:1}
+.lc-ax{font:400 10.5px var(--mono);fill:var(--ink-4)}
+.lc-floor{stroke:var(--crit);stroke-width:1.2;stroke-dasharray:4 4}
+.lc-fl{font:500 10.5px var(--mono);fill:var(--crit)}
+.lc-below{fill:var(--crit-soft)}
+.lc-l{fill:none;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;animation:lcDraw 1.1s cubic-bezier(.3,.6,.2,1) forwards}
+.lc-l.base{stroke:var(--ink);stroke-width:2.2}
+.lc-l.stress,.lc-l.worst{stroke-dasharray:.014 .012;stroke-dashoffset:0;animation:lcFade .6s ease both}
+.lc-l.stress{stroke:var(--ink-3)}
+.lc-l.worst{stroke:var(--crit)}
+.lc-d{fill:var(--canvas);stroke-width:1.6;animation:lcFade .4s ease .9s both}
+.lc-d.base{stroke:var(--ink)} .lc-d.stress{stroke:var(--ink-3)} .lc-d.worst{stroke:var(--crit)}
+.lc-end{font:500 11px var(--sans);animation:lcFade .4s ease 1s both}
+.lc-end.base{fill:var(--ink)} .lc-end.stress{fill:var(--ink-3)} .lc-end.worst{fill:var(--crit)}
+@keyframes lcDraw{to{stroke-dashoffset:0}}
+@keyframes lcFade{from{opacity:0}to{opacity:1}}
+.lc.flash{animation:lcFlash 1.4s ease}
+@keyframes lcFlash{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 6px rgba(151,187,158,.18)}}
+@media (prefers-reduced-motion:reduce){.lc-l{stroke-dashoffset:0}#tour.open{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 </style>
 </head>
 <body>

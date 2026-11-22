@@ -57,7 +57,7 @@ def open_page(browser, route="data"):
     page = browser.new_page(viewport={"width": 1440, "height": 1000})
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(f"{PAGE.as_uri()}#{route}")
+    page.goto(f"{PAGE.as_uri()}?notour#{route}")
     page.wait_for_selector("#sys .vstate")
     return page, errors
 
@@ -139,3 +139,25 @@ def test_bundled_page_shows_a_cleared_engine_run(browser):
     assert bundled["reporting"]["engineVersion"].startswith("cio-portfolio-briefing-agent v")
     assert errors == []
     page.close()
+
+
+def test_first_visit_guide_opens_closes_and_stays_closed(browser):
+    """A first-time visitor gets the guide; Escape closes it; it does not reopen on the next visit."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{PAGE.as_uri()}#overview")
+    page.wait_for_selector("#tour.open")
+    assert "1 / 4" in page.inner_text("#tour .tour-k")
+    page.click("[data-tour-next]")
+    assert "2 / 4" in page.inner_text("#tour .tour-k")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(100)
+    assert not page.is_visible("#tour.open")
+    page.reload()
+    page.wait_for_timeout(800)
+    assert not page.is_visible("#tour.open")
+    assert page.is_visible("#prep") and page.is_visible("#liq-chart")
+    assert errors == []
+    ctx.close()

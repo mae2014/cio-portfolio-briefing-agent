@@ -236,6 +236,7 @@ function renderOverview(){
       <p class="lede">${esc(DB.reporting.institution || '')}${DB.reporting.institution?' · ':''}where the portfolio stands against policy, what needs a decision, and how far the underlying data can be trusted.</p>
     </div>
     <div class="actions">
+      <button class="btn ghost" data-tour-open>Take the guide</button>
       <button class="btn" data-goto="exceptions">Open exception register</button>
       <button class="btn primary" data-goto="briefing">Review IC briefing</button>
     </div>
@@ -257,6 +258,8 @@ function renderOverview(){
       ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">Inspect ${esc(e.id)}</button>`).join('')}
     </div>
   </section>
+
+  ${renderPrep()}
 
   <div class="stats">
     <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
@@ -285,7 +288,7 @@ function renderOverview(){
     <section class="card c5">
       <div class="card-h"><div><div class="card-t">Liquidity outlook</div><div class="card-s">Cumulative projected cash · line marks the ${money(vp.liquidityFloor)} floor</div></div>
         ${liqProvisional()?'<span class="tag warn"><span class="dot warn"></span>Provisional</span>':''}</div>
-      <div class="card-b"><div class="liq">
+      <div class="card-b">${liqChart()}<div class="liq">
         ${DB.liquidity.map(l=>{ const bad = l.status==='CONSTRAINT', S = Math.max(vp.liquidityFloor*1.6, ...DB.liquidity.map(x=>x.projectedCash))*1.05; return `<div class="liq-row" data-period="${esc(l.period)}">
           <div class="top"><span class="h">${fmtDay(l.period)} · net ${l.netFlow>=0?'+':'−'}${moneyM(Math.abs(l.netFlow))}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${moneyM(l.projectedCash)}</span></div>
           <div class="liq-track" role="img" aria-label="${esc(l.period)} projected cash ${money(l.projectedCash)} against floor ${money(l.floor)}">
@@ -956,6 +959,7 @@ const PAL = { items:[], idx:0 };
 function palIndex(){
   return [
     ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
+    {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
     {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
     {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
     ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
@@ -991,7 +995,7 @@ function overlaysClose(){
   $('#menu-btn').setAttribute('aria-expanded','false');
   if(wasOpen && lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
-const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open');
+const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open,#tour.open');
 const palIsOpen = () => $('#palette').classList.contains('open');
 
 /* ============================================================
@@ -1012,6 +1016,7 @@ function render(){
   wireToc();
   wireDrop();
   smAfterRender();
+  guideAfterRender(currentRoute);
 }
 function goto(route, excId){
   overlaysClose();
@@ -1111,3 +1116,4 @@ document.addEventListener('dragover', e=>e.preventDefault());
 document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.preventDefault(); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); } });
 
 render();
+guideBoot();
