@@ -108,3 +108,13 @@ def test_http_refuses_foreign_origin_and_host(server):
     assert status == 403
     status, _ = request(server, "GET", "/api/health", headers={"Host": "attacker.example"})
     assert status == 403
+
+
+def test_cli_accepts_serve_as_documented():
+    from unittest import mock
+
+    from cio_agent import server
+    with mock.patch.object(server, "make_server") as ms, mock.patch.object(server.webbrowser, "open"):
+        ms.return_value.serve_forever.side_effect = KeyboardInterrupt
+        assert server.main(["serve", "--port", "0", "--no-browser"]) == 0
+        assert server.main(["--port", "0", "--no-browser"]) == 0

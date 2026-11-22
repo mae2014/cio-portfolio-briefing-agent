@@ -228,6 +228,7 @@ def make_server(port: int = 8765) -> ThreadingHTTPServer:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Open the CIO Control workspace on this computer (127.0.0.1 only).")
+    parser.add_argument("command", nargs="?", choices=["serve"], default="serve", help="serve (default)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
     args = parser.parse_args(argv)
