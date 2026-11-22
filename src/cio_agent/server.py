@@ -1,0 +1,249 @@
+"""Local workspace server: serves the CIO Control interface and runs the engine on files the user supplies.
+
+Security posture (deliberately narrow):
+- binds to 127.0.0.1 only; refuses requests whose Host or Origin is not this local address;
+- files are written to a private temporary folder for the duration of one run and deleted afterwards;
+- nothing is stored, logged or sent anywhere else; the response is the engine's run output;
+- the engine is the same CLI pipeline, called with --allow-client-data; it still fails closed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import hashlib
+import io
+import json
+import re
+import tempfile
+import webbrowser
+from datetime import date, datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+import yaml
+
+from . import __version__
+from .cli import main as engine_main
+
+CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
+MAX_FILE_BYTES = 5 * 1024 * 1024
+MAX_BODY_BYTES = 6 * MAX_FILE_BYTES
+FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+STANDARD_STRESS = [
+    {"name": "Capital calls +50%", "outflow_multiplier": 1.5, "inflow_haircut_pct": 0,
+     "description": "Every expected outflow is 50% larger than forecast."},
+    {"name": "Distributions withheld", "outflow_multiplier": 1.0, "inflow_haircut_pct": 100,
+     "description": "No expected inflow arrives within the horizon."},
+    {"name": "Combined", "outflow_multiplier": 1.5, "inflow_haircut_pct": 100, "description": "Both shocks at once."},
+]
+
+
+class RequestError(ValueError):
+    """A problem with what the user sent; reported back as a 400 with a readable message."""
+
+
+def _text(settings: dict, key: str, default: str | None = None, limit: int = 120) -> str:
+    value = settings.get(key, default)
+    if value is None or not str(value).strip():
+        raise RequestError(f"Missing setting: {key}")
+    value = str(value).strip()
+    if len(value) > limit:
+        raise RequestError(f"Setting too long: {key}")
+    return value
+
+
+def _number(settings: dict, key: str, default: float | None = None, minimum: float = 0) -> float:
+    try:
+        value = float(settings.get(key, default))
+    except (TypeError, ValueError) as exc:
+        raise RequestError(f"Setting must be a number: {key}") from exc
+    if value != value or value < minimum:  # NaN or below minimum
+        raise RequestError(f"Setting out of range: {key}")
+    return value
+
+
+def _iso_date(settings: dict, key: str) -> str:
+    raw = _text(settings, key)
+    try:
+        return date.fromisoformat(raw).isoformat()
+    except ValueError as exc:
+        raise RequestError(f"Setting must be a date (YYYY-MM-DD): {key}") from exc
+
+
+def build_config(settings: dict) -> tuple[dict, datetime]:
+    """Translate the setup form into the engine's YAML configuration. Every value is checked here first."""
+    cutoff_raw = _text(settings, "data_cutoff")
+    try:
+        cutoff = datetime.fromisoformat(cutoff_raw)
+    except ValueError as exc:
+        raise RequestError("data_cutoff must be ISO 8601 with a timezone") from exc
+    if cutoff.tzinfo is None:
+        raise RequestError("data_cutoff requires a timezone")
+    config = {
+        "report": {
+            "institution": _text(settings, "institution"),
+            "reporting_period_start": _iso_date(settings, "reporting_period_start"),
+            "reporting_period_end": _iso_date(settings, "reporting_period_end"),
+            "data_cutoff": cutoff.isoformat(),
+            "committee_date": _iso_date(settings, "committee_date"),
+            "currency": _text(settings, "currency", limit=8).upper(),
+        },
+        "monitoring": {
+            "allocation_watch_buffer_pp": _number(settings, "allocation_watch_buffer_pp", 1.0),
+            "liquidity_floor": _number(settings, "liquidity_floor"),
+            "max_valuation_age_days": int(_number(settings, "max_valuation_age_days", 7, minimum=1)),
+            "cash_asset_class": _text(settings, "cash_asset_class", "Cash"),
+            "max_asset_class_concentration_pct": _number(settings, "max_asset_class_concentration_pct", 45.0),
+        },
+        "governance": {
+            "allocation_decision_owner": _text(settings, "allocation_decision_owner", "Investment Committee"),
+            "trading_enabled": False,
+        },
+    }
+    if settings.get("standard_stress", True):
+        config["stress"] = {"scenarios": STANDARD_STRESS}
+    return config, cutoff
+
+
+def run_engine(settings: dict, files: dict[str, str]) -> tuple[int, dict]:
+    """Run the real engine on the supplied files in a private temporary folder. Returns (http status, body)."""
+    unknown = set(files) - set(CSV_FILES)
+    if unknown:
+        raise RequestError(f"Unexpected file(s): {', '.join(sorted(unknown))}")
+    missing = [f for f in CSV_FILES if f not in files]
+    if missing:
+        raise RequestError(f"Missing file(s): {', '.join(missing)}")
+    config, cutoff = build_config(settings)
+    with tempfile.TemporaryDirectory(prefix="cio-run-") as tmp:
+        root = Path(tmp)
+        data, out = root / "data", root / "out"
+        data.mkdir()
+        manifest_files = {}
+        for name in CSV_FILES:
+            content = files[name]
+            if not isinstance(content, str):
+                raise RequestError(f"{name} must be text")
+            raw = content.encode("utf-8")
+            if len(raw) > MAX_FILE_BYTES:
+                raise RequestError(f"{name} is larger than 5 MB")
+            (data / name).write_bytes(raw)
+            manifest_files[name] = {"source": "uploaded by the user to the local workspace", "owner": config["report"]["institution"],
+                                    "as_of": cutoff.isoformat(), "classification": "CONFIDENTIAL",
+                                    "sha256": hashlib.sha256(raw).hexdigest()}
+        meta = {"dataset_type": "client_unverified", "verified": False,
+                "portfolio_source": "files supplied by the user; not reconciled to custody records",
+                "notice": "Processed locally. Source values are not independently verified."}
+        meta_raw = json.dumps(meta, indent=2).encode("utf-8")
+        (data / "meta.json").write_bytes(meta_raw)
+        manifest_files["meta.json"] = {"source": "generated by the local workspace", "owner": config["report"]["institution"],
+                                       "as_of": cutoff.isoformat(), "classification": "CONFIDENTIAL",
+                                       "sha256": hashlib.sha256(meta_raw).hexdigest()}
+        dataset_id = "CLIENT-" + hashlib.sha256(b"".join(files[n].encode() for n in CSV_FILES)).hexdigest()[:12].upper()
+        (data / "data_manifest.json").write_text(json.dumps({"dataset_id": dataset_id, "classification": "CONFIDENTIAL",
+                                                             "files": manifest_files}, indent=2), encoding="utf-8")
+        (root / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = engine_main(["--config", str(root / "config.yaml"), "--data-dir", str(data),
+                                "--output", str(out / "briefing.md"), "--run-output", str(out / "run_output.json"),
+                                "--allow-client-data"])
+        if code != 0:
+            message = re.sub(r"^ERROR:\s*", "", err.getvalue().strip().splitlines()[-1] if err.getvalue().strip() else "Engine refused the inputs")
+            return HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "state": "BLOCKED_DATA_QUALITY", "error": message}
+        run = json.loads((out / "run_output.json").read_text(encoding="utf-8"))
+        return HTTPStatus.OK, {"ok": True, "run": run, "briefing": (out / "briefing.md").read_text(encoding="utf-8")}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "cio-control"
+
+    def log_message(self, fmt: str, *args) -> None:  # no request logging: nothing about client data leaves the process
+        return
+
+    def _local_only(self) -> bool:
+        port = self.server.server_address[1]
+        allowed = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        origin = self.headers.get("Origin")
+        if self.headers.get("Host") not in allowed or (origin is not None and origin.split("//")[-1] not in allowed):
+            self._send(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Local requests only"})
+            return False
+        return True
+
+    def _send(self, status: int, body: dict | bytes, content_type: str = "application/json") -> None:
+        payload = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server naming)
+        if not self._local_only():
+            return
+        path = self.path.split("?")[0]
+        if path in ("/", "/index.html"):
+            if not FRONTEND.exists():
+                self._send(HTTPStatus.NOT_FOUND, b"frontend/index.html not built: run `make frontend`", "text/plain")
+                return
+            self._send(HTTPStatus.OK, FRONTEND.read_bytes(), "text/html; charset=utf-8")
+        elif path == "/api/health":
+            self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES)})
+        else:
+            self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        if not self._local_only():
+            return
+        if self.path != "/api/run":
+            self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+            return
+        if "application/json" not in (self.headers.get("Content-Type") or ""):
+            self._send(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"ok": False, "error": "Send JSON"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_BODY_BYTES:
+            self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Request too large or empty"})
+            return
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            if not isinstance(body, dict) or not isinstance(body.get("settings"), dict) or not isinstance(body.get("files"), dict):
+                raise RequestError("Expected {settings: {...}, files: {...}}")
+            status, result = run_engine(body["settings"], body["files"])
+        except (RequestError, ValueError) as exc:
+            status, result = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
+        self._send(status, result)
+
+
+def make_server(port: int = 8765) -> ThreadingHTTPServer:
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Open the CIO Control workspace on this computer (127.0.0.1 only).")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
+    args = parser.parse_args(argv)
+    server = make_server(args.port)
+    url = f"http://127.0.0.1:{args.port}/"
+    print(f"CIO Control workspace: {url}  (local only; files are processed in memory and a temporary folder, then deleted)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

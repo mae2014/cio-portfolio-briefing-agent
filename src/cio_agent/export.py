@@ -34,7 +34,8 @@ ENGINE_CHECKS = [
     "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
     "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
     "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
-    "Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo",
+    "Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; "
+    "CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)",
     "CSV: required columns present, files not empty, typed Pydantic row models",
     "Numbers finite; market values, policy weights and flows non-negative",
     "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",

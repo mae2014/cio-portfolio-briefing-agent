@@ -506,6 +506,59 @@ button{background:none;border:none;cursor:pointer}
 .lc.flash{animation:lcFlash 1.4s ease}
 @keyframes lcFlash{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 6px rgba(151,187,158,.18)}}
 @media (prefers-reduced-motion:reduce){.lc-l{stroke-dashoffset:0}#tour.open{animation:none;opacity:1;transform:translate(-50%,-50%)}}
+/* ---------- empty workspace / setup ---------- */
+.su{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
+.su-main .title{margin-bottom:10px}
+.su-step{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:20px 22px;margin-top:18px;animation:suIn .5s cubic-bezier(.2,.7,.2,1) both}
+.su-step:nth-of-type(2){animation-delay:.06s}.su-step:nth-of-type(3){animation-delay:.12s}
+@keyframes suIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.su-sh{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.su-n{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 12px var(--mono);color:var(--ink-2);flex:none}
+.su-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 14px}
+.su-form.inner{margin-top:12px}
+.su-field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--ink-3);min-width:0}
+.su-field:first-child{grid-column:span 2}
+.su-field input,.su-field select{background:var(--canvas);border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);font:400 14px var(--sans);padding:9px 10px;min-width:0;color-scheme:dark}
+.su-field input:focus,.su-field select:focus{outline:2px solid var(--ink-3);outline-offset:0;border-color:transparent}
+.su-more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--ink-2)}
+.su-more summary{cursor:pointer}
+.su-check{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-2)}
+.su-drop-zone{border:1px dashed var(--line-2);border-radius:var(--r-l);padding:22px;text-align:center;color:var(--ink-2);font-size:14px;cursor:pointer;transition:background .15s,border-color .15s;margin-bottom:12px}
+.su-drop-zone:hover,.su-drop-zone.over{background:var(--hover);border-color:var(--ink-3)}
+.su-drop-zone:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
+.su-file{border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px;margin-top:10px;transition:border-color .2s}
+.su-file.ok{border-color:rgba(151,187,158,.35)} .su-file.bad{border-color:rgba(226,124,104,.45)}
+.su-fh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.su-ft{font-size:14px;color:var(--ink);font-weight:500}
+.su-fd{font-size:12.5px;color:var(--ink-3);margin-top:3px}
+.su-cols{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.su-cols span{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
+.su-cols span.miss{color:var(--crit);border-color:rgba(226,124,104,.5)}
+.su-err{font-size:12.5px;color:var(--crit);margin-top:8px}
+.su-meta{font-size:11px;color:var(--ink-4);margin-top:8px}
+.su-fa{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.su-fa .btn{width:auto;flex:none}
+.su-run{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.su-run .btn[disabled]{opacity:.45;cursor:not-allowed}
+.su-off pre{background:var(--canvas);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin:10px 0;color:var(--ink);font-size:12.5px;white-space:pre}
+.su-block{margin-bottom:14px}.su-hint{margin-top:8px;color:var(--ink-2)}
+.su-side{position:sticky;top:20px;display:flex;flex-direction:column;gap:14px}
+.su-artbox{background:var(--paper);border:1px solid var(--paper-line);border-radius:var(--r-l);padding:6px}
+.su-art{width:100%;height:auto;display:block}
+.sm .su-slot{fill:none;stroke:rgba(43,40,35,.45);stroke-width:1;stroke-dasharray:3 3}
+.sm .su-lbl{font-size:7.5px;fill:#5f5a51}
+.sm .su-sheet .sm-pt{fill:#fff}
+.su-drop{animation:suDrop 2.6s cubic-bezier(.5,0,.6,1) infinite}
+@keyframes suDrop{0%{transform:translateY(0);opacity:0}15%{opacity:1}70%{transform:translateY(var(--dy));opacity:1}85%,100%{transform:translateY(var(--dy));opacity:0}}
+.su-what,.su-alt{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:16px 18px}
+.su-what ol{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--ink-2)}
+.su-what li+li{margin-top:6px}
+.su-alt{display:flex;flex-direction:column;gap:8px}.su-alt .card-t{margin-bottom:2px}
+.sys-new{all:unset;cursor:pointer;font-size:12px;color:var(--ink-2);border-bottom:1px solid var(--line-2);margin-top:8px;align-self:flex-start}
+.sys-new:hover{color:var(--ink)}
+@media(max-width:1200px){.su{grid-template-columns:1fr}.su-side{position:static;order:-1}.su-artbox{max-width:460px}}
+@media(max-width:700px){.su-form{grid-template-columns:1fr 1fr}.su-field:first-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.su-step,.su-drop{animation:none}}
 </style>
 </head>
 <body>
@@ -578,7 +631,7 @@ button{background:none;border:none;cursor:pointer}
 
 <script>
 /* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */
-const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261122T135236Z-598092a37ee5","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261122T135236Z-598092a37ee5."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T135236Z-598092a37ee5."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T135236Z-598092a37ee5."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T135236Z-598092a37ee5."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T135236Z-598092a37ee5."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-22 13:52 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261122T135236Z-598092a37ee5"},"status":"OPEN","detected":"2026-11-22 13:52 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 13:52 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261122T135236Z-598092a37ee5."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-22 13:52 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261122T135236Z-598092a37ee5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-22 13:52 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261122T135210Z-7a5a4a7b36dd","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135210Z-7a5a4a7b36dd.json","started":"2026-11-22 13:52 UTC","errors":0},{"id":"20261122T135148Z-5444ebb3d0bb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135148Z-5444ebb3d0bb.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135123Z-73c1d3249a8a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135123Z-73c1d3249a8a.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135055Z-6dc2fb5478ac","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135055Z-6dc2fb5478ac.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135026Z-1be7a52e34ab","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135026Z-1be7a52e34ab.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135016Z-59355d9bf160","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135016Z-59355d9bf160.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T134226Z-f6cca9b0c8d6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134226Z-f6cca9b0c8d6.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134200Z-d7396df91d2a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134200Z-d7396df91d2a.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134149Z-e3f6be5ffa0f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134149Z-e3f6be5ffa0f.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T134115Z-2e499dfdf434","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134115Z-2e499dfdf434.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T133414Z-278644ee4883","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133414Z-278644ee4883.json","started":"2026-11-22 13:34 UTC","errors":0},{"id":"20261122T133346Z-3336f0b25ce5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133346Z-3336f0b25ce5.json","started":"2026-11-22 13:33 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261122T135236Z-598092a37ee5.json"}};
+const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261122T140808Z-59ae28da090e","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261122T140808Z-59ae28da090e."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T140808Z-59ae28da090e."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261122T140808Z-59ae28da090e."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T140808Z-59ae28da090e."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261122T140808Z-59ae28da090e."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-22 14:08 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261122T140808Z-59ae28da090e"},"status":"OPEN","detected":"2026-11-22 14:08 UTC","trail":[{"state":"DETECTED","ts":"2026-11-22 14:08 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261122T140808Z-59ae28da090e."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-22 14:08 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261122T140808Z-59ae28da090e","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-22 14:08 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261122T140711Z-7426c636ffbd","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T140711Z-7426c636ffbd.json","started":"2026-11-22 14:07 UTC","errors":0},{"id":"20261122T140625Z-f9fda2ffcfc3","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T140625Z-f9fda2ffcfc3.json","started":"2026-11-22 14:06 UTC","errors":0},{"id":"20261122T135236Z-598092a37ee5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135236Z-598092a37ee5.json","started":"2026-11-22 13:52 UTC","errors":0},{"id":"20261122T135210Z-7a5a4a7b36dd","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135210Z-7a5a4a7b36dd.json","started":"2026-11-22 13:52 UTC","errors":0},{"id":"20261122T135148Z-5444ebb3d0bb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135148Z-5444ebb3d0bb.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135123Z-73c1d3249a8a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135123Z-73c1d3249a8a.json","started":"2026-11-22 13:51 UTC","errors":0},{"id":"20261122T135055Z-6dc2fb5478ac","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135055Z-6dc2fb5478ac.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135026Z-1be7a52e34ab","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135026Z-1be7a52e34ab.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T135016Z-59355d9bf160","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T135016Z-59355d9bf160.json","started":"2026-11-22 13:50 UTC","errors":0},{"id":"20261122T134226Z-f6cca9b0c8d6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134226Z-f6cca9b0c8d6.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134200Z-d7396df91d2a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134200Z-d7396df91d2a.json","started":"2026-11-22 13:42 UTC","errors":0},{"id":"20261122T134149Z-e3f6be5ffa0f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134149Z-e3f6be5ffa0f.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T134115Z-2e499dfdf434","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T134115Z-2e499dfdf434.json","started":"2026-11-22 13:41 UTC","errors":0},{"id":"20261122T133414Z-278644ee4883","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133414Z-278644ee4883.json","started":"2026-11-22 13:34 UTC","errors":0},{"id":"20261122T133346Z-3336f0b25ce5","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261122T133346Z-3336f0b25ce5.json","started":"2026-11-22 13:33 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261122T140808Z-59ae28da090e.json"}};
 /* ============================================================
    CONTRACT RULES — pure functions, no DOM. Loaded by the page and by node (tests/test_rules_js_parity.py).
    Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
@@ -1077,7 +1130,7 @@ function tourSteps() {
     F.constraints.length ? `projected cash falls below the ${moneyM(DB.validationPolicy.liquidityFloor)} floor on ${fmtDay(F.constraints[0].period)}` : null].filter(Boolean);
   return [
     { k: 'What this is', t: 'Your weekly portfolio review, prepared before the committee',
-      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : ''}` },
+      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : SOURCE.kind === 'local' ? 'This is the first run on your files.' : ''}` },
     { k: 'Where to look first', t: need.length ? 'Start with what needs a decision' : 'Nothing needs a decision this week',
       d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
       cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
@@ -1221,8 +1274,262 @@ function guideAfterRender(route) {
   if (route === 'overview') settleFigures();
 }
 function guideBoot() {
+  if (MODE !== 'app') return;
   if (!store.get('cio.tour.v1') && !/[?&]notour\b/.test(location.search)) setTimeout(() => tourOpen(0), REDUCED() ? 0 : 450);
 }
+
+/* ============================================================
+   EMPTY WORKSPACE & SETUP
+   A new user starts here: no data on screen. They describe the review, add their five files,
+   and the local engine (cio-control serve) runs on this computer. The bundled sample is optional.
+   ============================================================ */
+const SETUP_FILES = [
+  { f: 'portfolio.csv', t: 'Portfolio', d: 'Market value and period return per asset class, at its valuation date.',
+    cols: ['asset_class', 'market_value', 'period_return_pct', 'benchmark_return_pct', 'valuation_asof'],
+    ex: ['Public Equity,48000000,0.80,0.70,{asof}', 'Fixed Income,24000000,0.10,0.15,{asof}', 'Private Equity,30000000,0.00,0.00,{asof}', 'Real Assets,12000000,0.20,0.25,{asof}', 'Cash,6000000,0.08,0.08,{asof}'] },
+  { f: 'policy.csv', t: 'Investment policy', d: 'Target, minimum and maximum weight per asset class. Targets add up to 100.',
+    cols: ['asset_class', 'target_pct', 'min_pct', 'max_pct'],
+    ex: ['Public Equity,40,35,45', 'Fixed Income,25,20,30', 'Private Equity,20,10,22', 'Real Assets,10,5,15', 'Cash,5,3,10'] },
+  { f: 'liquidity.csv', t: 'Liquidity forecast', d: 'Expected inflows and outflows by future date (from the cutoff on).',
+    cols: ['period', 'expected_inflows', 'expected_outflows', 'notes'],
+    ex: ['{p1},200000,4000000,Expected capital call', '{p2},1000000,500000,Projected distribution and fees'] },
+  { f: 'managers.csv', t: 'Managers', d: 'Manager watch list, update and next action.',
+    cols: ['manager', 'asset_class', 'status', 'watchlist', 'update', 'action', 'owner', 'due_date'],
+    ex: ['Manager A,Fixed Income,Active,yes,Reporting delay under review,Request remediation evidence,Investment Operations,{p1}'] },
+  { f: 'compliance.csv', t: 'Compliance items', d: 'Open items with materiality High, Medium or Low.',
+    cols: ['exception_id', 'category', 'description', 'policy_limit', 'observed_value', 'materiality', 'status', 'owner', 'due_date', 'source_ref'],
+    ex: ['CMP-001,Fees,Unreconciled fee invoice,Invoice approved before payment,Review pending,High,Open,Finance,{p1},invoice-001'] }
+];
+const pad2 = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const tzOffset = () => { const m = -new Date().getTimezoneOffset(), s = m >= 0 ? '+' : '-', a = Math.abs(m); return `${s}${pad2(Math.floor(a / 60))}:${pad2(a % 60)}`; };
+function setupDefaults() {
+  const now = new Date(), fri = new Date(now); fri.setDate(now.getDate() - ((now.getDay() + 2) % 7));
+  const mon = new Date(fri); mon.setDate(fri.getDate() - 4);
+  const com = new Date(now); com.setDate(now.getDate() + 3);
+  return { institution: '', currency: 'USD', reporting_period_start: isoDay(mon), reporting_period_end: isoDay(fri),
+    data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '',
+    max_asset_class_concentration_pct: 45, allocation_watch_buffer_pp: 1, max_valuation_age_days: 7,
+    cash_asset_class: 'Cash', allocation_decision_owner: 'Investment Committee', standard_stress: true };
+}
+let MODE = /[?&]sample\b/.test(location.search) ? 'app' : 'setup';
+const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false };
+
+async function setupProbe() {
+  if (!/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
+  try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
+  catch (_) { SETUP.server = null; }
+  SETUP.checked = true; if (MODE === 'setup') render();
+}
+
+/* ---------- the drawing: an empty floor with one slot per file; filled slots follow what you added ---------- */
+function setupArt() {
+  const P = isoK(200, 150, 1), h = 110;
+  let s = gSlab(P, h, 0, 14);
+  const slots = [[-62, 62], [0, 62], [62, 62], [-62, 0], [62, 0]];
+  let nextEmpty = -1;
+  SETUP_FILES.forEach((x, i) => {
+    const [sx, sy] = slots[i], ok = SETUP.files[x.f] && !SETUP.files[x.f].err, a = 34, q = a / 2;
+    if (ok) s += gBox(P, sx, sy, 0, a, 10, 'sm-file') + gBox(P, sx, sy, 10, a, 6, 'sm-file');
+    else {
+      if (nextEmpty < 0) nextEmpty = i;
+      s += `<polygon class="su-slot" points="${smPts([P(sx - q, sy - q, 0), P(sx + q, sy - q, 0), P(sx + q, sy + q, 0), P(sx - q, sy + q, 0)])}"/>`;
+    }
+    s += smText(P(sx - q, sy + q + 4, 0), x.f.replace('.csv', ''), 't', 'sm-lbl su-lbl');
+  });
+  s += gBox(P, 0, -62, 0, 40, 26, 'sm-node');
+  s += smPill(P(0, -62, 64), Object.keys(SETUP.files).length === 5 ? 'Ready to run' : 'Engine', Object.keys(SETUP.files).length === 5 ? 'ok' : '');
+  if (nextEmpty >= 0 && !REDUCED()) {
+    const [sx, sy] = slots[nextEmpty], a = P(sx, sy, 120), b = P(sx, sy, 2);
+    s += `<g class="su-drop" style="--dy:${(b[1] - a[1]).toFixed(1)}px">${gPanel(P, sx, sy, 120, 30, 22).replace('sm-panel', 'su-sheet')}</g>`;
+  }
+  return `<svg class="sm sm-mini su-art" viewBox="0 0 400 300" role="img" aria-label="${Object.keys(SETUP.files).length} of 5 files added">${s}</svg>`;
+}
+
+function setupFileRow(x) {
+  const st = SETUP.files[x.f];
+  const state = !st ? '<span class="tag"><span class="dot hollow"></span>Missing</span>'
+    : st.err ? `<span class="tag crit"><span class="dot crit"></span>Check columns</span>`
+    : `<span class="tag ok"><span class="dot ok"></span>${plural(st.rows, 'row')}</span>`;
+  return `<div class="su-file ${st ? (st.err ? 'bad' : 'ok') : ''}">
+    <div class="su-fh"><div><div class="su-ft">${esc(x.t)} <span class="mono mut3">${x.f}</span></div><div class="su-fd">${esc(x.d)}</div></div>${state}</div>
+    <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
+    ${st && st.err ? `<div class="su-err">${esc(st.err)}</div>` : ''}
+    ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)} · SHA-256 ${short(st.sha)}</div>` : ''}
+    <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? 'Replace' : 'Choose file'}</button>
+      <button class="btn ghost sm" data-su-tpl="${x.f}">Download template</button>
+      ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">Remove</button>` : ''}</div>
+  </div>`;
+}
+
+function renderSetup() {
+  const s = SETUP.s, n = Object.values(SETUP.files).filter(x => !x.err).length;
+  const formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && +s.liquidity_floor >= 0;
+  const ready = n === 5 && formOk && SETUP.server && !SETUP.running;
+  const field = (k, l, type = 'text', extra = '') => `<label class="su-field"><span>${l}</span><input name="${k}" type="${type}" value="${esc(s[k])}" ${extra}></label>`;
+  return `
+  <div class="su">
+    <div class="su-main">
+      <div class="eyebrow"><span class="tag"><span class="dot hollow"></span>New workspace</span><span>Nothing loaded yet</span></div>
+      <h1 class="title">Set up your first portfolio review</h1>
+      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and are not kept.</p>
+
+      <section class="su-step">
+        <div class="su-sh"><span class="su-n">1</span><div><div class="card-t">The review</div><div class="card-s">Who it is for, the period it covers and the limits to apply</div></div></div>
+        <form class="su-form" id="su-form" autocomplete="off">
+          ${field('institution', 'Institution', 'text', 'placeholder="e.g. Endowment of …" required')}
+          <label class="su-field"><span>Currency</span><select name="currency">${['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'XAF', 'XOF', 'ZAR', 'KES', 'NGN', 'CAD', 'AUD'].map(c => `<option ${c === s.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+          ${field('reporting_period_start', 'Period start', 'date')}
+          ${field('reporting_period_end', 'Period end', 'date')}
+          ${field('data_cutoff', `Data cutoff (${tzOffset()})`, 'datetime-local')}
+          ${field('committee_date', 'Committee date', 'date')}
+          ${field('liquidity_floor', `Cash floor (${esc(s.currency)})`, 'number', 'min="0" step="any" placeholder="e.g. 5000000" required')}
+          ${field('max_asset_class_concentration_pct', 'Max single asset class (%)', 'number', 'min="0" max="100" step="any"')}
+          <details class="su-more"><summary>More settings</summary><div class="su-form inner">
+            ${field('allocation_watch_buffer_pp', 'Watch buffer (pp)', 'number', 'min="0" step="any"')}
+            ${field('max_valuation_age_days', 'Max data age (days)', 'number', 'min="1" step="1"')}
+            ${field('cash_asset_class', 'Cash asset class name')}
+            ${field('allocation_decision_owner', 'Allocation decisions owned by')}
+            <label class="su-check"><input type="checkbox" name="standard_stress" ${s.standard_stress ? 'checked' : ''}> Run the three standard liquidity stress scenarios</label>
+          </div></details>
+        </form>
+      </section>
+
+      <section class="su-step">
+        <div class="su-sh"><span class="su-n">2</span><div><div class="card-t">Your files · ${n} of 5</div><div class="card-s">Drop all five at once, or add them one by one. Columns are checked as soon as a file is added.</div></div></div>
+        <div class="su-drop-zone" id="su-drop" tabindex="0" role="button" aria-label="Add CSV files">Drop CSV files here <span class="mut3">or</span> <u>choose files</u></div>
+        ${SETUP_FILES.map(setupFileRow).join('')}
+      </section>
+
+      <section class="su-step">
+        <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">Run</div><div class="card-s">Validation first; if one check fails, nothing is drafted and you are told what to fix</div></div></div>
+        ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
+        ${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
+          ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
+             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? `Engine v${esc(SETUP.server.engine)} on this computer.` : ''}</span></div>`
+          : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
+             <pre class="mono">pip install -e .\ncio-control serve</pre>It opens this workspace at <span class="mono">http://127.0.0.1:8765</span>; your files never leave the computer.</div>`}
+      </section>
+    </div>
+
+    <aside class="su-side">
+      <div class="su-artbox">${setupArt()}</div>
+      <div class="su-what">
+        <div class="card-t">What happens when you run</div>
+        <ol><li>Each file is fingerprinted (SHA-256) and its columns, types and dates are checked.</li>
+          <li>Your policy is applied: allocation bands, concentration cap, cash floor${SETUP.s.standard_stress ? ', liquidity stress' : ''}.</li>
+          <li>Findings, review items and a draft briefing are produced. Nothing is approved or executed.</li></ol>
+      </div>
+      <div class="su-alt">
+        <div class="card-t">Not ready yet?</div>
+        <button class="btn" data-su-sample>Explore a sample review</button>
+        <button class="btn ghost" data-load>Open a saved run output (.json)</button>
+      </div>
+    </aside>
+  </div>`;
+}
+function setupHint(msg) {
+  const m = String(msg);
+  if (/target weights must add up/i.test(m)) return 'Fix: in policy.csv, target_pct must total exactly 100.';
+  if (/asset classes must match/i.test(m)) return 'Fix: portfolio.csv and policy.csv must list the same asset classes, spelled identically.';
+  if (/cash asset class is missing/i.test(m)) return `Fix: add a row named "${SETUP.s.cash_asset_class}" to both files, or change the cash class name under More settings.`;
+  if (/stale|older than|valuation/i.test(m)) return 'Fix: valuation dates must fall within the max data age before the cutoff, and not after it.';
+  if (/before cutoff|liquidity/i.test(m)) return 'Fix: liquidity periods must be dates on or after the data cutoff.';
+  if (/materiality|status|watchlist/i.test(m)) return 'Fix: use the allowed values shown in the template (High/Medium/Low, Open/Closed, yes/no).';
+  if (/columns?|missing|empty/i.test(m)) return 'Fix: compare the file with its template; headers must match exactly.';
+  return 'Compare the file named in the message with its template, then run again.';
+}
+
+function setupShell() {
+  $('#nav').innerHTML = `<div class="nav-group"><div class="nav-label">Workspace</div>
+    <button class="nav-item active" aria-current="page">${icon('system')}<span>Set up a review</span></button>
+    <button class="nav-item" data-su-sample>${icon('overview')}<span>Explore a sample</span></button></div>`;
+  $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
+  $('#ws-run').textContent = 'No run yet';
+  $('#ws-period').textContent = 'Add your data to begin';
+  $('#sys').innerHTML = `<div class="vstate"><span class="a mut3">NO DATA</span><span class="b">Nothing has been loaded or processed</span></div>
+    <div class="sys"><span class="dot ${SETUP.server ? 'ok' : ''}"></span>${SETUP.server ? `Local engine v${esc(SETUP.server.engine)}` : 'Local engine not detected'}</div>`;
+  const chip = $('#src-chip'); chip.className = 'src'; chip.innerHTML = '<span class="dot hollow"></span><span class="lbl">No data</span>'; chip.title = 'Nothing loaded yet';
+}
+
+async function setupAddFiles(list, forced) {
+  for (const file of list) {
+    if (!file) continue;
+    let target = forced;
+    const text = file.size <= 5 * 1024 * 1024 ? await file.text() : null;
+    const header = text ? text.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').map(h => h.trim().replace(/^"|"$/g, '')) : [];
+    if (!target) target = SETUP_FILES.find(x => file.name.toLowerCase().includes(x.f.replace('.csv', '')))?.f
+      || SETUP_FILES.find(x => x.cols.every(c => header.includes(c)))?.f;
+    if (!target) { toast(`${file.name}: not recognised. Name it like a template (e.g. policy.csv) or use its columns.`); continue; }
+    const spec = SETUP_FILES.find(x => x.f === target);
+    if (!text) { SETUP.files[target] = { name: file.name, err: 'Larger than 5 MB.' }; continue; }
+    const missing = spec.cols.filter(c => !header.includes(c));
+    const rows = text.split(/\r?\n/).slice(1).filter(l => l.trim()).length;
+    const buf = new TextEncoder().encode(text);
+    SETUP.files[target] = { name: file.name, text, rows, sha: await sha256Hex(buf), missing,
+      err: missing.length ? `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` : rows ? null : 'The file has a header but no rows.' };
+  }
+  SETUP.error = null; render();
+}
+function setupTemplate(f) {
+  const spec = SETUP_FILES.find(x => x.f === f), s = SETUP.s;
+  const cut = (s.data_cutoff || '').slice(0, 10) || isoDay(new Date());
+  const d = new Date(cut + 'T12:00:00'), p1 = new Date(d); p1.setDate(d.getDate() + 4); const p2 = new Date(d); p2.setDate(d.getDate() + 18);
+  const body = [spec.cols.join(','), ...spec.ex.map(r => r.replace(/\{asof\}/g, cut).replace(/\{p1\}/g, isoDay(p1)).replace(/\{p2\}/g, isoDay(p2)))].join('\n') + '\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = f; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function setupRun() {
+  const s = SETUP.s;
+  const settings = { ...s, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
+  const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
+  SETUP.running = true; SETUP.error = null; render();
+  try {
+    const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings, files }) });
+    const j = await r.json();
+    SETUP.running = false;
+    if (!j.ok) { SETUP.error = j.error || 'The engine refused the inputs.'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
+    DB = j.run;
+    SOURCE = { kind: 'local', name: DB.reporting.institution, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
+    MODE = 'app'; resetState(); goto('overview'); toast('Run complete: checks passed and a draft briefing is ready');
+    guideBoot();
+  } catch (err) {
+    SETUP.running = false; SETUP.error = 'Could not reach the local engine: ' + err.message; render();
+  }
+}
+function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'Bundled sample run (data/sample)', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); guideBoot(); }
+function startOver() { MODE = 'setup'; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
+
+function wireSetup() {
+  const form = $('#su-form');
+  form?.addEventListener('input', e => {
+    const el = e.target; if (!el.name) return;
+    SETUP.s[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+    if (['institution', 'liquidity_floor', 'currency', 'standard_stress'].includes(el.name)) {
+      const pos = el.selectionStart; render(); const again = $(`#su-form [name="${el.name}"]`);
+      if (again) { again.focus(); try { if (pos != null) again.setSelectionRange(pos, pos); } catch (_) {} }
+    }
+  });
+  const d = $('#su-drop'); if (!d) return;
+  ['dragenter', 'dragover'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.remove('over'); }));
+  d.addEventListener('drop', e => setupAddFiles([...e.dataTransfer.files]));
+  d.addEventListener('click', () => setupPick(null));
+  d.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setupPick(null); } });
+  $('#su-run')?.addEventListener('click', setupRun);
+}
+function setupPick(target) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,text/csv'; inp.multiple = !target;
+  inp.onchange = () => setupAddFiles([...inp.files], target); inp.click();
+}
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('[data-su-sample]')) { e.preventDefault(); startSample(); return; }
+  if (t.closest('[data-su-new]')) { e.preventDefault(); startOver(); return; }
+  const p = t.closest('[data-su-pick]'); if (p) { setupPick(p.dataset.suPick); return; }
+  const tp = t.closest('[data-su-tpl]'); if (tp) { setupTemplate(tp.dataset.suTpl); return; }
+  const rm = t.closest('[data-su-rm]'); if (rm) { delete SETUP.files[rm.dataset.suRm]; render(); }
+}, true);
 
 /* ============================================================
    DATA SOURCE
@@ -1331,7 +1638,7 @@ async function loadFile(file){
   if(hard.length){ showErrors(file.name, hard); return; }
   DB = data;
   SOURCE = { kind:'imported', name:file.name, bytes:buf.byteLength, sha256: await sha256Hex(buf), loadedAt:new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC' };
-  resetState();
+  MODE = 'app'; resetState();
   toast(`Imported ${file.name}: structurally valid, provenance unverified`);
   goto('data');
 }
@@ -1401,21 +1708,24 @@ function renderShell(){
   $('#sys').innerHTML = `
     <div class="vstate ${V.state==='BLOCKED_DATA_QUALITY'?'blocked':''}">
       <span class="a ${V.state==='BLOCKED_DATA_QUALITY'?'t-crit':V.state==='BUNDLED_SAMPLE'?'t-warn':'t-info'}">${V.state}</span>
-      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':'Structurally validated · provenance not verified'}</span>
+      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':SOURCE.kind==='local'?'Engine run on your files · source values unverified':'Structurally validated · provenance not verified'}</span>
     </div>
-    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':'Imported file · unattested'}</div>
-    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>`;
+    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':SOURCE.kind==='local'?'Your files · processed on this computer':'Imported file · unattested'}</div>
+    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>
+    <button class="sys-new" data-su-new>Start a new review</button>`;
   const chip = $('#src-chip');
   chip.className = 'src ' + (SOURCE.kind==='bundled'?'fixture':'');
-  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':esc(SOURCE.name)}</span>`;
-  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
+  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your data':esc(SOURCE.name)}</span>`;
+  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : SOURCE.kind==='local' ? `Engine run on the files you added for ${SOURCE.name}; source values not independently verified` : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
 }
 const srcState = () => (V.state==='BUNDLED_SAMPLE' ? '' : stTag(V.state)) + sourceLine();
 const foot = () => `<div class="foot">
   <span>Decision support only · no trade execution · no approval authority</span>
   <span class="pipe">${['Ingest','Validate','Rules','Exceptions','Review','Briefing','Audit'].map(s=>`<span>${s}</span>`).join('<i>→</i>')}</span>
 </div>`;
-const sourceLine = () => SOURCE.kind==='bundled'
+const sourceLine = () => SOURCE.kind==='local'
+  ? `<span class="tag info" title="Engine run on this computer on the files you added; source values not independently verified"><span class="dot info"></span>Your data · ${esc(SOURCE.name)}</span>`
+  : SOURCE.kind==='bundled'
   ? `<span class="tag warn" title="Real engine run on synthetic data, bundled with the page"><span class="dot warn"></span>Sample run · synthetic data</span>`
   : `<span class="tag info" title="Structurally validated; provenance not independently verified"><span class="dot info"></span>Imported · ${esc(SOURCE.name)}</span>`;
 
@@ -1910,7 +2220,7 @@ function renderBriefing(){
           <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
           <div class="kvl"><span>Failing inputs</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
           <div class="kvl"><span>Provisional findings</span><span class="mono">${DB.exceptions.filter(e=>provisionalBy(e).length).length}</span></div>
-          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':'Imported · unattested'}</span></div>
+          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your files · local run':'Imported · unattested'}</span></div>
         </div>
       </section>
       <section class="card">
@@ -1971,7 +2281,7 @@ function renderData(){
             <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:esc(SOURCE.name)}</div></div>
             <div><div class="k">Loaded</div><div class="v m">${SOURCE.loadedAt?esc(SOURCE.loadedAt):'At page load'}</div></div>
             <div><div class="k">File fingerprint (SHA-256) · computed here</div><div class="v m">${SOURCE.sha256?esc(SOURCE.sha256):SOURCE.kind==='bundled'?'Not applicable: no file was imported':'Unavailable in this browser'}</div></div>
-            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':'<span class="t-info">Not independently verified</span>'}</div></div>
+            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':SOURCE.kind==='local'?'Engine run on this computer, on the files you added; their content is not independently verified':'<span class="t-info">Not independently verified</span>'}</div></div>
             <div><div class="k">Contract</div><div class="v">v${esc(DB.contractVersion)} · ${errorsN?'<span class="t-crit">Hard checks failing</span>':'all hard checks pass'} · ${warnN} warnings</div></div>
             <div><div class="k">Size</div><div class="v m">${SOURCE.bytes?SOURCE.bytes.toLocaleString()+' bytes':'—'}</div></div>
           </div>
@@ -2185,6 +2495,7 @@ function palIndex(){
   return [
     ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
     {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
+    {g:'Actions', t:'Start a new review', s:'your files', act:()=>startOver()},
     {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
     {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
     ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
@@ -2234,6 +2545,8 @@ function resetState(){
   RUN_STATE.sel = null;
 }
 function render(){
+  document.body.classList.toggle('is-setup', MODE==='setup');
+  if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); return; }
   validate();
   $('#page').innerHTML = ROUTES[currentRoute]();
   $('#page').style.animation = 'none'; void $('#page').offsetWidth; $('#page').style.animation = '';
@@ -2342,6 +2655,7 @@ document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.prevent
 
 render();
 guideBoot();
+setupProbe();
 </script>
 </body>
 </html>

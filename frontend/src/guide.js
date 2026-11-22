@@ -82,7 +82,7 @@ function tourSteps() {
     F.constraints.length ? `projected cash falls below the ${moneyM(DB.validationPolicy.liquidityFloor)} floor on ${fmtDay(F.constraints[0].period)}` : null].filter(Boolean);
   return [
     { k: 'What this is', t: 'Your weekly portfolio review, prepared before the committee',
-      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : ''}` },
+      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : SOURCE.kind === 'local' ? 'This is the first run on your files.' : ''}` },
     { k: 'Where to look first', t: need.length ? 'Start with what needs a decision' : 'Nothing needs a decision this week',
       d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
       cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
@@ -226,5 +226,6 @@ function guideAfterRender(route) {
   if (route === 'overview') settleFigures();
 }
 function guideBoot() {
+  if (MODE !== 'app') return;
   if (!store.get('cio.tour.v1') && !/[?&]notour\b/.test(location.search)) setTimeout(() => tourOpen(0), REDUCED() ? 0 : 450);
 }

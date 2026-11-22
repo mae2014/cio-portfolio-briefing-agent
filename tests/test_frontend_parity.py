@@ -57,7 +57,7 @@ def open_page(browser, route="data"):
     page = browser.new_page(viewport={"width": 1440, "height": 1000})
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(f"{PAGE.as_uri()}?notour#{route}")
+    page.goto(f"{PAGE.as_uri()}?sample&notour#{route}")
     page.wait_for_selector("#sys .vstate")
     return page, errors
 
@@ -147,7 +147,7 @@ def test_first_visit_guide_opens_closes_and_stays_closed(browser):
     page = ctx.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(f"{PAGE.as_uri()}#overview")
+    page.goto(f"{PAGE.as_uri()}?sample#overview")
     page.wait_for_selector("#tour.open")
     assert "1 / 4" in page.inner_text("#tour .tour-k")
     page.click("[data-tour-next]")

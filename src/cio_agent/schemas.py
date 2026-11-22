@@ -31,7 +31,7 @@ class DataManifest(BaseModel):
 class DatasetMetadata(BaseModel):
     model_config = ConfigDict(extra="allow")
 
-    dataset_type: Literal["synthetic_demo"]
+    dataset_type: Literal["synthetic_demo", "client_unverified"]
     verified: StrictBool
 
 

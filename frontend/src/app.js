@@ -106,7 +106,7 @@ async function loadFile(file){
   if(hard.length){ showErrors(file.name, hard); return; }
   DB = data;
   SOURCE = { kind:'imported', name:file.name, bytes:buf.byteLength, sha256: await sha256Hex(buf), loadedAt:new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC' };
-  resetState();
+  MODE = 'app'; resetState();
   toast(`Imported ${file.name}: structurally valid, provenance unverified`);
   goto('data');
 }
@@ -176,21 +176,24 @@ function renderShell(){
   $('#sys').innerHTML = `
     <div class="vstate ${V.state==='BLOCKED_DATA_QUALITY'?'blocked':''}">
       <span class="a ${V.state==='BLOCKED_DATA_QUALITY'?'t-crit':V.state==='BUNDLED_SAMPLE'?'t-warn':'t-info'}">${V.state}</span>
-      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':'Structurally validated · provenance not verified'}</span>
+      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':SOURCE.kind==='local'?'Engine run on your files · source values unverified':'Structurally validated · provenance not verified'}</span>
     </div>
-    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':'Imported file · unattested'}</div>
-    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>`;
+    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':SOURCE.kind==='local'?'Your files · processed on this computer':'Imported file · unattested'}</div>
+    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>
+    <button class="sys-new" data-su-new>Start a new review</button>`;
   const chip = $('#src-chip');
   chip.className = 'src ' + (SOURCE.kind==='bundled'?'fixture':'');
-  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':esc(SOURCE.name)}</span>`;
-  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
+  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your data':esc(SOURCE.name)}</span>`;
+  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : SOURCE.kind==='local' ? `Engine run on the files you added for ${SOURCE.name}; source values not independently verified` : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
 }
 const srcState = () => (V.state==='BUNDLED_SAMPLE' ? '' : stTag(V.state)) + sourceLine();
 const foot = () => `<div class="foot">
   <span>Decision support only · no trade execution · no approval authority</span>
   <span class="pipe">${['Ingest','Validate','Rules','Exceptions','Review','Briefing','Audit'].map(s=>`<span>${s}</span>`).join('<i>→</i>')}</span>
 </div>`;
-const sourceLine = () => SOURCE.kind==='bundled'
+const sourceLine = () => SOURCE.kind==='local'
+  ? `<span class="tag info" title="Engine run on this computer on the files you added; source values not independently verified"><span class="dot info"></span>Your data · ${esc(SOURCE.name)}</span>`
+  : SOURCE.kind==='bundled'
   ? `<span class="tag warn" title="Real engine run on synthetic data, bundled with the page"><span class="dot warn"></span>Sample run · synthetic data</span>`
   : `<span class="tag info" title="Structurally validated; provenance not independently verified"><span class="dot info"></span>Imported · ${esc(SOURCE.name)}</span>`;
 
@@ -685,7 +688,7 @@ function renderBriefing(){
           <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
           <div class="kvl"><span>Failing inputs</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
           <div class="kvl"><span>Provisional findings</span><span class="mono">${DB.exceptions.filter(e=>provisionalBy(e).length).length}</span></div>
-          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':'Imported · unattested'}</span></div>
+          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your files · local run':'Imported · unattested'}</span></div>
         </div>
       </section>
       <section class="card">
@@ -746,7 +749,7 @@ function renderData(){
             <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:esc(SOURCE.name)}</div></div>
             <div><div class="k">Loaded</div><div class="v m">${SOURCE.loadedAt?esc(SOURCE.loadedAt):'At page load'}</div></div>
             <div><div class="k">File fingerprint (SHA-256) · computed here</div><div class="v m">${SOURCE.sha256?esc(SOURCE.sha256):SOURCE.kind==='bundled'?'Not applicable: no file was imported':'Unavailable in this browser'}</div></div>
-            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':'<span class="t-info">Not independently verified</span>'}</div></div>
+            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':SOURCE.kind==='local'?'Engine run on this computer, on the files you added; their content is not independently verified':'<span class="t-info">Not independently verified</span>'}</div></div>
             <div><div class="k">Contract</div><div class="v">v${esc(DB.contractVersion)} · ${errorsN?'<span class="t-crit">Hard checks failing</span>':'all hard checks pass'} · ${warnN} warnings</div></div>
             <div><div class="k">Size</div><div class="v m">${SOURCE.bytes?SOURCE.bytes.toLocaleString()+' bytes':'—'}</div></div>
           </div>
@@ -960,6 +963,7 @@ function palIndex(){
   return [
     ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
     {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
+    {g:'Actions', t:'Start a new review', s:'your files', act:()=>startOver()},
     {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
     {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
     ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
@@ -1009,6 +1013,8 @@ function resetState(){
   RUN_STATE.sel = null;
 }
 function render(){
+  document.body.classList.toggle('is-setup', MODE==='setup');
+  if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); return; }
   validate();
   $('#page').innerHTML = ROUTES[currentRoute]();
   $('#page').style.animation = 'none'; void $('#page').offsetWidth; $('#page').style.animation = '';
@@ -1117,3 +1123,4 @@ document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.prevent
 
 render();
 guideBoot();
+setupProbe();

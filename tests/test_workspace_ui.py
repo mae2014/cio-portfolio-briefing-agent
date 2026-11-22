@@ -1,0 +1,87 @@
+"""End to end in a real browser: empty workspace -> five files -> local engine -> overview."""
+
+from __future__ import annotations
+
+import os
+import threading
+from pathlib import Path
+
+import pytest
+
+playwright_api = pytest.importorskip("playwright.sync_api")
+
+from cio_agent.server import CSV_FILES, make_server  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="module")
+def browser():
+    if not (ROOT / "frontend" / "index.html").exists():
+        pytest.skip("frontend/index.html not built (run `make frontend`)")
+    with playwright_api.sync_playwright() as p:
+        try:
+            exe = os.environ.get("CIO_CHROME")
+            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else p.chromium.launch()
+        except Exception as exc:
+            pytest.skip(f"No Chromium available: {exc}")
+        yield b
+        b.close()
+
+
+@pytest.fixture()
+def port():
+    srv = make_server(0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv.server_address[1]
+    srv.shutdown()
+    srv.server_close()
+
+
+def fill_and_add(page, folder: Path):
+    page.fill("[name=institution]", "Test Foundation")
+    page.fill("[name=liquidity_floor]", "5000000")
+    page.fill("[name=data_cutoff]", "2026-11-13T17:00")
+    page.fill("[name=reporting_period_start]", "2026-11-09")
+    page.fill("[name=reporting_period_end]", "2026-11-13")
+    page.fill("[name=committee_date]", "2026-11-17")
+    with page.expect_file_chooser() as fc:
+        page.click("#su-drop")
+    fc.value.set_files([str(folder / f) for f in CSV_FILES])
+    page.wait_for_function("document.querySelectorAll('.su-file.ok').length === 5")
+
+
+def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Africa/Nairobi")
+    page = ctx.new_page()
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector(".su")
+    assert "No data" in page.inner_text("#src-chip")
+    assert not page.is_visible("#tour.open")          # no guide before there is anything to show
+    fill_and_add(page, ROOT / "data" / "sample")
+    page.click("#su-run")
+    page.wait_for_selector("#prep", timeout=20000)
+    assert "Your data" in page.inner_text("#src-chip")
+    assert "Test Foundation" in page.inner_text("#page")
+    assert errors == []
+    ctx.close()
+
+
+def test_engine_refusal_is_explained_in_the_setup_screen(browser, port, tmp_path):
+    for f in CSV_FILES:
+        (tmp_path / f).write_text((ROOT / "data" / "sample" / f).read_text(encoding="utf-8"), encoding="utf-8")
+    policy = tmp_path / "policy.csv"
+    policy.write_text(policy.read_text().replace("Public Equity,40,35,45", "Public Equity,41,35,45"))
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Africa/Nairobi")
+    page = ctx.new_page()
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector(".su")
+    fill_and_add(page, tmp_path)
+    page.click("#su-run")
+    page.wait_for_selector(".su-block")
+    text = page.inner_text(".su-block")
+    assert "100%" in text and "policy.csv" in text
+    assert page.is_visible(".su")                     # still on setup, files kept
+    ctx.close()

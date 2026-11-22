@@ -22,12 +22,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check-only", action="store_true", help="Validate inputs without writing a report")
     parser.add_argument("--run-output", type=Path, default=None,
                         help="Also export the run as JSON for the CIO Control frontend (contract/run_output.schema.json)")
+    parser.add_argument("--allow-client-data", action="store_true",
+                        help="Accept CONFIDENTIAL client files (local processing only); default refuses non-synthetic data")
     args = parser.parse_args(argv)
     audit_dir = args.audit_dir or (args.output.parent / "audit")
     if args.run_output is not None and args.run_output.exists():
         args.run_output.unlink()  # never leave a previous run's export behind a failed run
     try:
-        inputs = load_inputs(args.config, args.data_dir)
+        inputs = load_inputs(args.config, args.data_dir, allow_client_data=args.allow_client_data)
         if args.check_only:
             write_audit(audit_dir, status="VALIDATED_ONLY", config_path=args.config, data_dir=args.data_dir, briefing=None, exceptions=[])
             print("Inputs validated; source values remain unverified.")

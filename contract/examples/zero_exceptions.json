@@ -9,7 +9,7 @@
     "committeeDate": "2026-11-17",
     "currency": "USD",
     "engineVersion": "cio-portfolio-briefing-agent v0.2.1",
-    "runId": "20261122T133337Z-64d08c7e2efe",
+    "runId": "20261122T140808Z-211899246b04",
     "datasetId": "DEMO-WEEK-2026-11-13",
     "datasetType": "synthetic_demo",
     "policyVersion": "DEMO-IPS-001",
@@ -27,7 +27,7 @@
       "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
       "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
       "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
-      "Manifest and meta.json: classification SYNTHETIC, dataset_type synthetic_demo",
+      "Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)",
       "CSV: required columns present, files not empty, typed Pydantic row models",
       "Numbers finite; market values, policy weights and flows non-negative",
       "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",
@@ -332,12 +332,12 @@
     "fullHash": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
     "inputsHashed": 6,
     "verified": 6,
-    "generated": "2026-11-22 13:33 UTC",
+    "generated": "2026-11-22 14:08 UTC",
     "datasetId": "DEMO-WEEK-2026-11-13"
   },
   "runs": [
     {
-      "id": "20261122T133337Z-64d08c7e2efe",
+      "id": "20261122T140808Z-211899246b04",
       "status": "DRAFT_CREATED",
       "engine": "v0.2.1",
       "findings": 0,
@@ -345,7 +345,7 @@
       "briefingHash": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
       "manifest": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
       "artifact": "briefing.md",
-      "started": "2026-11-22 13:33 UTC",
+      "started": "2026-11-22 14:08 UTC",
       "errors": 0,
       "period": "2026-11-09 to 2026-11-13",
       "dataset": "DEMO-WEEK-2026-11-13",
@@ -355,6 +355,6 @@
   "artifacts": {
     "briefing": "briefing.md",
     "briefingSha256": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
-    "audit": "audit/20261122T133337Z-64d08c7e2efe.json"
+    "audit": "audit/20261122T140808Z-211899246b04.json"
   }
 }

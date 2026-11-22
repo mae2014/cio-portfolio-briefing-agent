@@ -52,9 +52,11 @@ decide whether an institution pilots it.
 
 ## 4. First-run experience: what changed in this pass
 
-Before: the user landed on a dense overview with no orientation and no suggested order.
+Before: the user landed on a dense overview, pre-filled with a sample, with no orientation and no suggested order.
 
 Now:
+
+0. **The workspace opens empty.** A new user sets up the review, adds five files and runs the engine locally (`cio-control serve`). The sample is one click away but never the default. The guide below appears only once there is a run to explain.
 
 1. **Welcome guide** (first visit only, reopened from "Take the guide" or the command palette).
    Four steps, each with an original animated axonometric drawing driven by the run:

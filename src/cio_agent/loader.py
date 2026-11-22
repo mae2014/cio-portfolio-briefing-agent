@@ -210,13 +210,16 @@ def _check_dates(frame: pd.DataFrame, name: str, column: str) -> None:
         _date(value, f"{name}.{column}")
 
 
-def load_inputs(config_path: Path, data_dir: Path) -> Inputs:
+def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = False) -> Inputs:
+    """Load and validate inputs. Client (non-synthetic) data is refused unless the caller opts in explicitly;
+    the local server does so for files the user supplies on their own machine."""
     settings = load_settings(config_path)
     from .validation import validate_manifest  # avoids an import cycle in input-error reporting
 
     manifest = validate_manifest(data_dir, settings)
-    if manifest.classification != "SYNTHETIC":
+    if manifest.classification != "SYNTHETIC" and not allow_client_data:
         raise InputError("This reference CLI accepts only SYNTHETIC data; do not process confidential portfolios")
+    expected_type = "synthetic_demo" if manifest.classification == "SYNTHETIC" else "client_unverified"
     frames = {name: _read_csv(data_dir, name) for name in SCHEMAS}
     p, policy, liquidity, managers, compliance = (frames[n] for n in SCHEMAS)
     _numeric(p, "portfolio", ["market_value"], minimum=0)
@@ -272,4 +275,8 @@ def load_inputs(config_path: Path, data_dir: Path) -> Inputs:
         DatasetMetadata.model_validate(meta)
     except ValidationError as exc:
         raise InputError(f"meta.json failed schema: {exc}") from exc
+    if meta["dataset_type"] != expected_type:
+        raise InputError(f"meta.json dataset_type must be {expected_type} for {manifest.classification} data")
+    if expected_type == "client_unverified" and meta["verified"] is not False:
+        raise InputError("Client data must be declared unverified (meta.json verified: false)")
     return Inputs(settings, p, policy, liquidity, managers, compliance, meta)

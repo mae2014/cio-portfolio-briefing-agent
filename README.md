@@ -6,7 +6,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
 
-**Data safety:** The CLI deliberately rejects non-synthetic classifications. Production portfolio data are out of scope.
+**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer: it listens on 127.0.0.1, refuses other origins, keeps nothing after the run, and labels every result *client data, source values unverified*.
 
 ![CIO Control: portfolio overview of the sample run](docs/img/overview.png)
 
@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 136 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Six of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 149 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Six of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -49,7 +49,15 @@ make test           # unit, contract and end-to-end tests
 make run            # engine run + run_output.json + contract validation
 ```
 
-Then open `frontend/index.html` in a browser. It starts on a bundled engine run of the sample data; use **Data quality → Import run output** to load the `output/run_output.json` you just produced. Nothing leaves your machine.
+### Use it on your own data
+
+```bash
+cio-control serve   # or: make serve
+```
+
+This opens the workspace at `http://127.0.0.1:8765`. A new workspace is **empty**: describe the review (institution, period, cutoff, cash floor, concentration cap), add the five CSV files (templates are downloadable from the screen; columns are checked as each file is added), then **Run**. The engine validates first; if a check fails, nothing is drafted and the screen says what to fix. Files are written to a temporary folder for the run and deleted afterwards.
+
+Without the server, `frontend/index.html` opens as a file: it can still show the bundled sample (**Explore a sample review**) or a saved `run_output.json`, but it cannot process CSV files.
 
 On Windows, activate `.venv` with your shell's standard activation command. Without `make`:
 

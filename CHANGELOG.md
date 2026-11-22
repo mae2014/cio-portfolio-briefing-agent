@@ -5,6 +5,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Empty workspace for new users.** The interface now opens empty: describe the review, add the five files (column checks on add, downloadable templates), run. The sample becomes an option.
+- **Local workspace server** `cio-control serve` (stdlib only): serves the interface and runs the real engine on the user's files; 127.0.0.1 only, foreign Host/Origin refused, nothing stored or logged, temporary folder deleted after each run.
+- Engine: `--allow-client-data` opt-in for CONFIDENTIAL files declared `client_unverified`; the default still refuses non-synthetic data, and classification and dataset type must agree.
+- Tests: API, security checks, and a browser test from empty workspace to drafted review (149 tests).
 - First-visit guide: four steps with animated drawings driven by the run (what it is, where to look, why to trust it, who decides); keyboard, focus trap, reduced motion, mobile sheet. Reopen from the overview or the command palette.
 - "Prepare the committee" path on the overview, ticked as each step is visited (per run, on this device).
 - Liquidity chart: forecast, stress scenarios and floor on one axis, below-floor area shaded.
