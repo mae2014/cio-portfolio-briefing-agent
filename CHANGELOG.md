@@ -2,6 +2,15 @@
 
 All notable changes to this project. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Allocation breaches now state the distance outside the permitted band first ("3.00 pp above max 22.00%"), then the drift vs target. Contract examples regenerated from real engine runs.
+- Findings without an engine rating are labelled "Severity pending" instead of "Not rated": severity is a committee decision, not a missing value.
+- Policy page: allocation and concentration tables use the full width (the Status column was clipped at 1440 px); the repeated "Asset-class concentration cap" label is removed from each row.
+- The briefing and data-quality headers no longer repeat the sample-run badge twice.
+- The ⌘K hint is hidden on touch devices.
+
 ## [0.2.1] — 2026-11-17
 
 ### Fixed

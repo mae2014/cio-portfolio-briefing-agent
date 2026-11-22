@@ -93,6 +93,15 @@ def _audit_history(audit_dir: Path, current_id: str) -> list[dict[str, Any]]:
     return runs
 
 
+
+def _band_deviation(a) -> str:
+    """Distance outside the permitted band first (what a committee acts on), then drift vs target."""
+    if a.weight_pct > a.max_pct:
+        edge = f"{a.weight_pct - a.max_pct:.2f} pp above max {a.max_pct:.2f}%"
+    else:
+        edge = f"{a.min_pct - a.weight_pct:.2f} pp below min {a.min_pct:.2f}%"
+    return f"{edge} · {a.drift_pp:+.2f} pp vs target {a.target_pct:.2f}%"
+
 def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefing_path: Path) -> dict[str, Any]:
     s = inputs.settings
     audit = json.loads(audit_path.read_text(encoding="utf-8"))
@@ -139,7 +148,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
                     severity=None, materiality=None, owner=s.allocation_decision_owner,
                     rule="allocation_band", ruleRef="BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)",
                     observed=f"{a.weight_pct:.2f}%", permitted=f"{a.min_pct:.2f}% – {a.max_pct:.2f}%",
-                    deviation=f"{a.drift_pp:+.2f} pp vs target {a.target_pct:.2f}%",
+                    deviation=_band_deviation(a),
                     source="portfolio.csv / policy.csv",
                     risk=d["rationale"] if d else f"{a.weight_pct:.2f}% against {a.min_pct:.2f}–{a.max_pct:.2f}% range",
                     action=d["next_step"] if d else None,

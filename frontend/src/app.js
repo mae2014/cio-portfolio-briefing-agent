@@ -22,7 +22,7 @@ const LABELS = {DRAFT_UNAPPROVED:'Draft · unapproved',BLOCKED_DATA_QUALITY:'Blo
   IMPORTED_UNVERIFIED:'Imported · provenance unverified',DRAFT_CREATED:'Draft created',VALIDATED_ONLY:'Validated only'};
 const label = s => LABELS[s] || (String(s).charAt(0) + String(s).slice(1).toLowerCase()).replace(/_/g,' ');
 const tag = (s, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(label(s))}</span>`;
-const sevTag = s => s==null ? '<span class="tag" title="The engine does not rate this finding"><span class="dot hollow"></span>Not rated</span>' : tag(s, SEV_TONE[s]);
+const sevTag = s => s==null ? '<span class="tag" title="The engine does not assign severity; the committee does"><span class="dot hollow"></span>Severity pending</span>' : tag(s, SEV_TONE[s]);
 const stTag  = s => tag(s, ST_TONE[s] ?? '');
 const pp = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(2) + ' pp';
 const pct = v => `${(+v).toFixed(2)}%`;
@@ -184,6 +184,7 @@ function renderShell(){
   chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':esc(SOURCE.name)}</span>`;
   chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
 }
+const srcState = () => (V.state==='BUNDLED_SAMPLE' ? '' : stTag(V.state)) + sourceLine();
 const foot = () => `<div class="foot">
   <span>Decision support only · no trade execution · no approval authority</span>
   <span class="pipe">${['Ingest','Validate','Rules','Exceptions','Review','Briefing','Audit'].map(s=>`<span>${s}</span>`).join('<i>→</i>')}</span>
@@ -257,7 +258,7 @@ function renderOverview(){
   </section>
 
   <div class="stats">
-    <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} not rated by engine</span></button>
+    <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
     <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>Allocation breaches</span><span class="v">${F.allocBreaches.length}</span><span class="x">${F.watch.length} on watch · ${F.concBreaches.length} above cap</span></button>
     <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>Lowest projected cash</span><span class="v">${moneyM(F.lowest.projectedCash)}</span><span class="x">Floor ${moneyM(vp.liquidityFloor)} ${esc(DB.reporting.currency)} · ${fmtDay(F.lowest.period)}${liqProvisional()?' · provisional':''}</span></button>
     <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Inputs passing validation</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} fail · verification blocked`:'Re-checked in browser'}</span></button>
@@ -393,7 +394,8 @@ function regItems(list, sel){
 }
 function excDetail(sel){
   if(!sel) return `<section class="card"><div class="empty">${DB.exceptions.length?'Select a record from the register.':'Nothing to inspect: the register is empty for this run.'}</div></section>`;
-  const tone = sel.deviation.startsWith('+') ? 't-crit' : sel.deviation.startsWith('-') ? 't-warn' : '';
+  const [devMain, ...devRest] = sel.deviation.split(' · ');
+  const tone = /above max|below min/.test(devMain) || devMain.startsWith('+') ? 't-crit' : devMain.startsWith('-') ? 't-warn' : '';
   const tl = sel.timeline || {};
   const due = daysAfterCutoff(tl.reviewDue);
   const prov = provisionalBy(sel);
@@ -411,7 +413,7 @@ function excDetail(sel){
       <div class="figs">
         <div class="fig"><div class="k">Observed</div><div class="v">${esc(sel.observed)}</div></div>
         <div class="fig"><div class="k">Permitted</div><div class="v">${esc(sel.permitted)}</div></div>
-        <div class="fig"><div class="k">Deviation</div><div class="v ${tone}">${esc(sel.deviation)}</div></div>
+        <div class="fig"><div class="k">Deviation</div><div class="v ${tone}">${esc(devMain)}</div>${devRest.length?`<div class="k" style="margin-top:6px">${esc(devRest.join(' · '))}</div>`:''}</div>
       </div>
       <p class="note">Rule <span class="mono">${esc(sel.rule)}</span> · ${esc(sel.ruleRef)}</p>
     </div>
@@ -488,7 +490,7 @@ function renderExceptions(){
           <span class="kbd">/</span>
         </label>
         <div class="frow">
-          <div class="seg" role="group" aria-label="Rating">${RATING_FILTERS.map(s=>`<button class="${EXC_STATE.sev===s?'on':''}" data-fsev="${s}" aria-pressed="${EXC_STATE.sev===s}">${s==='ALL'?'All':s==='UNRATED'?'Not rated':label(s)}</button>`).join('')}</div>
+          <div class="seg" role="group" aria-label="Rating">${RATING_FILTERS.map(s=>`<button class="${EXC_STATE.sev===s?'on':''}" data-fsev="${s}" aria-pressed="${EXC_STATE.sev===s}">${s==='ALL'?'All':s==='UNRATED'?'Severity pending':label(s)}</button>`).join('')}</div>
         </div>
         <div class="frow">
           <select class="sel" id="f-cat" aria-label="Category"><option value="ALL">All categories</option>${cats.map(c=>`<option value="${esc(c)}" ${EXC_STATE.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
@@ -582,7 +584,7 @@ function renderBriefing(){
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${stTag(V.state)}${sourceLine()}</div>
+      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${srcState()}</div>
       <h1 class="title">Investment Committee briefing</h1>
       <p class="lede">Rendered here from the run output. The authoritative draft is the engine's <span class="mono">${esc(DB.artifacts?.briefing||'briefing.md')}</span>; its SHA-256 is recorded in the audit evidence.${blocked?' This draft cannot be presented as verified until the failing inputs are refreshed and the engine re-runs.':''}</p>
     </div>
@@ -720,7 +722,7 @@ function renderData(){
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}${stTag(V.state)}</div>
+      <div class="eyebrow">${srcState()}</div>
       <h1 class="title">Data quality and sources</h1>
       <p class="lede">The engine validates every input before any rule runs and refuses to produce a briefing if one fails. This page re-checks the result, so an imported file is held to the same rules.</p>
     </div>
@@ -903,7 +905,7 @@ function renderPolicy(){
     </div>
   </div>
   <div class="grid">
-    <section class="card c7">
+    <section class="card c12">
       <div class="card-h"><div><div class="card-t">Asset-class allocation bands</div><div class="card-s">Watch band: within ${vp.allocationWatchBufferPp} pp of either bound, bound included</div></div></div>
       <div class="scroll-x"><table class="tbl tight">
         <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Range</th><th class="num">Current</th><th class="num">Drift</th><th style="width:150px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
@@ -915,12 +917,12 @@ function renderPolicy(){
           <td>${rangebar(p)}</td><td>${bandTag(p)}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
-    <section class="card c5">
+    <section class="card c12">
       <div class="card-h"><div><div class="card-t">Concentration and liquidity</div><div class="card-s">Single asset-class cap ${vp.concentrationCapPct}% · cash floor ${esc(money(vp.liquidityFloor))}</div></div></div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>Constraint</th><th class="num">Observed</th><th class="num">Limit</th><th>Status</th></tr></thead>
         <tbody>${DB.concentration.map(c=>`<tr>
-          <td>${esc(c.holder)}<div class="sub">${esc(c.limit)}</div></td>
+          <td>${esc(c.holder)}</td>
           <td class="num ${c.status==='breach'?'t-crit':''}">${pct(c.observed)}</td>
           <td class="num mut3">${pct(c.limitPct)}</td>
           <td>${c.status==='breach'?tag('Breach','crit'):tag('Within','ok')}</td></tr>`).join('')}
