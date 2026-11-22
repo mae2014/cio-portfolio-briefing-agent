@@ -163,7 +163,7 @@ const PAGE_NAME = Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k,l])=
 
 function renderShell(){
   const openCount = DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length;
-  $('#nav').innerHTML = NAV.map(([g,items])=>`
+  $('#nav').innerHTML = (typeof reviewsNav==='function' ? reviewsNav() : '') + NAV.map(([g,items])=>`
     <div class="nav-group"><div class="nav-label">${g}</div>
       ${items.map(([k,l])=>`<button class="nav-item ${k===currentRoute?'active':''}" data-nav="${k}" aria-current="${k===currentRoute?'page':'false'}">
         ${icon(k)}<span>${esc(l)}</span>${k==='exceptions'?`<span class="count">${openCount}</span>`:k==='data'&&V.failing.length?`<span class="count t-crit">${V.failing.length}</span>`:''}
@@ -180,7 +180,8 @@ function renderShell(){
     </div>
     <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':SOURCE.kind==='local'?'Your files · processed on this computer':'Imported file · unattested'}</div>
     <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>
-    <button class="sys-new" data-su-new>Start a new review</button>`;
+    ${SOURCE.kind==='local'&&SOURCE.folder?`<div class="sys" title="${esc(SOURCE.folder)}"><span class="dot ok"></span>Saved on this computer</div>`:''}
+    ${SETUP.server?'':'<button class="sys-new" data-su-new>Start a new review</button>'}`;
   const chip = $('#src-chip');
   chip.className = 'src ' + (SOURCE.kind==='bundled'?'fixture':'');
   chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your data':esc(SOURCE.name)}</span>`;
@@ -746,7 +747,7 @@ function renderData(){
       <div class="card-b">
         <div class="grid" style="gap:20px">
           <div class="c7"><div class="kv">
-            <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:esc(SOURCE.name)}</div></div>
+            <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:SOURCE.kind==='local'?`Your files · ${esc(SOURCE.name)}${SOURCE.folder?`<div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:4px;word-break:break-all">Saved in ${esc(SOURCE.folder)}</div>`:''}`:esc(SOURCE.name)}</div></div>
             <div><div class="k">Loaded</div><div class="v m">${SOURCE.loadedAt?esc(SOURCE.loadedAt):'At page load'}</div></div>
             <div><div class="k">File fingerprint (SHA-256) · computed here</div><div class="v m">${SOURCE.sha256?esc(SOURCE.sha256):SOURCE.kind==='bundled'?'Not applicable: no file was imported':'Unavailable in this browser'}</div></div>
             <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':SOURCE.kind==='local'?'Engine run on this computer, on the files you added; their content is not independently verified':'<span class="t-info">Not independently verified</span>'}</div></div>

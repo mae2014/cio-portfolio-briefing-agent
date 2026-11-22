@@ -2,8 +2,9 @@
 
 Security posture (deliberately narrow):
 - binds to 127.0.0.1 only; refuses requests whose Host or Origin is not this local address;
-- files are written to a private temporary folder for the duration of one run and deleted afterwards;
-- nothing is stored, logged or sent anywhere else; the response is the engine's run output;
+- each run happens in a private temporary folder; a successful review is then saved in the workspace folder
+  on this computer (default ./workspace), so the user can find and reopen it; nothing is sent anywhere else;
+- no request logging;
 - the engine is the same CLI pipeline, called with --allow-client-data; it still fails closed.
 """
 
@@ -31,6 +32,8 @@ CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "co
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_BODY_BYTES = 6 * MAX_FILE_BYTES
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
+DEFAULT_WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
+RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
 STANDARD_STRESS = [
     {"name": "Capital calls +50%", "outflow_multiplier": 1.5, "inflow_haircut_pct": 0,
      "description": "Every expected outflow is 50% larger than forecast."},
@@ -107,7 +110,7 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
     return config, cutoff
 
 
-def run_engine(settings: dict, files: dict[str, str]) -> tuple[int, dict]:
+def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = None) -> tuple[int, dict]:
     """Run the real engine on the supplied files in a private temporary folder. Returns (http status, body)."""
     unknown = set(files) - set(CSV_FILES)
     if unknown:
@@ -153,7 +156,43 @@ def run_engine(settings: dict, files: dict[str, str]) -> tuple[int, dict]:
             message = re.sub(r"^ERROR:\s*", "", err.getvalue().strip().splitlines()[-1] if err.getvalue().strip() else "Engine refused the inputs")
             return HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "state": "BLOCKED_DATA_QUALITY", "error": message}
         run = json.loads((out / "run_output.json").read_text(encoding="utf-8"))
-        return HTTPStatus.OK, {"ok": True, "run": run, "briefing": (out / "briefing.md").read_text(encoding="utf-8")}
+        briefing = (out / "briefing.md").read_text(encoding="utf-8")
+        saved = save_review(workspace, run, briefing, settings, files) if workspace else None
+        return HTTPStatus.OK, {"ok": True, "run": run, "briefing": briefing, "savedTo": saved}
+
+
+def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files: dict[str, str]) -> str:
+    """Keep a successful review on this computer: results, the settings used and a copy of the input files."""
+    run_id = run["reporting"]["runId"]
+    if not RUN_ID.match(run_id):
+        raise RequestError("Unexpected run id")
+    folder = workspace / "reviews" / run_id
+    (folder / "inputs").mkdir(parents=True, exist_ok=True)
+    (folder / "run_output.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
+    (folder / "briefing.md").write_text(briefing, encoding="utf-8")
+    (folder / "settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+    for name in CSV_FILES:
+        (folder / "inputs" / name).write_text(files[name], encoding="utf-8")
+    return str(folder)
+
+
+def list_reviews(workspace: Path) -> list[dict]:
+    root = workspace / "reviews"
+    items = []
+    for folder in sorted(root.glob("*"), reverse=True) if root.exists() else []:
+        if not RUN_ID.match(folder.name) or not (folder / "run_output.json").exists():
+            continue
+        try:
+            run = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))
+            settings = json.loads((folder / "settings.json").read_text(encoding="utf-8")) if (folder / "settings.json").exists() else {}
+        except ValueError:
+            continue
+        r = run["reporting"]
+        items.append({"id": folder.name, "institution": r.get("institution"), "period": r.get("period"),
+                      "committeeDate": r.get("committeeDate"), "currency": r.get("currency"),
+                      "findings": len(run.get("exceptions", [])), "created": run.get("runs", [{}])[0].get("started"),
+                      "folder": str(folder), "settings": settings})
+    return items
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -192,7 +231,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._send(HTTPStatus.OK, FRONTEND.read_bytes(), "text/html; charset=utf-8")
         elif path == "/api/health":
-            self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES)})
+            self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES),
+                                       "workspace": str(self.server.workspace)})
+        elif path == "/api/reviews":
+            self._send(HTTPStatus.OK, {"ok": True, "reviews": list_reviews(self.server.workspace)})
+        elif path.startswith("/api/reviews/"):
+            run_id = path.rsplit("/", 1)[-1]
+            target = self.server.workspace / "reviews" / run_id / "run_output.json"
+            if not RUN_ID.match(run_id) or not target.exists():
+                self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Review not found"})
+                return
+            self._send(HTTPStatus.OK, {"ok": True, "run": json.loads(target.read_text(encoding="utf-8")),
+                                       "folder": str(target.parent)})
         else:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
 
@@ -216,14 +266,16 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             if not isinstance(body, dict) or not isinstance(body.get("settings"), dict) or not isinstance(body.get("files"), dict):
                 raise RequestError("Expected {settings: {...}, files: {...}}")
-            status, result = run_engine(body["settings"], body["files"])
+            status, result = run_engine(body["settings"], body["files"], self.server.workspace)
         except (RequestError, ValueError) as exc:
             status, result = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
         self._send(status, result)
 
 
-def make_server(port: int = 8765) -> ThreadingHTTPServer:
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+def make_server(port: int = 8765, workspace: Path | None = None) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.workspace = Path(workspace or DEFAULT_WORKSPACE).resolve()
+    return server
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -231,10 +283,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", nargs="?", choices=["serve"], default="serve", help="serve (default)")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
+    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved (default ./workspace)")
     args = parser.parse_args(argv)
-    server = make_server(args.port)
+    server = make_server(args.port, args.workspace)
     url = f"http://127.0.0.1:{args.port}/"
-    print(f"CIO Control workspace: {url}  (local only; files are processed in memory and a temporary folder, then deleted)")
+    print(f"CIO Control workspace: {url}  (local only)")
+    print(f"Reviews are saved in: {server.workspace / 'reviews'}")
     if not args.no_browser:
         webbrowser.open(url)
     try:

@@ -78,8 +78,8 @@ def test_cli_still_refuses_client_data_without_the_explicit_flag(tmp_path):
 
 
 @pytest.fixture()
-def server():
-    srv = make_server(0)
+def server(tmp_path):
+    srv = make_server(0, tmp_path / "ws")
     t = threading.Thread(target=srv.serve_forever, daemon=True)
     t.start()
     yield srv.server_address[1]
@@ -118,3 +118,30 @@ def test_cli_accepts_serve_as_documented():
         ms.return_value.serve_forever.side_effect = KeyboardInterrupt
         assert server.main(["serve", "--port", "0", "--no-browser"]) == 0
         assert server.main(["--port", "0", "--no-browser"]) == 0
+
+
+def test_successful_review_is_saved_listed_and_reopened(server):
+    status, raw = request(server, "POST", "/api/run", {"settings": SETTINGS, "files": files()})
+    body = json.loads(raw)
+    folder = Path(body["savedTo"])
+    assert (folder / "run_output.json").exists() and (folder / "briefing.md").exists()
+    assert sorted(p.name for p in (folder / "inputs").iterdir()) == sorted(CSV_FILES)
+    status, raw = request(server, "GET", "/api/reviews")
+    reviews = json.loads(raw)["reviews"]
+    assert len(reviews) == 1 and reviews[0]["institution"] == "Test Office"
+    status, raw = request(server, "GET", f"/api/reviews/{reviews[0]['id']}")
+    assert status == 200 and json.loads(raw)["run"]["reporting"]["runId"] == reviews[0]["id"]
+
+
+def test_failed_run_saves_nothing(server, tmp_path):
+    bad = files()
+    bad["policy.csv"] = bad["policy.csv"].replace("Public Equity,40,35,45", "Public Equity,41,35,45")
+    status, _ = request(server, "POST", "/api/run", {"settings": SETTINGS, "files": bad})
+    assert status == 422
+    assert json.loads(request(server, "GET", "/api/reviews")[1])["reviews"] == []
+
+
+@pytest.mark.parametrize("rid", ["..%2F..%2Fetc", "../x", "20261122T000000Z-zzzzzzzzzzzz"])
+def test_review_ids_cannot_escape_the_workspace(server, rid):
+    status, _ = request(server, "GET", f"/api/reviews/{rid}")
+    assert status == 404

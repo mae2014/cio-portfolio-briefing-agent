@@ -6,7 +6,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
 
-**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer: it listens on 127.0.0.1, refuses other origins, keeps nothing after the run, and labels every result *client data, source values unverified*.
+**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer: it listens on 127.0.0.1, refuses other origins, saves reviews only in a local folder you can see, and labels every result *client data, source values unverified*.
 
 ![CIO Control: portfolio overview of the sample run](docs/img/overview.png)
 
@@ -55,9 +55,9 @@ make run            # engine run + run_output.json + contract validation
 cio-control serve   # or: make serve
 ```
 
-This opens the workspace at `http://127.0.0.1:8765`. A new workspace is **empty**: describe the review (institution, period, cutoff, cash floor, concentration cap), add the five CSV files (templates are downloadable from the screen; columns are checked as each file is added), then **Run**. The engine validates first; if a check fails, nothing is drafted and the screen says what to fix. Files are written to a temporary folder for the run and deleted afterwards.
+This opens the workspace at `http://127.0.0.1:8765`. A new workspace is **empty**: describe the review (institution, period, cutoff, cash floor, concentration cap), add the five CSV files (templates are downloadable from the screen; columns are checked as each file is added), then **Run**. The engine validates first; if a check fails, nothing is drafted and the screen says what to fix. Each successful review is saved on your computer in `workspace/reviews/<run id>/` (results, briefing, settings and a copy of the five files); the workspace reopens on your latest review and lists the others in the left bar. Failed runs leave nothing behind. Use `--workspace PATH` to keep reviews elsewhere.
 
-Without the server, `frontend/index.html` opens as a file: it can still show the bundled sample (**Explore a sample review**) or a saved `run_output.json`, but it cannot process CSV files.
+Without the server, `frontend/index.html` opens as a file: it can open a saved `run_output.json`, but it cannot process CSV files or keep reviews. (`?sample` in the address shows the bundled demo run, for documentation only.)
 
 On Windows, activate `.venv` with your shell's standard activation command. Without `make`:
 

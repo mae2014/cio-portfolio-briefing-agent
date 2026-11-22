@@ -12,3 +12,5 @@ output/
 .env
 .env.*
 !*.example
+workspace/
+essais/

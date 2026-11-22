@@ -30,8 +30,8 @@ def browser():
 
 
 @pytest.fixture()
-def port():
-    srv = make_server(0)
+def port(tmp_path):
+    srv = make_server(0, tmp_path / "ws")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield srv.server_address[1]
     srv.shutdown()
@@ -59,12 +59,23 @@ def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):
     page.goto(f"http://127.0.0.1:{port}/")
     page.wait_for_selector(".su")
     assert "No data" in page.inner_text("#src-chip")
+    assert "sample" not in page.inner_text("body").lower()
     assert not page.is_visible("#tour.open")          # no guide before there is anything to show
     fill_and_add(page, ROOT / "data" / "sample")
     page.click("#su-run")
     page.wait_for_selector("#prep", timeout=20000)
     assert "Your data" in page.inner_text("#src-chip")
     assert "Test Foundation" in page.inner_text("#page")
+    # The review is kept: reopening the workspace lands on it, and it is listed in the left bar.
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector("#prep", timeout=20000)
+    assert "Test Foundation" in page.inner_text("#nav")
+    assert "Saved on this computer" in page.inner_text("#sys")
+    assert "sample" not in page.inner_text("#nav").lower()
+    # "New review" goes back to an empty setup, prefilled with the last institution, and stays there.
+    page.click("[data-su-new]")
+    page.wait_for_selector(".su")
+    assert page.input_value("[name=institution]") == "Test Foundation"
     assert errors == []
     ctx.close()
 

@@ -5,6 +5,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Reviews are kept on the user's computer** (`workspace/reviews/<run id>/`: results, briefing, settings, input copies). The workspace reopens on the latest review, lists saved reviews in the left bar, and shows where they are stored. A new review is prefilled with the last institution and limits.
+- The sample run is no longer offered in the workspace; it stays reachable only through `?sample` for documentation and tests.
 - **Empty workspace for new users.** The interface now opens empty: describe the review, add the five files (column checks on add, downloadable templates), run. The sample becomes an option.
 - **Local workspace server** `cio-control serve` (stdlib only): serves the interface and runs the real engine on the user's files; 127.0.0.1 only, foreign Host/Origin refused, nothing stored or logged, temporary folder deleted after each run.
 - Engine: `--allow-client-data` opt-in for CONFIDENTIAL files declared `client_unverified`; the default still refuses non-synthetic data, and classification and dataset type must agree.

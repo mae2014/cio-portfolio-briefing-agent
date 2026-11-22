@@ -34,13 +34,48 @@ function setupDefaults() {
     cash_asset_class: 'Cash', allocation_decision_owner: 'Investment Committee', standard_stress: true };
 }
 let MODE = /[?&]sample\b/.test(location.search) ? 'app' : 'setup';
-const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false };
+const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
   if (!/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
   try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
-  SETUP.checked = true; if (MODE === 'setup') render();
+  SETUP.checked = true;
+  if (SETUP.server) {
+    await reviewsRefresh();
+    const last = SETUP.reviews[0];
+    if (last) {
+      const keep = ['institution', 'currency', 'liquidity_floor', 'max_asset_class_concentration_pct', 'allocation_watch_buffer_pp',
+        'max_valuation_age_days', 'cash_asset_class', 'allocation_decision_owner', 'standard_stress'];
+      keep.forEach(k => { if (last.settings && last.settings[k] != null) SETUP.s[k] = last.settings[k]; });
+      if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); return; }
+    }
+  }
+  render();
+}
+async function reviewsRefresh() {
+  try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
+  catch (_) { SETUP.reviews = []; }
+}
+async function openReview(id) {
+  try {
+    const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
+    if (!j.ok) { toast('That review could not be opened'); return; }
+    DB = j.run;
+    SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.folder, bytes: null, sha256: null, loadedAt: null };
+    MODE = 'app'; resetState(); goto('overview'); guideBoot();
+  } catch (err) { toast('That review could not be opened: ' + err.message); }
+}
+const fmtReview = r => `${esc(r.institution || 'Review')} · ${esc(fmtPeriodText(r.period))}`;
+function fmtPeriodText(p) { const m = String(p || '').match(/(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/); return m ? `${fmtDay(m[1])} – ${fmtDay(m[2])}` : (p || ''); }
+function reviewsNav() {
+  if (!SETUP.server) return '';
+  const cur = MODE === 'app' && SOURCE.kind === 'local' ? DB.reporting.runId : null;
+  return `<div class="nav-group"><div class="nav-label">Your reviews</div>
+    <button class="nav-item ${MODE === 'setup' ? 'active' : ''}" data-su-new>${icon('system')}<span>New review</span></button>
+    ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}" title="${esc(r.folder)}">
+      <span class="rv-d"></span><span class="rv-t"><b>${esc(r.institution || 'Review')}</b><small>${esc(fmtPeriodText(r.period))} · ${r.findings} finding${r.findings === 1 ? '' : 's'}</small></span></button>`).join('')}
+  </div>`;
 }
 
 /* ---------- the drawing: an empty floor with one slot per file; filled slots follow what you added ---------- */
@@ -142,8 +177,10 @@ function renderSetup() {
           <li>Findings, review items and a draft briefing are produced. Nothing is approved or executed.</li></ol>
       </div>
       <div class="su-alt">
-        <div class="card-t">Not ready yet?</div>
-        <button class="btn" data-su-sample>Explore a sample review</button>
+        <div class="card-t">Where your reviews are kept</div>
+        ${SETUP.server ? `<p class="su-p">Each review you run is saved on this computer, with the files you added, in<br><span class="mono su-path">${esc(SETUP.server.workspace)}/reviews</span></p>
+          ${SETUP.reviews.length ? `<div class="su-rv">${SETUP.reviews.slice(0, 5).map(r => `<button class="su-rvi" data-open-review="${esc(r.id)}"><span>${fmtReview(r)}</span><small>${r.findings} finding${r.findings === 1 ? '' : 's'}</small></button>`).join('')}</div>` : '<p class="su-p mut3">None yet: your first review will appear here and in the left bar.</p>'}`
+          : '<p class="su-p">Nothing is kept when this page is opened as a file. Start the local engine to keep your reviews.</p>'}
         <button class="btn ghost" data-load>Open a saved run output (.json)</button>
       </div>
     </aside>
@@ -162,14 +199,14 @@ function setupHint(msg) {
 }
 
 function setupShell() {
-  $('#nav').innerHTML = `<div class="nav-group"><div class="nav-label">Workspace</div>
-    <button class="nav-item active" aria-current="page">${icon('system')}<span>Set up a review</span></button>
-    <button class="nav-item" data-su-sample>${icon('overview')}<span>Explore a sample</span></button></div>`;
+  $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
+    <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
   $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
   $('#ws-run').textContent = 'No run yet';
   $('#ws-period').textContent = 'Add your data to begin';
   $('#sys').innerHTML = `<div class="vstate"><span class="a mut3">NO DATA</span><span class="b">Nothing has been loaded or processed</span></div>
-    <div class="sys"><span class="dot ${SETUP.server ? 'ok' : ''}"></span>${SETUP.server ? `Local engine v${esc(SETUP.server.engine)}` : 'Local engine not detected'}</div>`;
+    <div class="sys"><span class="dot ${SETUP.server ? 'ok' : ''}"></span>${SETUP.server ? `Local engine v${esc(SETUP.server.engine)}` : 'Local engine not detected'}</div>
+    ${SETUP.server ? `<div class="sys" title="${esc(SETUP.server.workspace)}"><span class="dot"></span>Reviews saved on this computer</div>` : ''}`;
   const chip = $('#src-chip'); chip.className = 'src'; chip.innerHTML = '<span class="dot hollow"></span><span class="lbl">No data</span>'; chip.title = 'Nothing loaded yet';
 }
 
@@ -211,15 +248,16 @@ async function setupRun() {
     SETUP.running = false;
     if (!j.ok) { SETUP.error = j.error || 'The engine refused the inputs.'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
     DB = j.run;
-    SOURCE = { kind: 'local', name: DB.reporting.institution, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
-    MODE = 'app'; resetState(); goto('overview'); toast('Run complete: checks passed and a draft briefing is ready');
+    SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.savedTo, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
+    SETUP.files = {}; SETUP.fresh = false; await reviewsRefresh();
+    MODE = 'app'; resetState(); goto('overview'); toast(j.savedTo ? 'Review ready and saved on this computer' : 'Run complete: checks passed and a draft briefing is ready');
     guideBoot();
   } catch (err) {
     SETUP.running = false; SETUP.error = 'Could not reach the local engine: ' + err.message; render();
   }
 }
 function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'Bundled sample run (data/sample)', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); guideBoot(); }
-function startOver() { MODE = 'setup'; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
+function startOver() { MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {
   const form = $('#su-form');
@@ -249,5 +287,6 @@ document.addEventListener('click', e => {
   if (t.closest('[data-su-new]')) { e.preventDefault(); startOver(); return; }
   const p = t.closest('[data-su-pick]'); if (p) { setupPick(p.dataset.suPick); return; }
   const tp = t.closest('[data-su-tpl]'); if (tp) { setupTemplate(tp.dataset.suTpl); return; }
-  const rm = t.closest('[data-su-rm]'); if (rm) { delete SETUP.files[rm.dataset.suRm]; render(); }
+  const rm = t.closest('[data-su-rm]'); if (rm) { delete SETUP.files[rm.dataset.suRm]; render(); return; }
+  const ov = t.closest('[data-open-review]'); if (ov) { e.preventDefault(); openReview(ov.dataset.openReview); }
 }, true);
