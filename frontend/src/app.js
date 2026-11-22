@@ -150,13 +150,14 @@ const ICONS = {
   policy:'<path d="M4 21V10M12 21V3M20 21v-7"/><path d="M2 21h20"/>',
   briefing:'<path d="M6 3h9l4 4v14H6z" stroke-linejoin="round"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
   data:'<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v6c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8v-6M4 11.5v6c0 1.6 3.6 2.8 8 2.8s8-1.2 8-2.8v-6"/>',
-  runs:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'
+  runs:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  system:'<path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5l8 4.5 8-4.5"/>'
 };
 const icon = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[k]}</svg>`;
 const NAV = [
   ['Monitor', [['overview','Overview'],['exceptions','Exceptions'],['policy','Policy & limits']]],
   ['Report',  [['briefing','IC briefing']]],
-  ['Evidence',[['data','Data quality'],['runs','Runs & audit']]]
+  ['Evidence',[['data','Data quality'],['runs','Runs & audit'],['system','How it works']]]
 ];
 const PAGE_NAME = Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
 
@@ -996,7 +997,7 @@ const palIsOpen = () => $('#palette').classList.contains('open');
 /* ============================================================
    ROUTER
    ============================================================ */
-const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, runs:renderRuns, policy:renderPolicy };
+const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, runs:renderRuns, policy:renderPolicy, system:renderSystem };
 let currentRoute = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
 
 function resetState(){
@@ -1010,6 +1011,7 @@ function render(){
   renderShell();
   wireToc();
   wireDrop();
+  smAfterRender();
 }
 function goto(route, excId){
   overlaysClose();

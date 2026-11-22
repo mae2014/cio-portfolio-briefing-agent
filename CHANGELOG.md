@@ -4,6 +4,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
+
 ### Changed
 - Allocation breaches now state the distance outside the permitted band first ("3.00 pp above max 22.00%"), then the drift vs target. Contract examples regenerated from real engine runs.
 - Findings without an engine rating are labelled "Severity pending" instead of "Not rated": severity is a committee decision, not a missing value.

@@ -386,6 +386,61 @@ button{background:none;border:none;cursor:pointer}
   .side.open{transform:none}
   .src .lbl{display:none}
 }
+/* ---------- system map (original axonometric drawing) ---------- */
+.sm-wrap{background:var(--paper);border-color:var(--paper-line);padding:8px 8px 0;overflow:hidden}
+.sm{display:block;width:100%;height:auto;--sm-ink:#2b2823;--sm-acc:#4c5fd5;--sm-crit:#c0533d;--sm-ok:#4e7d5a}
+.sm .sm-ft{fill:#f8f5ef;stroke:var(--sm-ink);stroke-width:.9}
+.sm .sm-fl{fill:#e9e3d8;stroke:var(--sm-ink);stroke-width:.9}
+.sm .sm-fr{fill:#ddd5c7;stroke:var(--sm-ink);stroke-width:.9}
+.sm .sm-l3 .sm-ft{fill:#fbf9f5}
+.sm .sm-file .sm-ft{fill:#fff}
+.sm .sm-grid{stroke:rgba(43,40,35,.09);stroke-width:.8}
+.sm .sm-route{fill:none;stroke:rgba(76,95,213,.35);stroke-width:1.1}
+.sm .sm-flow{fill:none;stroke:var(--sm-acc);stroke-width:1.6;stroke-dasharray:3 9;animation:smDash 1.6s linear infinite}
+.sm .sm-pipe{stroke:rgba(76,95,213,.45);stroke-width:1;stroke-dasharray:2 4}
+.sm .sm-pk{fill:var(--sm-acc)}
+.sm .sm-pk-up{fill:var(--sm-acc);opacity:.85}
+.sm .sm-chk{fill:#fff;stroke:var(--sm-ink);stroke-width:.8;animation:smChk 2.4s ease-in-out infinite}
+.sm .sm-node .sm-ft{fill:#fff}
+.sm .sm-node.crit .sm-ft{fill:#f6ddd6}
+.sm .sm-ring{fill:none;stroke:var(--sm-crit);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:smRing 2.2s ease-out infinite}
+.sm .sm-txt{stroke:rgba(43,40,35,.45);stroke-width:1.1;stroke-linecap:round}
+.sm .sm-edge{stroke:rgba(43,40,35,.6);stroke-width:.8}
+.sm .sm-pt{fill:#fff;stroke:var(--sm-ink);stroke-width:.9}
+.sm .sm-panel{animation:smFloat 6s ease-in-out infinite}
+.sm .sm-lbl{font:600 9px var(--mono);letter-spacing:.08em;fill:var(--sm-ink)}
+.sm .sm-lbl-s{font-size:8.5px}
+.sm .sm-pill rect{fill:#fff;stroke:rgba(43,40,35,.35)}
+.sm .sm-pill text{font:500 11px var(--sans);fill:var(--sm-ink)}
+.sm .sm-pill.crit rect{fill:#fbebe6;stroke:var(--sm-crit)} .sm .sm-pill.crit text{fill:#8e3423}
+.sm .sm-pill.ok rect{fill:#e8f1ea;stroke:var(--sm-ok)} .sm .sm-pill.ok text{fill:#2f5a3a}
+.sm .sm-human circle{fill:#fff;stroke:var(--sm-ink);stroke-width:1}
+.sm .sm-human .sm-hd{fill:none;stroke:var(--sm-ink);stroke-width:1.3}
+.sm .sm-dash{stroke:rgba(43,40,35,.45);stroke-dasharray:2 4}
+.sm .sm-lead{fill:none;stroke:rgba(43,40,35,.55);stroke-width:.8}
+.sm .sm-cap{font:600 11px var(--mono);letter-spacing:.1em;fill:var(--sm-ink)}
+.sm .sm-cap-s{font:400 11px var(--sans);fill:#5f5a51}
+.sm .sm-card rect{fill:#fff;stroke:var(--sm-ink);stroke-width:.9}
+.sm .sm-card-k{font:600 9px var(--mono);letter-spacing:.12em;fill:#5f5a51}
+.sm .sm-card-id{font:600 12px var(--mono);fill:var(--sm-ink)}
+.sm .sm-card-l{font:400 10.5px var(--mono);fill:#5f5a51}
+.sm .sm-card-v{font:500 10.5px var(--mono);fill:var(--sm-ink)}
+.sm .sm-dot.ok{fill:var(--sm-ok)} .sm .sm-dot.crit{fill:var(--sm-crit)}
+.sm [data-goto],.sm [data-goto-exc]{cursor:pointer}
+.sm .sm-node:hover .sm-ft,.sm .sm-panel:hover .sm-pt,.sm .sm-card:hover rect{fill:#eef0fc}
+@keyframes smDash{to{stroke-dashoffset:-24}}
+@keyframes smChk{0%,70%,100%{fill:#fff}20%{fill:var(--sm-acc)}}
+@keyframes smRing{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+@keyframes smFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.sm *{animation:none!important}.sm .sm-pk{display:none}}
+.sm-layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.sm-layer{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:16px}
+.sm-n{font:500 11px var(--mono);color:var(--ink-4)}
+.sm-lt{font:500 15px var(--sans);color:var(--ink);margin:6px 0}
+.sm-layer p{font-size:13px;line-height:1.5;color:var(--ink-2);margin:0 0 10px}
+.sm-go{font-size:13px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2)}
+@media(max-width:1100px){.sm-layers{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.sm-layers{grid-template-columns:1fr}}
 </style>
 </head>
 <body>

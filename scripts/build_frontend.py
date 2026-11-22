@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         "\n/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */\n",
         f"const BUNDLED = {payload};\n",
         (SRC / "contract_rules.js").read_text(encoding="utf-8"),
+        (SRC / "systemmap.js").read_text(encoding="utf-8"),
         (SRC / "app.js").read_text(encoding="utf-8"),
         "</script>\n</body>\n</html>\n",
     ])
