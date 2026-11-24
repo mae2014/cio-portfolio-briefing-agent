@@ -29,13 +29,17 @@ fields:
 # Refused wording, checked on the text as it would be displayed.
 # Refused in excess on purpose (the writer rephrases): "le rapport devrait arriver", "should" in any sense,
 # "le conseiller", "données valides" (accents are removed, so "valide" reads as "validé"), "cleared by" anyone,
-# and renforcer/alléger/céder/arbitrer/réduire/augmenter whatever their object ("renforcer les contrôles").
+# "validated" in any sense, "cession" and "arbitrage" of anything,
+# and renforcer/alléger/céder/arbitrer/réduire/augmenter/diminuer whatever their object ("renforcer les contrôles").
 # Not refused: "validation des données", "data validation", "validité", "valid", "conseil d'administration", "advisory".
 forbidden:
   advice:
-    en: ['\brecommend\w*', '\badvis(?:e|es|ed|ing|able)\b', '\badvice\b', '\bsuggest\w*', '\bshould\b', '\bought to\b', '\bwe propose\b']
+    en: ['\brecommend\w*', '\badvis(?:e|es|ed|ing|able)\b', '\badvice\b', '\bsuggest\w*', '\bshould\b', '\bought to\b', '\bwe propose\b',
+         '\b(?:might|may|could) (?:\w+ ){0,2}want to\b', '\bcould (?:\w+ ){0,2}consider\b', '\bworth (?:\w+ ){0,2}considering\b',
+         '\bit (?:would|might|may|could) (?:\w+ ){0,2}be (?:\w+ ){0,2}(?:prudent|wise)\b']
     fr: ['\brecommand\w*', '\bconseill\w*', '\bpreconis\w*', '\bsugger\w*', '\bdevrai(?:t|ent)\b', '\bil convient d(?:e\b|'')',
-         '\bnous proposons\b']
+         '\bnous proposons\b', '\bil serait (?:\w+ ){0,2}(?:prudent|judicieux|opportun) d(?:e\b|'')', '\bil y aurait (?:\w+ ){0,2}lieu d(?:e\b|'')',
+         '\benvisag\w* (?:\w+ ){0,2}d(?:e |'')(?:\w+ ){0,3}(?:achet|vend|ced|alleg|renforc|arbitr|redui|augment|diminu|liquid|sold)\w*']
   buy_sell:
     en: ['\b(?:buy|buys|buying|bought|sell|sells|selling|sold)\b', '\bpurchas(?:e|es|ed|ing)\b', '\bdivest\w*',
          '\bliquidat\w*', '\bacquir(?:e|es|ing)\b', '\bdispos(?:e|es|ing) of\b',
@@ -47,9 +51,10 @@ forbidden:
          '\bliquid(?:er|ez|ons)\b', '\b(?:augment|redui|allege|renforc|sold)\w* (?:l.|la |le |les |notre |votre )?(?:exposition|position|allocation|poche)s?\b',
          '\balleg(?:er\w*|ez|e|es|ee|ees|ent|eons|eant|ement\w*)\b', '\brenforc\w*', '\bced(?:er\w*|ez|ons|e|es|ee|ees|ent|ant)\b',
          '\barbitr(?:er\w*|ez|ons|e|es|ee|ees|ent|ant)\b', '\breduir\w* +\W{0,2}\w', '\breduis\w* +\W{0,2}\w',
-         '\breduit (?:le |la |les |notre |votre |l'')', '\baugment(?:er\w*|ez|ons|e|es|ent|ant)\b +\W{0,2}\w']
+         '\breduit (?:le |la |les |notre |votre |l'')', '\baugment(?:er\w*|ez|ons|e|es|ent|ant)\b +\W{0,2}\w',
+         '\bdiminu(?:er\w*|ez|ons|e|es|ent|ant)\b +\W{0,2}\w', '\bcessions?\b', '\barbitrages?\b']
   approval:
-    en: ['\b(?:pre|un|non)?-?approv\w*', '\bratif[iy]\w*', '\bendors\w*', '\bsign(?:s|ed|ing)?[ -]?offs?\b', '\bcleared by\b']
+    en: ['\b(?:pre|un|non)?-?approv\w*', '\bratif[iy]\w*', '\bendors\w*', '\bvalidat(?:e|es|ed|ing)\b', '\bsign(?:s|ed|ing)?[ -]?offs?\b', '\bcleared by\b']
     fr: ['\b(?:pre|des)?-?approuv\w*', '\bapprobations?\b', '\benterin\w*', '\bratifi\w*',
          '\bvalid(?:e|es|ee|ees|er\w*|ez|ons|ent|ant)\b',
          '(?<!data )(?<!input )(?<!file )\bvalidations?\b(?! des? (?:donnees|fichiers?|entrees)\b)']
