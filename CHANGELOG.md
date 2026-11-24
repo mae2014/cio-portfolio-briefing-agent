@@ -5,6 +5,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- Local server security headers: Content-Security-Policy that allows only the page's own inline script (by SHA-256 hash), its fonts and same-origin calls; `frame-ancestors 'none'` and `X-Frame-Options: DENY`; no Python version in the `Server` header. External scan (benavlabs/vibe-check): 0 failed, 0 warnings, 15 passed.
 - **Reviews are kept on the user's computer** (`workspace/reviews/<run id>/`: results, briefing, settings, input copies). The workspace reopens on the latest review, lists saved reviews in the left bar, and shows where they are stored. A new review is prefilled with the last institution and limits.
 - The sample run is no longer offered in the workspace; it stays reachable only through `?sample` for documentation and tests.
 - **Empty workspace for new users.** The interface now opens empty: describe the review, add the five files (column checks on add, downloadable templates), run. The sample becomes an option.

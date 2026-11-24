@@ -48,7 +48,7 @@ def fill_and_add(page, folder: Path):
     with page.expect_file_chooser() as fc:
         page.click("#su-drop")
     fc.value.set_files([str(folder / f) for f in CSV_FILES])
-    page.wait_for_function("document.querySelectorAll('.su-file.ok').length === 5")
+    page.locator(".su-file.ok").nth(4).wait_for()
 
 
 def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):

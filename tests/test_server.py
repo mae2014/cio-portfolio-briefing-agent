@@ -145,3 +145,15 @@ def test_failed_run_saves_nothing(server, tmp_path):
 def test_review_ids_cannot_escape_the_workspace(server, rid):
     status, _ = request(server, "GET", f"/api/reviews/{rid}")
     assert status == 404
+
+
+def test_security_headers_and_no_version_disclosure(server):
+    conn = http.client.HTTPConnection("127.0.0.1", server, timeout=10)
+    conn.request("GET", "/", headers={"Host": f"127.0.0.1:{server}"})
+    r = conn.getresponse()
+    r.read()
+    csp = r.getheader("Content-Security-Policy")
+    assert "frame-ancestors 'none'" in csp and "'sha256-" in csp and "unsafe-eval" not in csp
+    assert "'unsafe-inline'" not in csp.split("script-src")[1].split(";")[0]
+    assert r.getheader("X-Frame-Options") == "DENY"
+    assert "Python" not in (r.getheader("Server") or "")

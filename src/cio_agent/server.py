@@ -11,6 +11,7 @@ Security posture (deliberately narrow):
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import hashlib
 import io
@@ -195,8 +196,24 @@ def list_reviews(workspace: Path) -> list[dict]:
     return items
 
 
+def content_security_policy(html: bytes) -> str:
+    """Allow exactly the page's own inline script (by hash), its fonts and same-origin calls; nothing else."""
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode() + "'"
+        for m in re.finditer(rb"<script>(.*?)</script>", html, re.S)
+    )
+    return ("default-src 'none'; "
+            f"script-src {hashes}; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src https://fonts.gstatic.com; "
+            "img-src 'self' data: blob:; "
+            "connect-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "cio-control"
+    sys_version = ""
 
     def log_message(self, fmt: str, *args) -> None:  # no request logging: nothing about client data leaves the process
         return
@@ -218,6 +235,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Content-Security-Policy", getattr(self, "_csp", None) or "default-src 'none'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(payload)
 
@@ -229,7 +248,9 @@ class Handler(BaseHTTPRequestHandler):
             if not FRONTEND.exists():
                 self._send(HTTPStatus.NOT_FOUND, b"frontend/index.html not built: run `make frontend`", "text/plain")
                 return
-            self._send(HTTPStatus.OK, FRONTEND.read_bytes(), "text/html; charset=utf-8")
+            html = FRONTEND.read_bytes()
+            self._csp = content_security_policy(html)
+            self._send(HTTPStatus.OK, html, "text/html; charset=utf-8")
         elif path == "/api/health":
             self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES),
                                        "workspace": str(self.server.workspace)})
