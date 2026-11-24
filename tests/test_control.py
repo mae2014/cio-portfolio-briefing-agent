@@ -216,8 +216,11 @@ def test_texts_accepted_before_the_second_review_of_pull_request_2(review, text,
 @pytest.mark.parametrize("text", [
     "Consider reducing Private Equity.", "Private Equity reduction is planned.", "La réduction de la poche est envisagée.",
     "Reduce Private Equity.", "Private Equity is to be reduced.", "Des réductions sont prévues.",
+    "Increase Private Equity.", "Consider increasing Cash.", "Lower the weight of Private Equity.", "Lowering Private Equity.", "Decrease Private Equity.",
+    "Cut Private Equity.", "Exit Private Equity.", "Une augmentation de la poche est envisagée.", "La diminution de la poche est envisagée.",
+    "Sortir du private equity.",
 ])
-def test_reduction_wording_is_refused(review, text):
+def test_change_of_weight_wording_is_refused(review, text):
     refused_as(text, review, "buy_sell")
 
 
@@ -256,6 +259,7 @@ def test_wording_families(review, category, texts):
     "La trésorerie augmente.", "Le risque est réduit.", "Arbitrary limits were not applied.", "The scale of the breach is unchanged.",
     "Une concession de service public.", "La trésorerie diminue.", "Un point est envisagé au prochain comité.", "The committee may meet.",
     "The committee considered the finding.", "Le service arbitral est saisi.",
+    "Cash is lower than the floor.", "The cut-off date is unchanged.", "Les sorties de trésorerie sont prévues.", "The lower bound applies.",
 ])
 def test_ordinary_wording_is_not_refused(review, text):
     result = control(text, review)
@@ -266,7 +270,7 @@ def test_ordinary_wording_is_not_refused(review, text):
 @pytest.mark.parametrize("text", [
     "Le rapport devrait arriver.", "Le conseiller est absent.", "Les données sont valides.", "Renforcer les contrôles internes.",
     "Les sorties augmentent la pression.", "The report should arrive.", "The invoice was cleared by Finance.", "Réduire les délais.",
-    "The inputs were validated.", "Les sorties diminuent la marge.", "Une cession de bail.", "The delay was reduced.", "Une réduction des délais.",
+    "The inputs were validated.", "Les sorties diminuent la marge.", "Une cession de bail.", "The delay was reduced.", "Une réduction des délais.", "Cash increased.", "Une augmentation des sorties.", "The lower projected cash.",
 ])
 def test_wording_refused_in_excess_on_purpose(review, text):
     refused(text, review, "FORBIDDEN_WORDING")
