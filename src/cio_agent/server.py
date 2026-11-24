@@ -3,8 +3,10 @@
 Security posture (deliberately narrow):
 - binds to 127.0.0.1 only; refuses requests whose Host or Origin is not this local address;
 - each run happens in a private temporary folder; a successful review is then saved in the workspace folder
-  on this computer (default ./workspace), so the user can find and reopen it; nothing is sent anywhere else;
+  on this computer (default ./workspace), so the user can find and reopen it;
 - committee decisions are appended to decisions.jsonl next to the review; engine output files are never modified;
+- the Analyst is off until someone consents; then, on a click, listed fields of a run go to the model provider (analyst.py);
+  the API key stays in the environment of this process; without consent nothing leaves the computer;
 - no request logging;
 - the engine is the same CLI pipeline, called with --allow-client-data; it still fails closed.
 """
@@ -20,7 +22,7 @@ import json
 import re
 import tempfile
 import webbrowser
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -29,8 +31,11 @@ from urllib.parse import parse_qs, urlsplit
 import yaml
 
 from . import __version__
+from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
 from .cli import main as engine_main
+from .consent import consent_state, record_consent, scope_of
 from .decisions import ChainError, DecisionError, append_decision, parse_request, verify_chain
+from .providers import Provider, make_provider
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -40,6 +45,11 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 DEFAULT_WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
 RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\Z")
 DECISIONS_PATH = re.compile(r"^/api/reviews/([^/]+)/decisions\Z")
+ANALYST_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst\Z")
+PREVIEW_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst/preview\Z")
+ANALYST_STATUS = {"CONSENT_MISSING": 403, "CONSENT_REVOKED": 403, "UNKNOWN_TARGET": 404, "NOTHING_TO_SAY": 409, "RUN_UNREADABLE": 409,
+                  "REVIEW_CAP_REACHED": 429, "DAY_CAP_REACHED": 429, "TIMEOUT": 504, "RATE_LIMITED": 502, "AUTH": 502, "UNAVAILABLE": 502,
+                  "DECLINED": 502, "TRUNCATED": 502, "BAD_REPLY": 502}
 STANDARD_STRESS = [
     {"name": "Capital calls +50%", "outflow_multiplier": 1.5, "inflow_haircut_pct": 0,
      "description": "Every expected outflow is 50% larger than forecast."},
@@ -237,6 +247,17 @@ def decisions_body(folder: Path, items: list[str], expected_head: str | None = N
             "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}}
 
 
+def analyst_body(workspace: Path, provider: Provider | None) -> dict:
+    """State of the Analyst for the interface. Says whether a key is present, never what it is."""
+    config = load_config()
+    consent = consent_state(workspace, config)
+    problem = (provider or make_provider(config.provider)).ready()
+    return {"ok": True, "active": consent["active"], "registerOk": consent["ok"], "history": consent["history"], "scope": scope_of(config),
+            "provider": config.provider, "model": config.model, "fields": sent_fields(), "ready": problem is None, "notReady": problem,
+            "caps": {"review": config.max_calls_per_review, "day": config.max_calls_per_day}, "maxWords": config.max_words,
+            "callsToday": usage(workspace, None, datetime.now(timezone.utc))[1]}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "cio-control"
     sys_version = ""
@@ -283,6 +304,10 @@ class Handler(BaseHTTPRequestHandler):
                                        "workspace": str(self.server.workspace)})
         elif decisions:
             self._get_decisions(decisions.group(1))
+        elif path == "/api/analyst":
+            self._analyst(lambda: (HTTPStatus.OK, analyst_body(self.server.workspace, self.server.provider)))
+        elif PREVIEW_PATH.match(path):
+            self._get_preview(PREVIEW_PATH.match(path).group(1))
         elif path == "/api/reviews":
             self._send(HTTPStatus.OK, {"ok": True, "reviews": list_reviews(self.server.workspace)})
         elif path.startswith("/api/reviews/"):
@@ -339,11 +364,71 @@ class Handler(BaseHTTPRequestHandler):
             status, body = HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "The decision could not be confirmed as saved; reload before trying again"}
         self._send(status, body)
 
+    def _analyst(self, action) -> None:
+        """Run one Analyst action. Failures become a code: no exception text, no data, no key."""
+        try:
+            status, body = action()
+        except AnalystError as exc:
+            status, body = ANALYST_STATUS.get(exc.code, HTTPStatus.SERVICE_UNAVAILABLE), {"ok": False, "code": exc.code, "error": exc.code}
+        except Exception:
+            status, body = HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "code": "INTERNAL", "error": "INTERNAL"}
+        self._send(status, body)
+
+    def _get_preview(self, run_id: str) -> None:
+        found = self._review(run_id)
+        if found is None:
+            return
+        query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+        target = {k: v[-1] for k, v in query.items()}
+
+        def action():
+            run = json.loads((found[0] / "run_output.json").read_text(encoding="utf-8"))
+            config = load_config()
+            p = payload(run, target, config)
+            return HTTPStatus.OK, {"ok": True, "provider": config.provider, "model": config.model, "system": p.system, "user": p.user, "schema": p.schema}
+        self._analyst(action)
+
+    def _post_consent(self, raw: bytes) -> None:
+        def action():
+            config = load_config()
+            try:
+                body = json.loads(raw.decode("utf-8"))
+                if not isinstance(body, dict) or set(body) != {"action", "author", "scope"}:
+                    raise ValueError("Expected {action, author, scope}")
+                record_consent(self.server.workspace, body["action"], body["author"], body["scope"], config)
+            except ChainError:
+                return HTTPStatus.CONFLICT, {"ok": False, "code": "REGISTER_ALTERED", "error": "The consent register fails verification"}
+            except (ValueError, RecursionError) as exc:
+                return HTTPStatus.BAD_REQUEST, {"ok": False, "code": "BAD_REQUEST", "error": "Not valid JSON" if isinstance(exc, (json.JSONDecodeError, UnicodeDecodeError, RecursionError)) else str(exc)}
+            return HTTPStatus.CREATED, analyst_body(self.server.workspace, self.server.provider)
+        self._analyst(action)
+
+    def _post_generate(self, run_id: str, raw: bytes) -> None:
+        found = self._review(run_id)
+        if found is None:
+            return
+
+        def action():
+            try:
+                target = json.loads(raw.decode("utf-8"))
+            except (ValueError, RecursionError):
+                target = None
+            if not isinstance(target, dict) or not set(target) <= {"kind", "id"}:
+                return HTTPStatus.BAD_REQUEST, {"ok": False, "code": "BAD_REQUEST", "error": "Expected {kind, id}"}
+            config = load_config()
+            result = generate(self.server.workspace, found[0], target, self.server.provider or make_provider(config.provider), config)
+            accepted = result["status"] == "ACCEPTED"
+            return (HTTPStatus.OK if accepted else HTTPStatus.UNPROCESSABLE_ENTITY), {"ok": accepted, **result}
+        self._analyst(action)
+
     def do_POST(self) -> None:  # noqa: N802
         if not self._local_only():
             return
         decisions = DECISIONS_PATH.match(self.path)
-        if self.path != "/api/run" and not decisions:
+        analyst = ANALYST_PATH.match(self.path)
+        consent = self.path == "/api/analyst/consent"
+        small = decisions or analyst or consent
+        if self.path != "/api/run" and not small:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
             return
         if "application/json" not in (self.headers.get("Content-Type") or ""):
@@ -353,11 +438,17 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        if length <= 0 or length > (MAX_DECISION_BYTES if decisions else MAX_BODY_BYTES):
+        if length <= 0 or length > (MAX_DECISION_BYTES if small else MAX_BODY_BYTES):
             self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Request too large or empty"})
             return
         if decisions:
             self._post_decision(decisions.group(1), self.rfile.read(length))
+            return
+        if analyst:
+            self._post_generate(analyst.group(1), self.rfile.read(length))
+            return
+        if consent:
+            self._post_consent(self.rfile.read(length))
             return
         try:
             body = json.loads(self.rfile.read(length).decode("utf-8"))
@@ -369,9 +460,10 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, result)
 
 
-def make_server(port: int = 8765, workspace: Path | None = None) -> ThreadingHTTPServer:
+def make_server(port: int = 8765, workspace: Path | None = None, provider: Provider | None = None) -> ThreadingHTTPServer:
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.workspace = Path(workspace or DEFAULT_WORKSPACE).resolve()
+    server.provider = provider  # tests only; otherwise the provider named in config/analyst.yaml
     return server
 
 
