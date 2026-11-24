@@ -21,6 +21,7 @@ from cio_agent.cli import main as engine
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 ROOT = Path(__file__).resolve().parents[1]
+OFFLINE = "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"  # web fonts must not decide whether tests pass
 PAGE = ROOT / "frontend" / "index.html"
 EXAMPLES = ROOT / "contract" / "examples"
 _spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "contract" / "validate_contract.py")
@@ -37,7 +38,7 @@ def browser():
     with playwright_api.sync_playwright() as p:
         try:
             exe = os.environ.get("CIO_CHROME")
-            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else p.chromium.launch()
+            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox", OFFLINE]) if exe else p.chromium.launch(args=[OFFLINE])
         except Exception as exc:  # no browser installed in this environment
             pytest.skip(f"No Chromium available: {exc}")
         yield b

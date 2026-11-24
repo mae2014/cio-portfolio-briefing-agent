@@ -13,6 +13,7 @@ playwright_api = pytest.importorskip("playwright.sync_api")
 from cio_agent.server import CSV_FILES, make_server  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+OFFLINE = "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"  # web fonts must not decide whether tests pass
 
 
 @pytest.fixture(scope="module")
@@ -22,7 +23,7 @@ def browser():
     with playwright_api.sync_playwright() as p:
         try:
             exe = os.environ.get("CIO_CHROME")
-            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox"]) if exe else p.chromium.launch()
+            b = p.chromium.launch(executable_path=exe, args=["--no-sandbox", OFFLINE]) if exe else p.chromium.launch(args=[OFFLINE])
         except Exception as exc:
             pytest.skip(f"No Chromium available: {exc}")
         yield b
