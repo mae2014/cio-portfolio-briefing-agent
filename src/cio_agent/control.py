@@ -26,7 +26,7 @@ from .sourced import FORMATS, SourceError, references, render
 
 FILENAME = "controls.jsonl"
 CONFIG = Path(__file__).resolve().parents[2] / "config" / "control.yaml"
-CATEGORIES = ("buy_sell", "approval", "guarantee", "return_promise")
+CATEGORIES = ("advice", "buy_sell", "approval", "guarantee", "return_promise")
 MAX_VIOLATIONS = 50
 AGENT = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
