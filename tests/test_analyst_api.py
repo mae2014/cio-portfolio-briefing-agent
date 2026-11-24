@@ -8,8 +8,8 @@ import threading
 
 import pytest
 from analyst_helpers import BASE, KEY, FakeProvider, blocks, good_summary, save
-from cio_agent.providers import ProviderError
 
+from cio_agent.providers import ProviderError
 from cio_agent.server import make_server
 
 RID = BASE["reporting"]["runId"]

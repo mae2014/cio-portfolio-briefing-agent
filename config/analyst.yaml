@@ -1,0 +1,75 @@
+# The Analyst (src/cio_agent/analyst.py). Off until someone consents in the workspace.
+version: 1
+provider: anthropic
+model: claude-opus-5-5      # official model id, checked 2026-11-25 (platform.claude.com, Models overview)
+effort: low
+max_tokens: 4000            # includes the model's thinking
+timeout_s: 60
+max_words: 150              # at most 150
+max_blocks: 10
+max_calls_per_review: 20    # a retry is a call; a failed call is a call
+max_calls_per_day: 40       # whole workspace, UTC day
+
+# Controlled templates. The model only chooses and orders them; it never writes a word that is displayed.
+# "#" is the position of one object of the list "over". A template is offered only for objects matching "when"
+# (field: allowed values) and "positive" (field greater than zero). "covers" names the kind of finding it reports.
+# Changing a sentence is a governance decision; every template must pass the Control (tests/test_analyst.py).
+opening: 'This review records {{count:/exceptions}} findings and {{count:/reviewQueue}} review items.'
+templates:
+  allocation_breach:
+    over: policy
+    when: {status: [BREACH]}
+    covers: allocation
+    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, outside the permitted range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
+  allocation_drift:
+    over: policy
+    when: {status: [BREACH, WATCH]}
+    text: 'The drift of {{text:/policy/#/asset}} from its {{pct:/policy/#/target}} target is {{pct.pp:/policy/#/drift}}.'
+  allocation_watch:
+    over: policy
+    when: {status: [WATCH]}
+    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, inside its permitted range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}} and within the watch buffer.'
+  concentration_breach:
+    over: policy
+    when: {concentrationStatus: [BREACH]}
+    covers: concentration
+    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, above the concentration cap of {{pct:/validationPolicy/concentrationCapPct}}.'
+  liquidity_constraint:
+    over: liquidity
+    when: {status: [CONSTRAINT]}
+    covers: liquidity
+    text: 'Projected cash falls to {{money:/liquidity/#/projectedCash}} on {{date:/liquidity/#/period}}, below the floor of {{money:/liquidity/#/floor}}.'
+  liquidity_flows:
+    over: liquidity
+    text: 'For {{date:/liquidity/#/period}}, the supplied forecast holds inflows of {{money:/liquidity/#/inflows}} and outflows of {{money:/liquidity/#/outflows}}.'
+  stress_gap:
+    over: liquidityStress
+    positive: [fundingGap]
+    text: 'Under the scenario {{text:/liquidityStress/#/name}}, projected cash reaches {{money:/liquidityStress/#/lowestCash}} on {{date:/liquidityStress/#/lowestPeriod}}, a gap of {{money:/liquidityStress/#/fundingGap}} to the floor.'
+  compliance_high:
+    over: exceptions
+    when: {category: [Compliance], materiality: [HIGH]}
+    covers: compliance
+    text: 'Compliance item {{text:/exceptions/#/id}} carries a high materiality label, as supplied by the source register.'
+  compliance_medium:
+    over: exceptions
+    when: {category: [Compliance], materiality: [MEDIUM]}
+    covers: compliance
+    text: 'Compliance item {{text:/exceptions/#/id}} carries a medium materiality label, as supplied by the source register.'
+  compliance_low:
+    over: exceptions
+    when: {category: [Compliance], materiality: [LOW]}
+    covers: compliance
+    text: 'Compliance item {{text:/exceptions/#/id}} carries a low materiality label, as supplied by the source register.'
+  manager_watch:
+    over: exceptions
+    when: {category: [Manager Oversight]}
+    covers: manager
+    text: 'Item {{text:/exceptions/#/id}} is on the manager watch list.'
+  severity_pending:
+    over: exceptions
+    when: {severity: [null]}
+    text: 'The engine assigns no severity to {{text:/exceptions/#/id}}; that rating belongs to the committee.'
+  review_due:
+    over: exceptions
+    text: 'The review of {{text:/exceptions/#/id}} is due on {{date:/exceptions/#/timeline/reviewDue}}.'

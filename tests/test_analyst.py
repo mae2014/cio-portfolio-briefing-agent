@@ -12,12 +12,12 @@ from datetime import datetime, timedelta, timezone
 import pytest
 import yaml
 from analyst_helpers import BASE, KEY, ROOT, FakeProvider, blocks, good_summary, index, save
-from cio_agent.analyst import CONFIG, AnalystError, generate, load_config, payload, verify_calls
-from cio_agent.consent import consent_state, record_consent, scope_of
-from cio_agent.providers import ProviderError, ProviderReply
 
 from cio_agent import analyst, control, ledger
+from cio_agent.analyst import CONFIG, AnalystError, generate, load_config, payload, verify_calls
+from cio_agent.consent import consent_state, record_consent, scope_of
 from cio_agent.control import control_text, verify_journal
+from cio_agent.providers import ProviderError, ProviderReply
 
 PE = index(BASE, "policy", status="BREACH")
 SUMMARY = {"kind": "summary"}
@@ -88,12 +88,15 @@ def test_every_finding_of_the_sample_has_an_explanation_available(cfg):
 
 
 def test_every_template_passes_the_control_as_it_stands(tmp_path, cfg):
-    review = save(tmp_path)
-    for target in [SUMMARY] + [{"kind": "finding", "id": e["id"]} for e in BASE["exceptions"]]:
-        for c in payload(BASE, target, cfg).candidates:
+    run = copy.deepcopy(BASE)
+    run["policy"][0]["concentrationStatus"] = "BREACH"
+    run["exceptions"].append({**next(e for e in run["exceptions"] if e["materiality"] == "MEDIUM"), "id": "CMP-LOW", "materiality": "LOW"})
+    review = save(tmp_path, run)
+    for target in [SUMMARY] + [{"kind": "finding", "id": e["id"]} for e in run["exceptions"]]:
+        for c in payload(run, target, cfg).candidates:
             result = control_text(c.text, review, "template-check")
             assert result.accepted, (c.template, result.violations)
-    used = {c.template for c in payload(BASE, SUMMARY, cfg).candidates}
+    used = {c.template for c in payload(run, SUMMARY, cfg).candidates}
     assert used == set(cfg.templates)
 
 
