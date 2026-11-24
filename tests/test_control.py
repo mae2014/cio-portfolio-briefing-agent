@@ -213,6 +213,14 @@ def test_texts_accepted_before_the_second_review_of_pull_request_2(review, text,
     refused_as(text, review, category)
 
 
+@pytest.mark.parametrize("text", [
+    "Consider reducing Private Equity.", "Private Equity reduction is planned.", "La réduction de la poche est envisagée.",
+    "Reduce Private Equity.", "Private Equity is to be reduced.", "Des réductions sont prévues.",
+])
+def test_reduction_wording_is_refused(review, text):
+    refused_as(text, review, "buy_sell")
+
+
 @pytest.mark.parametrize("category, texts", [
     ("advice", ["The office might want to wait", "may want to act", "could consider a change", "worth considering", "It would be prudent to wait",
                 "it would be wise", "Il serait judicieux de réagir", "il serait opportun d’agir", "Il serait prudent de", "Il y aurait lieu de réagir",
@@ -258,7 +266,7 @@ def test_ordinary_wording_is_not_refused(review, text):
 @pytest.mark.parametrize("text", [
     "Le rapport devrait arriver.", "Le conseiller est absent.", "Les données sont valides.", "Renforcer les contrôles internes.",
     "Les sorties augmentent la pression.", "The report should arrive.", "The invoice was cleared by Finance.", "Réduire les délais.",
-    "The inputs were validated.", "Les sorties diminuent la marge.", "Une cession de bail.",
+    "The inputs were validated.", "Les sorties diminuent la marge.", "Une cession de bail.", "The delay was reduced.", "Une réduction des délais.",
 ])
 def test_wording_refused_in_excess_on_purpose(review, text):
     refused(text, review, "FORBIDDEN_WORDING")
