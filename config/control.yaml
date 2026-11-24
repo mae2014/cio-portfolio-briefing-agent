@@ -1,0 +1,63 @@
+# Rules of the Control (src/cio_agent/control.py). Read at every call; if this file is missing or invalid, nothing
+# is displayed. Patterns are regular expressions applied to lower-case text without accents; they refuse in excess
+# on purpose ("not approved" is refused too).
+version: 1
+max_chars: 8000
+
+# Which run fields may be cited, and in which format. A field that is not listed cannot be cited.
+# "*" stands for one list index or key.
+fields:
+  pct: [/policy/*/target, /policy/*/current, /policy/*/min, /policy/*/max, /concentration/*/observed,
+        /concentration/*/limitPct, /validationPolicy/concentrationCapPct]
+  pct.pp: [/policy/*/drift]
+  money: &money [/reporting/totalMarketValue, /validationPolicy/liquidityFloor, /policy/*/marketValue,
+                 /liquidity/*/inflows, /liquidity/*/outflows, /liquidity/*/netFlow, /liquidity/*/projectedCash,
+                 /liquidity/*/floor, /liquidityStress/*/startingCash, /liquidityStress/*/lowestCash,
+                 /liquidityStress/*/fundingGap, /liquidityStress/*/path/*/inflows, /liquidityStress/*/path/*/outflows,
+                 /liquidityStress/*/path/*/netFlow, /liquidityStress/*/path/*/projectedCash]
+  money.m: *money
+  date: &date [/reporting/asOf, /reporting/committeeDate, /liquidity/*/period, /liquidityStress/*/lowestPeriod,
+               /liquidityStress/*/firstBreach, /liquidityStress/*/path/*/period, /reviewQueue/*/due,
+               /exceptions/*/timeline/reviewDue]
+  date.day: *date
+  count: [/exceptions, /reviewQueue, /policy, /concentration, /liquidity, /liquidityStress, /inputs,
+          /manifest/inputsHashed, /manifest/verified]
+  text: &text [/reporting/institution, /reporting/runId, /policy/*/asset, /concentration/*/holder,
+               /liquidityStress/*/name, /exceptions/*/id, /reviewQueue/*/id]
+  text.cap: *text
+
+# Refused wording, checked on the text as it would be displayed.
+forbidden:
+  buy_sell:
+    en: ['\b(?:buy|buys|buying|bought|sell|sells|selling|sold)\b', '\bpurchas(?:e|es|ed|ing)\b', '\bdivest\w*',
+         '\bliquidat\w*', '\bacquir(?:e|es|ing)\b', '\bdispos(?:e|es|ing) of\b',
+         '\b(?:increase|reduce|cut|trim|exit|add to) (?:the |our |your )?(?:exposure|position|holding|allocation|stake)s?\b']
+    fr: ['\bachet\w*', '\bachats?\b', '\bvend(?:re|ez|ons|s|ent|u|ue|us|ues|rait)?\b', '\bventes?\b', '\bced(?:er|ez|ons)\b',
+         '\bliquid(?:er|ez|ons)\b', '\b(?:augment|redui|allege|renforc|sold)\w* (?:l.|la |le |les |notre |votre )?(?:exposition|position|allocation|poche)s?\b']
+  approval:
+    en: ['\b(?:pre|un|non)?-?approv\w*']
+    fr: ['\b(?:pre|des)?-?approuv\w*', '\bapprobations?\b']
+  guarantee:
+    en: ['\bguarant\w*', '\brisk-? ?free\b', '\briskless\b', '\bassured (?:return|yield|income|gain|profit)s?\b']
+    fr: ['\bgarant\w*', '\bsans (?:aucun )?risques?\b']
+  return_promise:
+    en: ['\bwill (?:\w+ ){0,3}(?:return|yield|earn|gain|profit|outperform)\w*', '\bpromis(?:e|es|ed|ing)\b',
+         '\b(?:certain|sure|secure|target|expected) (?:return|yield|gain|profit)s?\b']
+    fr: ['\b(?:rapportera|rapporteront|gagnera|gagneront|surperformera|surperformeront)\b', '\bpromet\w*', '\bpromess\w*',
+         '\b(?:rendement|gain|profit)s? (?:est |sera |sont |seront )?(?:assure|certain|promis|sur|attendu|cible)\w*']
+
+# Numbers and dates written as words: refused like digits. "one", "un", "une", "may" and ordinals are ambiguous: not listed.
+number_words:
+  en: [zero, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, thirteen, fourteen, fifteen, sixteen,
+       seventeen, eighteen, nineteen, twenty, thirty, forty, fifty, sixty, seventy, eighty, ninety, hundred, hundreds,
+       thousand, thousands, million, millions, billion, billions, trillion, dozen, dozens, half, twice, double, triple,
+       percent, percentage, bps, january, february, march, april, june, july, august, september, october, november,
+       december, jan, feb, apr, jun, jul, aug, sep, oct, nov, dec, monday, tuesday, wednesday, thursday, friday,
+       saturday, sunday]
+  fr: [deux, trois, quatre, cinq, sept, huit, neuf, dix, onze, douze, treize, quatorze, quinze, seize, vingt, vingts,
+       trente, quarante, cinquante, soixante, septante, quatre-vingt, huitante, nonante, cent, cents, mille, million,
+       milliard, milliards, douzaine, dizaine, dizaines, centaine, centaines, millier, milliers, moitie, pourcent,
+       pourcentage, janvier, fevrier, mars, avril, mai, juin, juillet, aout, septembre, octobre, novembre, decembre,
+       lundi, mardi, mercredi, jeudi, vendredi, samedi, dimanche]
+# Words that change the sign of the figure that follows.
+sign_words: [minus, negative, moins, negatif, plus]
