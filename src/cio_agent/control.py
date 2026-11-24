@@ -280,11 +280,13 @@ def verify_journal(review: Path, expected_head: str | None = None) -> dict:
     return ledger.verify_file(review / FILENAME, _check, expected_head)
 
 
-def control_text(text: object, review: Path, agent: str, *, displayed: object = None, config: Path = CONFIG) -> ControlResult:
+def control_text(text: object, review: Path, agent: str, *, displayed: object = None, config: Path = CONFIG,
+                 journal_excerpts: bool = True) -> ControlResult:
     """Accept or refuse a text for the committee, record the verdict, and return the text only if it is accepted.
 
     ``review`` is the folder of a saved review; the run is read from it, never supplied by the caller. ``displayed``
-    is an already formatted version to compare, character for character, with the sourced text.
+    is an already formatted version to compare, character for character, with the sourced text. With
+    ``journal_excerpts=False`` the journal keeps codes and positions only (the result still carries the full reasons).
     """
     if not isinstance(agent, str) or not AGENT.match(agent):
         raise ControlUnavailable("The calling agent must be named")
@@ -309,7 +311,7 @@ def control_text(text: object, review: Path, agent: str, *, displayed: object = 
             "runSha256": hashlib.sha256(raw).hexdigest(), "configSha256": rules.sha256,
             "textSha256": hashlib.sha256(content.encode("utf-8", "surrogatepass")).hexdigest(), "textChars": len(content),
             "renderedSha256": hashlib.sha256(rendered.encode("utf-8")).hexdigest() if rendered is not None else None,
-            "violations": [vars(v) for v in shown],
+            "violations": [vars(v) if journal_excerpts else {**vars(v), "message": v.code, "excerpt": ""} for v in shown],
         }
     try:
         record = ledger.append(review / FILENAME, build, _check)
