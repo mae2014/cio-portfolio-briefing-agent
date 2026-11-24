@@ -21,6 +21,11 @@
 5. **Changing the rules is a governance decision.** `config/control.yaml` defines what may be cited and said; its fingerprint is in every verdict.
 6. **Not a substitute for review.** It does not judge whether a figure is used in the right sense, nor every paraphrase. It cannot bind code that does not call it.
 
+**The list of refused wording is a floor, not a guarantee.** It stops known formulations in English and French; a paraphrase it does not list can pass, as two reviews of this list have shown. Passing the Control therefore never means that a text is free of advice, approval or promise. Two further safeguards are required:
+
+- **Controlled templates.** Future writing agents must produce text from reviewed, versioned templates whose wording is fixed, filling in only sourced references. Free prose from a language model is not acceptable input on the strength of the Control alone.
+- **Human review.** An authorized person must read every text before it reaches the committee, whatever the verdict.
+
 ## State and distribution
 
 ```mermaid

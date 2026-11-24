@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 489 tests: rules, stress, decision register, Control, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Nineteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 533 tests: rules, stress, decision register, Control, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Nineteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -81,9 +81,9 @@ On a saved review, **Record decision** (decision queue on the Overview, or the d
 | `money` | `2,200,000 USD` | `count` | list length or whole number; filters allowed on lists: `{{count:/exceptions?category=Compliance}}` |
 | `money.m` | `5.00M` | `text`, `text.cap` | names and identifiers only |
 
-- **Refused:** references that do not exist or are not listed for that format; numbers, percentages, amounts and dates written directly, in digits or words; buy/sell recommendations, "approved", "guaranteed" and promised returns (English and French); invisible characters and look-alike letters; empty or over-long text. Rules: `config/control.yaml`; without valid rules nothing is displayed.
+- **Refused:** references that do not exist or are not listed for that format; numbers, percentages, amounts and dates written directly, in digits or words; advice, direct or indirect (`advice`: "recommend", "should", "might want to", « il serait prudent de »); buying or selling wording (`buy_sell`), approval or validation (`approval`), guarantees (`guarantee`) and promised returns (`return_promise`), in English and French; invisible characters and look-alike letters; empty or over-long text. Rules: `config/control.yaml`; without valid rules nothing is displayed.
 - **Journal:** `workspace/reviews/<run id>/controls.jsonl`, same chain and same limits as `decisions.jsonl`. It keeps fingerprints, reasons and excerpts of at most 40 source characters, not the whole text.
-- **Limits:** acceptance proves where a figure comes from, not that the sentence uses the right field or reasons correctly. A word list cannot recognise every paraphrase, and it refuses in excess ("not approved" is refused). Values rounded differently by the engine and the interface (exact ties) are refused. The gate binds only code that calls it.
+- **Limits:** acceptance proves where a figure comes from, not that the sentence uses the right field or reasons correctly. The word list is a floor, not a guarantee: it cannot recognise every paraphrase, and it refuses in excess ("not approved", "the report should arrive"). See [governance](docs/GOVERNANCE.md). Values rounded differently by the engine and the interface (exact ties) are refused. The gate binds only code that calls it.
 
 Without the server, `frontend/index.html` opens as a file: it can open a saved `run_output.json`, but it cannot process CSV files or keep reviews. (`?sample` in the address shows the bundled demo run, for documentation only.)
 
