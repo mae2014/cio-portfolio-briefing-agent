@@ -28,6 +28,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- **Visual system.** Light studio canvas, white rounded cards, black pills, very large light figures, tick scales; one accent panel reserved for what requires attention. Fonts: Urbanist and Geist (with system fallbacks). Tests measure the contrast of every text on every screen, overflow from 390 to 1920 px, focus and the reserved accent. The liquidity readout no longer covers the chart, and small buttons are no longer stretched.
 - **Plain screens.** Main screens show what serves a decision, in plain words; identifiers, states, fingerprints, sources and engine facts moved to a **Details** drawer, with "Runs and audit", "Technical checks" (the former Data quality page) and "How it works" behind it. A **Help** menu holds the guide. Sample data, failed checks and "figures not independently checked · Draft, not approved" stay visible everywhere.
 - **Interactive liquidity chart**: value of every series and gap to the floor for each date (pointer or arrow keys), scenarios shown or hidden from the legend, points below the floor open their finding. No library, no interpolation, no animated text.
 - The Control lets finding titles be cited (`/exceptions/*/title`); Analyst sentences use titles instead of identifiers.
