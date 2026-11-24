@@ -23,6 +23,15 @@ TECHNICAL = {
 }
 
 
+def until(page, expression, timeout=8000):
+    """Like wait_for_function, without the eval in the page that the CSP forbids."""
+    for _ in range(timeout // 40):
+        if page.evaluate(expression):
+            return
+        page.wait_for_timeout(40)
+    raise AssertionError(f"never true: {expression}")
+
+
 @pytest.fixture(scope="module")
 def browser():
     with playwright_api.sync_playwright() as p:
@@ -50,7 +59,7 @@ def start(browser, tmp_path):
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.goto(f"http://127.0.0.1:{srv.server_address[1]}/{query}")
         page.wait_for_selector("#prep")
-        page.wait_for_function("!document.querySelector('#analyst') || !/Loading/.test(document.querySelector('#analyst').textContent)")
+        until(page, "!document.querySelector('#analyst') || !/Loading/.test(document.querySelector('#analyst').textContent)")
         opened.append((srv, context, page, problems))
         return page
     yield go
@@ -76,7 +85,7 @@ def technical(text: str) -> dict:
 
 def nav(page, route):
     page.click(f'[data-nav="{route}"]')
-    page.wait_for_function(f"currentRoute === '{route}'")
+    until(page, f"currentRoute === '{route}'")
 
 
 # ---------- no technical identifier ----------
@@ -176,7 +185,7 @@ def test_details_of_a_finding(start):
     page.click(f'[data-exc="{e["id"]}"]')
     page.click("#details-btn")
     text = page.inner_text("#details")
-    for value in (e["id"], e["rule"], e["ruleRef"], *map(str, e["facts"].values())):
+    for value in (e["id"], e["rule"], e["ruleRef"], *(f"{v:g}" if isinstance(v, float) else str(v) for v in e["facts"].values())):
         assert value in text, value
     assert page.locator("#details [data-copy-json]").count() == 1
 
@@ -245,6 +254,7 @@ def signed(n):
 
 
 def hover(page, i):
+    page.locator("#liq-chart").scroll_into_view_if_needed()
     box = page.locator("#liq-chart svg").bounding_box()
     x = page.evaluate(f"LC.geo.x({i})")
     page.mouse.move(box["x"] + x / 440 * box["width"], box["y"] + box["height"] / 2)
@@ -262,7 +272,7 @@ def test_tooltip_equals_the_run(start, i):
         v = st["path"][i - 1]["projectedCash"]
         row = page.inner_text(f'.lc-tip [data-tip="{st["name"]}"]')
         assert money(v) in row and signed(v - item["floor"]) in row
-    assert page.is_visible(".lc-cursor")
+    assert page.locator(".lc-cursor.on").count() == 1
 
 
 def test_tooltip_start_and_leaving(start):
@@ -270,7 +280,7 @@ def test_tooltip_start_and_leaving(start):
     hover(page, 0)
     assert "Start" in page.inner_text(".lc-tip") and money(BASE["liquidityStress"][0]["startingCash"]) in page.inner_text(".lc-tip")
     page.mouse.move(5, 5)
-    page.wait_for_function("!document.querySelector('.lc-tip').classList.contains('on')")
+    until(page, "!document.querySelector('.lc-tip').classList.contains('on')")
 
 
 def test_text_is_exact_at_every_frame_while_moving(start):
@@ -281,7 +291,7 @@ def test_text_is_exact_at_every_frame_while_moving(start):
     for i in (2, 1, 0, 2, 1):
         hover(page, i)
         page.wait_for_timeout(60)
-    page.wait_for_function("window.__seen.length >= 60")
+    until(page, "window.__seen.length >= 60")
     expected = {str(i): page.evaluate(f"(() => {{ LC.show({i}); return [document.querySelector('.lc-tip').innerText, document.querySelector('.lc-cursor').getAttribute('x1')]; }})()") for i in range(3)}
     for i, text, x in page.evaluate("window.__seen"):
         assert [text, x] == expected[i]
@@ -311,7 +321,7 @@ def test_legend_hides_and_shows_each_scenario(start):
 def test_click_below_the_floor_opens_the_matching_finding(start):
     page = start()
     page.locator(f'.lc-hit[data-lc-period="{BASE["liquidity"][1]["period"]}"]').first.click()
-    page.wait_for_function("currentRoute === 'exceptions'")
+    until(page, "currentRoute === 'exceptions'")
     assert page.evaluate("EXC_STATE.sel") == f"LIQ-{BASE['liquidity'][1]['period']}"
 
 
@@ -335,7 +345,7 @@ def test_keyboard(start):
     assert page.locator(".lc-tip.on").count() == 0
     page.keyboard.press("ArrowLeft")
     page.keyboard.press("Enter")
-    page.wait_for_function("currentRoute === 'exceptions'")
+    until(page, "currentRoute === 'exceptions'")
     nav(page, "overview")
     page.focus(".lc-leg button >> nth=0")
     page.keyboard.press("Space")

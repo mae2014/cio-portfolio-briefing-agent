@@ -62,7 +62,10 @@ def page(browser):
 def open_overview(page, port):
     page.goto(f"http://127.0.0.1:{port}/?notour")     # the first-visit guide has its own tests
     page.wait_for_selector("#prep", timeout=20000)
-    page.wait_for_function("!/Loading/.test(document.querySelector('#dec-progress').textContent)")
+    for _ in range(200):                                        # wait_for_function uses eval, which the CSP forbids
+        if "Loading" not in page.inner_text("#dec-progress"):
+            break
+        page.wait_for_timeout(40)
 
 
 def fill(page, item, decision, comment, author="Ada <b>Chair</b>"):

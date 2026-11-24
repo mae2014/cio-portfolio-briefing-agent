@@ -59,8 +59,16 @@ def open_page(browser, route="data"):
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{PAGE.as_uri()}?sample&notour#{route}")
-    page.wait_for_selector("#sys .vstate")
+    page.wait_for_selector(".ws #ws-run:not(:empty)")
     return page, errors
+
+
+def details(page, selector: str) -> str:
+    """Text of the Details drawer, where technical facts are kept."""
+    page.click("#details-btn")
+    text = page.inner_text(selector)
+    page.keyboard.press("Escape")
+    return text
 
 
 def import_file(page, path: Path) -> bool:
@@ -77,7 +85,7 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
     path, data = engine_run
     page, errors = open_page(browser)
     assert not import_file(page, path), page.inner_text("#err-list")
-    assert page.inner_text("#sys .vstate .a") == "IMPORTED_UNVERIFIED"
+    assert details(page, "#sys .vstate .a") == "IMPORTED_UNVERIFIED"
 
     page.click('[data-nav="overview"]')
     for p in data["policy"]:
@@ -102,8 +110,7 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
     ids = page.locator(".ri").evaluate_all("els => els.map(e => e.dataset.exc)")
     assert ids == [e["id"] for e in data["exceptions"]]  # engine order, nothing added or dropped
 
-    page.click('[data-nav="briefing"]')
-    assert data["artifacts"]["briefingSha256"] in page.inner_text(".rail")
+    assert data["artifacts"]["briefingSha256"] in details(page, "#details-body")
     assert errors == []
     page.close()
 
@@ -121,9 +128,11 @@ def test_browser_and_python_reach_the_same_verdict(browser, name):
         assert ui_errors == py_errors
     else:
         assert not rejected
-        ui_state = page.inner_text("#sys .vstate .a")
+        ui_state = details(page, "#sys .vstate .a")
         expected = "BLOCKED_DATA_QUALITY" if report["state"] == "BLOCKED_DATA_QUALITY" else "IMPORTED_UNVERIFIED"
         assert ui_state == expected
+        page.click("#details-btn")
+        page.click('#details [data-goto="checks"]')
         py_warnings = sorted(c["id"] for c in report["invariants"] if c["level"] == "warning" and c["violations"])
         ui_rows = page.locator("tr[data-rule]").evaluate_all(
             "els => els.filter(e => e.innerText.includes('warning')).map(e => e.dataset.rule)")
@@ -134,7 +143,7 @@ def test_browser_and_python_reach_the_same_verdict(browser, name):
 
 def test_bundled_page_shows_a_cleared_engine_run(browser):
     page, errors = open_page(browser, "overview")
-    assert page.inner_text("#sys .vstate .a") == "BUNDLED_SAMPLE"
+    assert details(page, "#sys .vstate .a") == "BUNDLED_SAMPLE"
     bundled = page.evaluate("BUNDLED")
     assert contract.validate(bundled)["state"] == "DATA_QUALITY_CLEARED"
     assert bundled["reporting"]["engineVersion"].startswith("cio-portfolio-briefing-agent v")
