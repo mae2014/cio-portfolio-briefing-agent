@@ -201,6 +201,30 @@ def test_texts_accepted_before_the_review_of_pull_request_2(review, text, catego
     refused_as(text, review, category)
 
 
+# Second review of pull request 2: these five were still accepted.
+@pytest.mark.parametrize("text, category", [
+    ("The committee validated the waiver.", "approval"),
+    ("La cession de la poche private equity est envisagée.", "buy_sell"),
+    ("Un arbitrage vers les obligations est envisagé.", "buy_sell"),
+    ("The committee might want to look at reducing Private Equity.", "advice"),
+    ("Il serait prudent de diminuer la poche private equity.", "advice"),
+])
+def test_texts_accepted_before_the_second_review_of_pull_request_2(review, text, category):
+    refused_as(text, review, category)
+
+
+@pytest.mark.parametrize("category, texts", [
+    ("advice", ["The office might want to wait", "may want to act", "could consider a change", "worth considering", "It would be prudent to wait",
+                "it would be wise", "Il serait judicieux de réagir", "il serait opportun d’agir", "Il serait prudent de", "Il y aurait lieu de réagir",
+                "il y aurait lieu d'agir", "envisager de vendre", "Envisageons de céder la ligne", "envisager d'acheter", "envisage d’alléger"]),
+    ("approval", ["validate the waiver", "validates", "validating"]),
+    ("buy_sell", ["Diminuer Private Equity", "diminuons la poche", "diminuer l’exposition", "cessions", "Arbitrages", "Réduit la poche"]),
+])
+def test_indirect_wording_families(review, category, texts):
+    for text in texts:
+        refused_as(text, review, category)
+
+
 @pytest.mark.parametrize("category, texts", [
     ("advice", ["We recommend patience", "recommended", "our recommendation", "We advise caution", "advice", "it is advisable", "We suggest waiting",
                 "a suggestion", "The committee should act", "The office ought to act", "We propose a change", "Nous recommandons", "recommandation",
@@ -222,6 +246,8 @@ def test_wording_families(review, category, texts):
     "Validation des données terminée.", "Data validation is complete.", "La validité des sources reste à confirmer.", "The inputs are valid.",
     "Le conseil d'administration se réunit.", "The advisory board meets.", "Le trimestre est clos.", "An alleged breach is under review.",
     "La trésorerie augmente.", "Le risque est réduit.", "Arbitrary limits were not applied.", "The scale of the breach is unchanged.",
+    "Une concession de service public.", "La trésorerie diminue.", "Un point est envisagé au prochain comité.", "The committee may meet.",
+    "The committee considered the finding.", "Le service arbitral est saisi.",
 ])
 def test_ordinary_wording_is_not_refused(review, text):
     result = control(text, review)
@@ -232,6 +258,7 @@ def test_ordinary_wording_is_not_refused(review, text):
 @pytest.mark.parametrize("text", [
     "Le rapport devrait arriver.", "Le conseiller est absent.", "Les données sont valides.", "Renforcer les contrôles internes.",
     "Les sorties augmentent la pression.", "The report should arrive.", "The invoice was cleared by Finance.", "Réduire les délais.",
+    "The inputs were validated.", "Les sorties diminuent la marge.", "Une cession de bail.",
 ])
 def test_wording_refused_in_excess_on_purpose(review, text):
     refused(text, review, "FORBIDDEN_WORDING")
