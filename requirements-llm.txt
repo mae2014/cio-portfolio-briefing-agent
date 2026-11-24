@@ -1,0 +1,2 @@
+# Optional extra [llm]: only for the Analyst.
+anthropic>=2.14,<3

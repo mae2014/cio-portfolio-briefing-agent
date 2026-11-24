@@ -8,6 +8,7 @@ import sys
 
 import pytest
 from analyst_helpers import KEY
+
 from cio_agent.providers import AnthropicProvider, ProviderError, ProviderRequest, make_provider
 
 REQUEST = ProviderRequest(model="claude-opus-5-5", system="s", user="u", schema={"type": "object", "properties": {}, "required": [], "additionalProperties": False},
@@ -83,7 +84,7 @@ def test_request_goes_to_the_official_address_only(sdk, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://evil.example")
     reply = build(message(httpx2)).complete(REQUEST)
     assert (reply.text, reply.input_tokens, reply.output_tokens, reply.model) == ("{}", 11, 7, "claude-opus-5-5")
-    assert len(seen) == 1 and str(seen[0].url) == "https://api.anthropic.com/v1/messages" and seen[0].headers["x-api-key"] == KEY
+    assert len(seen) == 1 and str(seen[0].url) == "https://api.anthropic.com/v1/messages" and seen[0].headers["authorization"] == f"Bearer {KEY}"
     body = json.loads(seen[0].content)
     assert body["model"] == "claude-opus-5-5" and body["output_config"]["format"]["type"] == "json_schema" and body["output_config"]["effort"] == "low"
     assert KEY not in seen[0].content.decode() and "tools" not in body and "fallbacks" not in body and "temperature" not in body
