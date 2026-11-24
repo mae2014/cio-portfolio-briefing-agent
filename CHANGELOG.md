@@ -5,6 +5,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Analyst** (optional extra `[llm]`, off by default): weekly summary (150 words at most) and explanation of each finding. The model only chooses and orders controlled templates (`config/analyst.yaml`); every text goes through the Control before display. Consent per workspace, recorded and revocable; button only; caps per review and per day; journal of calls without client data. No free questions.
+- `providers.py`: provider interface and Anthropic adapter. The key is read from `ANTHROPIC_API_KEY` on the server only.
+- `control_text(..., journal_excerpts=False)`: verdicts journaled with codes and positions only.
 - **Control** (`control.py`): a blocking gate for any text meant for the committee. Figures are cited as references to run fields (`{{pct:/policy/2/current}}`); hard-coded numbers and dates, unknown references, forbidden wording (EN/FR, `config/control.yaml`) and unusual characters are refused with the reason and position. No language model, no new dependency, not yet called by the interface.
 - `controls.jsonl`: every verdict, append-only and hash-chained beside the review; if it cannot be written, nothing is displayed.
 - `overview_summary.py`: the Overview headline as sourced text; tests show it passes the Control and equals the displayed text.
@@ -25,6 +28,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- `make audit` and CI also check `requirements-llm.txt`.
 - The hash chain of `decisions.jsonl` is now the shared module `ledger.py`; its format is unchanged.
 - `make check` now runs pytest, ruff and pip-audit; the previous input-only check is `make check-data`.
 - A saved review is never overwritten. The "Read-only" badge now reads "No execution".

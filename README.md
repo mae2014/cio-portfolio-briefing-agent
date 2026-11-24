@@ -2,11 +2,11 @@
 
 **From portfolio data to a traceable investment-committee draft, and an interface that shows exactly what the engine computed.**
 
-A small, testable decision-support reference implementation for weekly monitoring of asset allocation, cash liquidity, liquidity stress, manager watch lists and compliance exceptions. Financial calculations and exception detection run in deterministic Python; no language model, transaction API or external portfolio connection is required.
+A small, testable decision-support reference implementation for weekly monitoring of asset allocation, cash liquidity, liquidity stress, manager watch lists and compliance exceptions. Financial calculations and exception detection run in deterministic Python; no language model, transaction API or external portfolio connection is required. An optional Analyst, off by default, can arrange pre-written sentences with a language model.
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
 
-**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer: it listens on 127.0.0.1, refuses other origins, saves reviews only in a local folder you can see, and labels every result *client data, source values unverified*.
+**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer (the optional [Analyst](#the-analyst-optional), once consented to, sends listed fields of a run to a model provider): it listens on 127.0.0.1, refuses other origins, saves reviews only in a local folder you can see, and labels every result *client data, source values unverified*.
 
 ![CIO Control: portfolio overview of the sample run](docs/img/overview.png)
 
@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 558 tests: rules, stress, decision register, Control, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Nineteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 714 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Twenty-five of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -84,6 +84,26 @@ On a saved review, **Record decision** (decision queue on the Overview, or the d
 - **Refused:** references that do not exist or are not listed for that format; numbers, percentages, amounts and dates written directly, in digits or words; advice, direct or indirect (`advice`: "recommend", "should", "might want to", « il serait prudent de »); buying or selling wording (`buy_sell`), approval or validation (`approval`), guarantees (`guarantee`) and promised returns (`return_promise`), in English and French; invisible characters and look-alike letters; empty or over-long text. Rules: `config/control.yaml`; without valid rules nothing is displayed.
 - **Journal:** `workspace/reviews/<run id>/controls.jsonl`, same chain and same limits as `decisions.jsonl`. It keeps fingerprints, reasons and excerpts of at most 40 source characters, not the whole text.
 - **Limits:** acceptance proves where a figure comes from, not that the sentence uses the right field or reasons correctly. The word list is a floor, not a guarantee: it cannot recognise every paraphrase, and it refuses in excess ("not approved", "the report should arrive"). See [governance](docs/GOVERNANCE.md). Values rounded differently by the engine and the interface (exact ties) are refused. The gate binds only code that calls it.
+
+### The Analyst (optional)
+
+Off by default. It drafts a weekly summary (150 words at most) or the explanation of one finding. The language model **does not write prose**: it picks and orders sentences from `config/analyst.yaml`, whose figures are references to the run. The program builds the sourced text and the Control decides; a refused draft is never displayed (one retry, then abandoned).
+
+**Enable it**
+
+```bash
+pip install -e '.[llm]'
+export ANTHROPIC_API_KEY=...     # in the terminal that starts the server, never in a file of this project
+cio-control serve
+```
+
+Then, on the Overview of a saved review: *See what would be sent* → your name → *I consent*. Consent is recorded in `workspace/analyst_consent.jsonl` (who, when; self-declared), is bound to the provider, the model and the list of fields, and can be revoked on the same card. Enabling sends nothing; each click on a button does.
+
+**What is sent**: figures, dates and statuses of `run_output.json`, listed field by field on the consent screen with the exact message, plus our fixed instructions and templates; a retry adds reason codes. **Never sent**: the CSV files, the institution, names of assets, scenarios, managers or items, comments and descriptions. Figures of a portfolio remain sensitive even without names. The SDK also sends technical headers (its version, the operating system, the Python version). What the provider keeps depends on your agreement with it.
+
+**Cost**: the configured model, `claude-opus-5-5`, was listed at $4 per million input tokens and $20 per million output tokens on 2026-11-25. Estimate, not measured: about 2,500 input tokens for the sample summary, and at most 4,000 output tokens (`max_tokens`), so under $0.10 a call and under $0.20 a click. Caps: 20 calls per review, 40 per UTC day; retries and failures count. Tokens actually used are shown and journaled.
+
+**Journal**: `workspace/analyst_calls.jsonl` holds model, tokens, prompt fingerprint and outcome, no text. Drafts are not saved. **Limits**: implicit proxies are not used, and `ANTHROPIC_LOG` or `ANTHROPIC_CUSTOM_HEADERS` block the Analyst; if the model declines there is no fallback to another model; a run with very many breaches cannot fit in 150 words and is refused; provider-side retention and the quality of the model's choices are not verified by this project.
 
 Without the server, `frontend/index.html` opens as a file: it can open a saved `run_output.json`, but it cannot process CSV files or keep reviews. (`?sample` in the address shows the bundled demo run, for documentation only.)
 
@@ -159,6 +179,7 @@ cio-portfolio-briefing-agent/
 ├── Makefile                     # Developer commands
 ├── pyproject.toml               # Installable CLI and tool configuration
 ├── requirements.txt             # Compatible dependency ranges
+├── config/analyst.yaml         # Model, caps and controlled templates of the Analyst
 ├── config/control.yaml         # Rules of the Control (citable fields, refused wording)
 ├── config/example.yaml         # Reporting, monitoring, governance and stress settings
 ├── data/sample/                # Fully synthetic CSV, JSON and input manifest
@@ -190,6 +211,9 @@ cio-portfolio-briefing-agent/
 │   ├── ledger.py                # Shared hash-chained file
 │   ├── control.py               # The Control: blocking gate for committee texts
 │   ├── sourced.py               # Sourced text: references and formats
+│   ├── analyst.py               # The Analyst: templates, caps, journal of calls
+│   ├── consent.py               # Consent register of the Analyst
+│   ├── providers.py             # Model provider interface and Anthropic adapter
 │   ├── overview_summary.py      # Overview headline as sourced text
 │   └── export.py                # run_output.json for the interface (reads results, adds no logic)
 └── tests/                       # Rule, data-quality, governance, CLI, export, end-to-end, frontend parity

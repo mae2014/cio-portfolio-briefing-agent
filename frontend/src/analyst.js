@@ -46,7 +46,7 @@ function anFieldsHtml() {
 function anConsentHtml() {
   const s = AN.status, p = AN.preview;
   return `<div class="an-consent">
-    <p class="prose">On each click, and only then, these fields of the run are sent to <b>${esc(s.provider)}</b> (model <span class="mono">${esc(s.model)}</span>). Never sent: the CSV files, the institution, asset, scenario, manager and item names, comments and descriptions. The figures themselves are sent.</p>
+    <p class="prose">On each click, and only then, these fields of the run are sent to <b>${esc(s.provider)}</b> (model <span class="mono">${esc(s.model)}</span>). Never sent: the CSV files, the institution, asset, scenario, manager and item names, comments and descriptions. The figures themselves are sent. A second attempt adds only the reason codes of the refusal.</p>
     <div class="scroll-x">${anFieldsHtml()}</div>
     <div class="dec-h">Exactly what would be sent for this review's summary</div>
     ${p ? (p.ok ? `<pre class="an-pre mono" data-an-preview>${esc(p.system)}\n\n${esc(p.user)}\n\n${esc(JSON.stringify(p.schema))}</pre>` : `<p class="note t-crit">${esc(anMsg(p.code))}</p>`) : '<p class="note">Loading…</p>'}

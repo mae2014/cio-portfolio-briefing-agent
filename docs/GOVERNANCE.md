@@ -26,6 +26,18 @@
 - **Controlled templates.** Future writing agents must produce text from reviewed, versioned templates whose wording is fixed, filling in only sourced references. Free prose from a language model is not acceptable input on the strength of the Control alone.
 - **Human review.** An authorized person must read every text before it reaches the committee, whatever the verdict.
 
+## The Analyst
+
+1. **Off until consent.** A named person consents per workspace after seeing the fields, the exact message and the provider. The register is append-only and hash-chained; the name is self-declared. Consent lapses if the provider, the model or the fields change, and can be revoked; a reply that arrives after a revocation is discarded.
+2. **Controlled templates, no prose.** The model arranges reviewed sentences; it cannot write a word or a figure that is displayed. Each sentence cites only its own object, so a maximum cannot be passed off as a current weight.
+3. **The Control is the only way out.** No accepted and recorded verdict, no text. One retry, then abandoned.
+4. **Nothing suppressed.** A summary that leaves out an allocation or concentration breach, or a kind of finding, is refused.
+5. **Data minimisation.** Names and free text are never sent: they are confidential and could carry instructions to the model. Figures, dates and statuses are sent.
+6. **Traceable.** Every call is journaled before it is made (model, tokens, prompt fingerprint, outcome), without client data, and counted against caps.
+7. **Human review remains mandatory.** Every draft is labelled "Drafted by AI · checked by Control · not approved". The choice and order of sentences is the model's, and is not verified.
+
+Changing a template, the fields sent or the caps is a governance decision. Before any use on real data, the institution must approve the provider, its retention terms and the transfer of these figures.
+
 ## State and distribution
 
 ```mermaid
