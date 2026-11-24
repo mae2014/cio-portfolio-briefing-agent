@@ -50,26 +50,26 @@ templates:
     over: exceptions
     when: {category: [Compliance], materiality: [HIGH]}
     covers: compliance
-    text: 'Compliance item {{text:/exceptions/#/id}} carries a high materiality label, as supplied by the source register.'
+    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a high materiality label, as supplied by the source register.'
   compliance_medium:
     over: exceptions
     when: {category: [Compliance], materiality: [MEDIUM]}
     covers: compliance
-    text: 'Compliance item {{text:/exceptions/#/id}} carries a medium materiality label, as supplied by the source register.'
+    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a medium materiality label, as supplied by the source register.'
   compliance_low:
     over: exceptions
     when: {category: [Compliance], materiality: [LOW]}
     covers: compliance
-    text: 'Compliance item {{text:/exceptions/#/id}} carries a low materiality label, as supplied by the source register.'
+    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a low materiality label, as supplied by the source register.'
   manager_watch:
     over: exceptions
     when: {category: [Manager Oversight]}
     covers: manager
-    text: 'Item {{text:/exceptions/#/id}} is on the manager watch list.'
+    text: 'Manager oversight: {{text:/exceptions/#/title}}.'
   severity_pending:
     over: exceptions
     when: {severity: [null]}
-    text: 'The engine assigns no severity to {{text:/exceptions/#/id}}; that rating belongs to the committee.'
+    text: 'The engine assigns no severity to “{{text:/exceptions/#/title}}”; that rating belongs to the committee.'
   review_due:
     over: exceptions
-    text: 'The review of {{text:/exceptions/#/id}} is due on {{date:/exceptions/#/timeline/reviewDue}}.'
+    text: 'The review of “{{text:/exceptions/#/title}}” is due on {{date:/exceptions/#/timeline/reviewDue}}.'

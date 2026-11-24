@@ -23,7 +23,7 @@ fields:
   count: [/exceptions, /reviewQueue, /policy, /concentration, /liquidity, /liquidityStress, /inputs,
           /manifest/inputsHashed, /manifest/verified]
   text: &text [/reporting/institution, /reporting/runId, /policy/*/asset, /concentration/*/holder,
-               /liquidityStress/*/name, /exceptions/*/id, /reviewQueue/*/id]
+               /liquidityStress/*/name, /exceptions/*/id, /exceptions/*/title, /reviewQueue/*/id]
   text.cap: *text
 
 # Refused wording, checked on the text as it would be displayed.

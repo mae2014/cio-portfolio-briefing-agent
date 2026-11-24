@@ -74,7 +74,7 @@ def test_accepted_summary_is_sourced_and_controlled(ws, cfg):
 @pytest.mark.parametrize("target, reply, expected", [
     (finding(category="Allocation"), blocks(("allocation_breach", f"/policy/{PE}"), ("allocation_drift", f"/policy/{PE}")), "+5.00 pp"),
     (finding(category="Liquidity"), blocks(("liquidity_constraint", "/liquidity/0"), ("stress_gap", "/liquidityStress/2")), "Combined"),
-    (finding(materiality="HIGH"), blocks(("compliance_high", f"/exceptions/{index(BASE, 'exceptions', materiality='HIGH')}")), "CMP-002"),
+    (finding(materiality="HIGH"), blocks(("compliance_high", f"/exceptions/{index(BASE, 'exceptions', materiality='HIGH')}")), "Unreconciled fee invoice"),
     (finding(category="Manager Oversight"), blocks(("manager_watch", f"/exceptions/{index(BASE, 'exceptions', category='Manager Oversight')}")), "watch list"),
 ])
 def test_accepted_explanations(ws, cfg, target, reply, expected):
