@@ -231,9 +231,9 @@ function renderOverview(){
     </div>
   </div>
 
-  <section class="summary" ${alarm?'role="alert"':''} style="${alarm?'':'border-left-color:var(--ok);background:none'}">
+  <section class="summary ${alarm?'alarm':'calm'}" ${alarm?'role="alert"':''}>
     <div>
-      <div class="k" style="${alarm?'':'color:var(--ok)'}"><span class="dot ${alarm?'crit':'ok'}"></span>${alarm?'Requires Investment Committee review':'Within policy'}</div>
+      <div class="k"><span class="dot ${alarm?'':'ok'}"></span>${alarm?'Requires Investment Committee review':'Within policy'}</div>
       <div class="s">${esc(sentence.charAt(0).toUpperCase()+sentence.slice(1))}</div>
       <p class="d">
         ${F.allocBreaches.map(p=>`${esc(p.asset)} is at <b>${pct(p.current)}</b> against a ${pct(p.min)} – ${pct(p.max)} range.`).join(' ')}
@@ -261,7 +261,7 @@ function renderOverview(){
   </div>
 
   <div class="grid">
-    <section class="card c7">
+    <section class="card c12">
       <div class="card-h"><div><div class="card-t">Allocation against policy</div><div class="card-s">Bar: permitted range · tick: target · dot: current weight</div></div>
         <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
       <div class="scroll-x"><table class="tbl tight">
@@ -276,10 +276,10 @@ function renderOverview(){
         </tbody></table></div>
     </section>
 
-    <section class="card c5">
+    <section class="card c12">
       <div class="card-h"><div><div class="card-t">Liquidity outlook</div><div class="card-s">Cumulative projected cash · line marks the ${money(vp.liquidityFloor)} floor</div></div>
         ${liqProvisional()?'<span class="tag warn"><span class="dot warn"></span>Provisional</span>':''}</div>
-      <div class="card-b">${liqChart()}<div class="liq">
+      <div class="card-b"><div class="liq-wrap">${liqChart()}<div><div class="liq">
         ${DB.liquidity.map(l=>{ const bad = l.status==='CONSTRAINT', S = Math.max(vp.liquidityFloor*1.6, ...DB.liquidity.map(x=>x.projectedCash))*1.05; return `<div class="liq-row" data-period="${esc(l.period)}">
           <div class="top"><span class="h">${fmtDay(l.period)} · net ${l.netFlow>=0?'+':'−'}${moneyM(Math.abs(l.netFlow))}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${moneyM(l.projectedCash)}</span></div>
           <div class="liq-track" role="img" aria-label="${esc(l.period)} projected cash ${money(l.projectedCash)} against floor ${money(l.floor)}">
@@ -289,12 +289,12 @@ function renderOverview(){
           <div class="n">${esc(l.note||'')}${l.note?' · ':''}${bad?'below floor':'above floor'}</div></div>`;}).join('')}
       </div>
       ${F.stress.length?`<div class="card-s" style="margin:20px 0 4px">Stress scenarios · forecast flows scaled, same starting cash and floor</div>
-      <table class="tbl tight" style="margin:0 -14px;width:calc(100% + 28px)"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">Gap to floor</th></tr></thead><tbody>
+      <table class="tbl tight" style="margin:0"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">Gap to floor</th></tr></thead><tbody>
       ${F.stress.map(st=>`<tr data-scenario="${esc(st.name)}"><td>${esc(st.name)}<div class="sub">${esc(scenLabel(st))}</div></td>
         <td class="num ${st.lowestCash<0?'t-crit':st.firstBreach?'t-warn':''}" data-k="lowestCash">${moneyM(st.lowestCash)}</td>
         <td class="num" data-k="fundingGap">${moneyM(st.fundingGap)}</td></tr>`).join('')}
       </tbody></table>`:''}
-      <p class="note">Projected cash starts from the ${esc(DB.policy.find(p=>/cash/i.test(p.asset))?.asset||'cash')} market value; flows are forecasts, not settled cash.</p></div>
+      <p class="note">Projected cash starts from the ${esc(DB.policy.find(p=>/cash/i.test(p.asset))?.asset||'cash')} market value; flows are forecasts, not settled cash.</p></div></div></div>
     </section>
 
     <section class="card c6">
