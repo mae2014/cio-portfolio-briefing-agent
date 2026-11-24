@@ -164,6 +164,26 @@ def test_a_summary_that_omits_a_kind_of_finding_is_refused(ws, cfg, drop):
     assert r["status"] == "REFUSED" and r["reasons"][0]["code"] == "FINDING_OMITTED"
 
 
+@pytest.mark.parametrize("extra, code", [(("allocation_breach", "/policy/99"), "NOT_A_CANDIDATE"), (("liquidity_constraint", "/liquidity/0"), "REPEATED_BLOCK")])
+def test_one_bad_block_refuses_an_otherwise_complete_summary(ws, cfg, extra, code):
+    data = json.loads(good_summary())
+    data["blocks"].append({"template": extra[0], "ref": extra[1]})
+    r = run_it(ws, FakeProvider(json.dumps(data), json.dumps(data)), cfg)
+    assert r["status"] == "REFUSED" and r["reasons"] == [{"code": code}]
+
+
+def test_every_breach_must_appear_in_the_summary(tmp_path, cfg):
+    run = copy.deepcopy(BASE)
+    other = next(i for i, p in enumerate(run["policy"]) if p["status"] == "WATCH")
+    run["policy"][other]["status"] = "BREACH"
+    review = save(tmp_path, run)
+    record_consent(tmp_path, "GRANT", "Ada", scope_of(cfg), cfg)
+    data = json.loads(good_summary())
+    data["blocks"][0]["ref"] = f"/policy/{PE}"
+    r = generate(tmp_path, review, SUMMARY, FakeProvider(json.dumps(data), json.dumps(data)), cfg)
+    assert r["status"] == "REFUSED" and r["reasons"] == [{"code": "FINDING_OMITTED"}]
+
+
 def test_word_limit(ws, cfg):
     r = run_it(ws, FakeProvider(good_summary(), good_summary()), dataclasses.replace(cfg, max_words=20))
     assert r["status"] == "REFUSED" and r["reasons"][0]["code"] == "TOO_MANY_WORDS" and "text" not in r
@@ -327,6 +347,7 @@ def test_altered_call_journal_stops_the_analyst(ws, cfg):
 def test_no_client_data_in_the_journals(tmp_path, cfg):
     ws = bad_name(tmp_path, cfg)
     run_it(ws, FakeProvider(good_summary(), "Private Equity 25.00% secret"), cfg)
+    assert all(v["excerpt"] == "" and v["message"] == v["code"] for x in verify_journal(ws[1])["records"] for v in x["violations"])
     text = b"".join((ws[0] / f).read_bytes() for f in ("analyst_calls.jsonl", "analyst_consent.jsonl")) + (ws[1] / "controls.jsonl").read_bytes()
     for value in [p["asset"] for p in BASE["policy"] if p["asset"] != "Cash"] + [e["id"] for e in BASE["exceptions"]] + ["Guaranteed", "25.00", "2200000", "secret", BASE["reporting"]["institution"]]:
         assert value.encode() not in text, value

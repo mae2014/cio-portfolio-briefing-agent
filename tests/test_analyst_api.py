@@ -92,6 +92,14 @@ def test_provider_errors(start, error, status, code):
     assert (got, r["code"]) == (status, code)
 
 
+def test_unexpected_server_error_shows_only_a_code(start, monkeypatch):
+    from cio_agent import server
+    port, _, _, _ = start(good_summary())
+    consent(port)
+    monkeypatch.setattr(server, "generate", lambda *a, **k: (_ for _ in ()).throw(RuntimeError(KEY)))
+    assert call(port, "POST", GEN, {"kind": "summary"}) == (500, {"ok": False, "code": "INTERNAL", "error": "INTERNAL"})
+
+
 def test_cap(start, monkeypatch):
     import dataclasses
 
