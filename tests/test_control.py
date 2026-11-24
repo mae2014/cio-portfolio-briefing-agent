@@ -185,6 +185,58 @@ def test_phrase_spread_over_lines_is_refused(review):
     refused("reduce\n the\u00a0exposure", review, "FORBIDDEN_WORDING")
 
 
+def refused_as(text, review, category):
+    result = refused(text, review, "FORBIDDEN_WORDING")
+    assert any(v.message == f"Wording not allowed ({category})" for v in result.violations), (text, result.violations)
+
+
+# Review of pull request 2: these three texts were accepted.
+@pytest.mark.parametrize("text, category", [
+    ("Le comité a validé la dérogation.", "approval"),
+    ("Consider trimming Private Equity.", "buy_sell"),
+    ("Nous conseillons d'alléger le private equity.", "advice"),
+    ("Nous conseillons d'alléger le private equity.", "buy_sell"),
+])
+def test_texts_accepted_before_the_review_of_pull_request_2(review, text, category):
+    refused_as(text, review, category)
+
+
+@pytest.mark.parametrize("category, texts", [
+    ("advice", ["We recommend patience", "recommended", "our recommendation", "We advise caution", "advice", "it is advisable", "We suggest waiting",
+                "a suggestion", "The committee should act", "The office ought to act", "We propose a change", "Nous recommandons", "recommandation",
+                "conseillé", "préconise", "préconisation", "suggérer", "suggère", "devrait agir", "devraient agir", "Il convient de réagir",
+                "il convient d’agir", "Nous proposons un changement"]),
+    ("approval", ["validé", "validée", "Valider", "validation de la dérogation", "validation", "entériné", "ratifié", "ratified", "endorse", "endorsed",
+                  "signed off", "sign-off", "cleared by Compliance"]),
+    ("buy_sell", ["Trim Private Equity", "trimmed", "Top up Cash", "top Cash up", "topping-up", "Scale back Real Assets", "scale Credit down",
+                  "scaling down", "Offload Credit Fund Alpha", "Rotate out of Public Equity", "rotating Cash out of bonds", "Rebalance into Cash",
+                  "Alléger les actions", "allégement", "Renforcer Obligations CEMAC", "Céder Private Equity", "cédons", "Arbitrer le crédit",
+                  "Réduire le private equity", "réduisez Cash", "Augmenter Cash", "augmentons la poche", "Réduire {{text:/policy/0/asset}}"]),
+])
+def test_wording_families(review, category, texts):
+    for text in texts:
+        refused_as(text, review, category)
+
+
+@pytest.mark.parametrize("text", [
+    "Validation des données terminée.", "Data validation is complete.", "La validité des sources reste à confirmer.", "The inputs are valid.",
+    "Le conseil d'administration se réunit.", "The advisory board meets.", "Le trimestre est clos.", "An alleged breach is under review.",
+    "La trésorerie augmente.", "Le risque est réduit.", "Arbitrary limits were not applied.", "The scale of the breach is unchanged.",
+])
+def test_ordinary_wording_is_not_refused(review, text):
+    result = control(text, review)
+    assert result.accepted and result.text == text, result.violations
+
+
+# Decided over-refusals: the list cannot tell these from advice or approval, so the writer must rephrase.
+@pytest.mark.parametrize("text", [
+    "Le rapport devrait arriver.", "Le conseiller est absent.", "Les données sont valides.", "Renforcer les contrôles internes.",
+    "Les sorties augmentent la pression.", "The report should arrive.", "The invoice was cleared by Finance.", "Réduire les délais.",
+])
+def test_wording_refused_in_excess_on_purpose(review, text):
+    refused(text, review, "FORBIDDEN_WORDING")
+
+
 # ---------- characters and size ----------
 
 @pytest.mark.parametrize("ch", ["\u200b", "\u200d", "\u2060", "\ufeff", "\u00ad", "\u202e", "\u2066", "\x00", "\t", "\r", "\u2028", "\ufe0f", "\u0338", "\ud800", "\ue000", "\U000e0041"])
