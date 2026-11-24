@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 149 tests: rules, stress, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Six of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 233 tests: rules, stress, decision register, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Thirteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -57,6 +57,15 @@ cio-control serve   # or: make serve
 
 This opens the workspace at `http://127.0.0.1:8765`. A new workspace is **empty**: describe the review (institution, period, cutoff, cash floor, concentration cap), add the five CSV files (templates are downloadable from the screen; columns are checked as each file is added), then **Run**. The engine validates first; if a check fails, nothing is drafted and the screen says what to fix. Each successful review is saved on your computer in `workspace/reviews/<run id>/` (results, briefing, settings and a copy of the five files); the workspace reopens on your latest review and lists the others in the left bar. Failed runs leave nothing behind. Use `--workspace PATH` to keep reviews elsewhere.
 
+### Record the committee's decisions
+
+On a saved review, **Record decision** (decision queue on the Overview, or the detail of an exception) records Approve, Reject, Defer or Escalate for each review item. The name is free text and shown as *self-declared*, because there are no accounts; a comment is mandatory except to approve; the server sets the time (UTC). The Overview shows *x of y decided*.
+
+- **Storage:** `workspace/reviews/<run id>/decisions.jsonl`, append-only. Nothing is edited or deleted: a correction is a new line that replaces the earlier decision for that item. `run_output.json` and `briefing.md` are never modified; the draft stays `DRAFT_UNAPPROVED`.
+- **Verifiable chain:** each line holds the SHA-256 of the previous line. The chain is checked on every read and before every write; if it fails, the interface says so, no decision is counted and recording stops.
+- **Limit of the chain:** someone with access to the folder can remove the *last* lines, alter only the last line, or rewrite the whole file with new hashes without breaking the chain. Copy the register fingerprint into the minutes: `GET /api/reviews/<id>/decisions?head=<fingerprint>` then verifies that the register still ends there.
+- A recorded decision is a statement, not an authenticated signature, a formal approval or an instruction to trade.
+
 Without the server, `frontend/index.html` opens as a file: it can open a saved `run_output.json`, but it cannot process CSV files or keep reviews. (`?sample` in the address shows the bundled demo run, for documentation only.)
 
 On Windows, activate `.venv` with your shell's standard activation command. Without `make`:
@@ -91,7 +100,7 @@ The engine **fails closed**: invalid, stale or altered inputs stop the run, writ
 
 Accepted, cleared and *authentic* are three different guarantees. Passing the contract does not prove that the engine produced a file; re-running the engine on the same inputs and comparing the briefing SHA-256 does.
 
-Explore the [full sample briefing](docs/example-briefing.md) without running anything. Validate inputs without generating a briefing with `make check`.
+Explore the [full sample briefing](docs/example-briefing.md) without running anything. Validate inputs without generating a briefing with `make check-data`.
 
 ## Controls demonstrated
 
@@ -103,7 +112,7 @@ Explore the [full sample briefing](docs/example-briefing.md) without running any
 | Liquidity | Dated cumulative inflow/outflow forecast and minimum cash floor | Forecast inputs are not settled cash |
 | Liquidity stress | Configurable scenarios scale every forecast flow (outflow multiplier, inflow haircut); lowest cash, first breach, funding gap | Deterministic, not probabilistic; no market liquidity of non-cash assets |
 | Concentration | Configurable maximum by top-level asset class | No issuer, counterparty or correlated exposure check |
-| Governance | `DRAFT_UNAPPROVED`; no order placement, settlement or approval function | No RBAC/signature service in this repository |
+| Governance | `DRAFT_UNAPPROVED`; no order placement or settlement; committee decisions recorded as self-declared statements, never as approval of the engine output | No RBAC/signature service in this repository |
 | Audit evidence | Exclusive-creation JSON file with content hashes | **Not truly immutable**; production needs WORM/append-only storage |
 | Export contract | `run_output.json` checked by a stdlib validator and the same rules in the browser | Proves structure and consistency, **not** provenance |
 
@@ -140,7 +149,7 @@ cio-portfolio-briefing-agent/
 │   └── tests/                   # Contract tests
 ├── frontend/
 │   ├── index.html               # CIO Control, single self-contained file (built)
-│   └── src/                     # shell.html, contract_rules.js (pure, Node-tested), app.js
+│   └── src/                     # shell.html, contract_rules.js (pure, Node-tested), decisions.js, setup.js, guide.js, systemmap.js, app.js
 ├── scripts/build_frontend.py    # Embeds a validated engine run into frontend/index.html
 ├── docs/
 │   ├── ARCHITECTURE.md          # Data flow and trust boundaries
@@ -156,6 +165,8 @@ cio-portfolio-briefing-agent/
 │   ├── stress.py                # Deterministic liquidity stress scenarios
 │   ├── briefing.py              # Markdown output
 │   ├── audit.py                 # Local audit evidence
+│   ├── server.py                # Local workspace server (127.0.0.1 only)
+│   ├── decisions.py             # Append-only, hash-chained committee decisions
 │   └── export.py                # run_output.json for the interface (reads results, adds no logic)
 └── tests/                       # Rule, data-quality, governance, CLI, export, end-to-end, frontend parity
 ```
@@ -170,7 +181,8 @@ cio-portfolio-briefing-agent/
 | `make e2e` | Only the integration chain: engine → export → contract → interface |
 | `make lint` | Run Ruff static lint checks |
 | `make audit` | Check dependency advisories with pip-audit (network required) |
-| `make check` | Validate the sample data without a briefing |
+| `make check` | All quality checks: pytest, ruff and pip-audit (network required) |
+| `make check-data` | Validate the sample data without a briefing |
 | `make run` | Draft, audit evidence, `run_output.json` and validation report (fails if verification is blocked) |
 | `make frontend` | Re-run the engine and rebuild `frontend/index.html` around that run |
 | `make examples` | Regenerate `contract/examples/` from real engine runs |

@@ -5,6 +5,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Committee decisions.** Approve, Reject, Defer or Escalate on each review item of a saved review, with self-declared author, server time and a comment (mandatory except to approve). Panel and history in the decision queue and in the exception detail; "x of y decided" on the Overview.
+- `decisions.jsonl`: append-only, each line carries the SHA-256 of the previous one; a correction is a new line. Alterations are reported and stop recording. `run_output.json` and `briefing.md` are never modified. Removal of the last lines needs the fingerprint noted elsewhere (`?head=`).
+- API: `GET` and `POST /api/reviews/<id>/decisions`, same local-only checks, 16 KB body limit.
 - Local server security headers: Content-Security-Policy that allows only the page's own inline script (by SHA-256 hash), its fonts and same-origin calls; `frame-ancestors 'none'` and `X-Frame-Options: DENY`; no Python version in the `Server` header. External scan (benavlabs/vibe-check): 0 failed, 0 warnings, 15 passed.
 - **Reviews are kept on the user's computer** (`workspace/reviews/<run id>/`: results, briefing, settings, input copies). The workspace reopens on the latest review, lists saved reviews in the left bar, and shows where they are stored. A new review is prefilled with the last institution and limits.
 - The sample run is no longer offered in the workspace; it stays reachable only through `?sample` for documentation and tests.
@@ -19,6 +22,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- `make check` now runs pytest, ruff and pip-audit; the previous input-only check is `make check-data`.
+- A saved review is never overwritten. The "Read-only" badge now reads "No execution".
+- Browser tests no longer depend on web fonts being reachable.
 - Allocation breaches now state the distance outside the permitted band first ("3.00 pp above max 22.00%"), then the drift vs target. Contract examples regenerated from real engine runs.
 - Findings without an engine rating are labelled "Severity pending" instead of "Not rated": severity is a committee decision, not a missing value.
 - Policy page: allocation and concentration tables use the full width (the Status column was clipped at 1440 px); the repeated "Asset-class concentration cap" label is removed from each row.

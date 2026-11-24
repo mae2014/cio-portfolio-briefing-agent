@@ -24,7 +24,7 @@ stateDiagram-v2
     ExternalReview --> Challenged: remediation requested
 ```
 
-`Approved` is **external future workflow**, not a state that this CLI can create. No output from this repository should be distributed as approved by itself.
+`Approved` is **external future workflow**, not a state that this CLI can create. The workspace can *record* what committee members declare (Approve, Reject, Defer, Escalate) beside a saved review; the author is self-declared, so such a record is neither an authenticated approval nor an authorization, and the run stays `DRAFT_UNAPPROVED`. No output from this repository should be distributed as approved by itself.
 
 ## Confidentiality and retention
 
