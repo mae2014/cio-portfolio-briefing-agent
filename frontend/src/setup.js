@@ -73,7 +73,7 @@ function reviewsNav() {
   const cur = MODE === 'app' && SOURCE.kind === 'local' ? DB.reporting.runId : null;
   return `<div class="nav-group"><div class="nav-label">Your reviews</div>
     <button class="nav-item ${MODE === 'setup' ? 'active' : ''}" data-su-new>${icon('system')}<span>New review</span></button>
-    ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}" title="${esc(r.folder)}">
+    ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}">
       <span class="rv-d"></span><span class="rv-t"><b>${esc(r.institution || 'Review')}</b><small>${esc(fmtPeriodText(r.period))} · ${r.findings} finding${r.findings === 1 ? '' : 's'}</small></span></button>`).join('')}
   </div>`;
 }
@@ -111,7 +111,7 @@ function setupFileRow(x) {
     <div class="su-fh"><div><div class="su-ft">${esc(x.t)} <span class="mono mut3">${x.f}</span></div><div class="su-fd">${esc(x.d)}</div></div>${state}</div>
     <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
     ${st && st.err ? `<div class="su-err">${esc(st.err)}</div>` : ''}
-    ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)} · SHA-256 ${short(st.sha)}</div>` : ''}
+    ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)}</div>` : ''}
     <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? 'Replace' : 'Choose file'}</button>
       <button class="btn ghost sm" data-su-tpl="${x.f}">Download template</button>
       ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">Remove</button>` : ''}</div>
@@ -128,7 +128,7 @@ function renderSetup() {
     <div class="su-main">
       <div class="eyebrow"><span class="tag"><span class="dot hollow"></span>New workspace</span><span>Nothing loaded yet</span></div>
       <h1 class="title">Set up your first portfolio review</h1>
-      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and are not kept.</p>
+      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and saved there with the review.</p>
 
       <section class="su-step">
         <div class="su-sh"><span class="su-n">1</span><div><div class="card-t">The review</div><div class="card-s">Who it is for, the period it covers and the limits to apply</div></div></div>
@@ -162,7 +162,7 @@ function renderSetup() {
         ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
         ${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
-             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? `Engine v${esc(SETUP.server.engine)} on this computer.` : ''}</span></div>`
+             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? 'Runs on this computer.' : ''}</span></div>`
           : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
              <pre class="mono">pip install -e .\ncio-control serve</pre>It opens this workspace at <span class="mono">http://127.0.0.1:8765</span>; your files never leave the computer.</div>`}
       </section>
@@ -172,7 +172,7 @@ function renderSetup() {
       <div class="su-artbox">${setupArt()}</div>
       <div class="su-what">
         <div class="card-t">What happens when you run</div>
-        <ol><li>Each file is fingerprinted (SHA-256) and its columns, types and dates are checked.</li>
+        <ol><li>Each file is checked: its columns, types and dates.</li>
           <li>Your policy is applied: allocation bands, concentration cap, cash floor${SETUP.s.standard_stress ? ', liquidity stress' : ''}.</li>
           <li>Findings, review items and a draft briefing are produced. Nothing is approved or executed.</li></ol>
       </div>
@@ -181,7 +181,7 @@ function renderSetup() {
         ${SETUP.server ? `<p class="su-p">Each review you run is saved on this computer, with the files you added, in<br><span class="mono su-path">${esc(SETUP.server.workspace)}/reviews</span></p>
           ${SETUP.reviews.length ? `<div class="su-rv">${SETUP.reviews.slice(0, 5).map(r => `<button class="su-rvi" data-open-review="${esc(r.id)}"><span>${fmtReview(r)}</span><small>${r.findings} finding${r.findings === 1 ? '' : 's'}</small></button>`).join('')}</div>` : '<p class="su-p mut3">None yet: your first review will appear here and in the left bar.</p>'}`
           : '<p class="su-p">Nothing is kept when this page is opened as a file. Start the local engine to keep your reviews.</p>'}
-        <button class="btn ghost" data-load>Open a saved run output (.json)</button>
+        <button class="btn ghost" data-load>Open a saved review file</button>
       </div>
     </aside>
   </div>`;
@@ -202,12 +202,8 @@ function setupShell() {
   $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
     <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
   $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
-  $('#ws-run').textContent = 'No run yet';
+  $('#ws-run').textContent = 'No review yet';
   $('#ws-period').textContent = 'Add your data to begin';
-  $('#sys').innerHTML = `<div class="vstate"><span class="a mut3">NO DATA</span><span class="b">Nothing has been loaded or processed</span></div>
-    <div class="sys"><span class="dot ${SETUP.server ? 'ok' : ''}"></span>${SETUP.server ? `Local engine v${esc(SETUP.server.engine)}` : 'Local engine not detected'}</div>
-    ${SETUP.server ? `<div class="sys" title="${esc(SETUP.server.workspace)}"><span class="dot"></span>Reviews saved on this computer</div>` : ''}`;
-  const chip = $('#src-chip'); chip.className = 'src'; chip.innerHTML = '<span class="dot hollow"></span><span class="lbl">No data</span>'; chip.title = 'Nothing loaded yet';
 }
 
 async function setupAddFiles(list, forced) {

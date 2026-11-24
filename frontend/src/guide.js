@@ -60,9 +60,9 @@ function tourArt(i) {
     let s = gSlab(P, 80, -20, 10) + gSlab(P, 80, 14, 10) + gSlab(P, 80, 48, 10);
     for (let k = 0; k < 8; k++) { const q = P(-70 + k * 20, 72, 14); s += `<ellipse class="sm-chk" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" rx="3.4" ry="2" style="animation-delay:${(k * 0.15).toFixed(2)}s"/>`; }
     s += gBox(P, 0, 0, 48, 24, 16, 'sm-node');
-    s += smPill(P(0, 0, 100), `SHA-256 · ${DB.manifest.verified}/${DB.manifest.inputsHashed} matched`, 'ok');
+    s += smPill(P(0, 0, 100), `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged`, 'ok');
     s += smLine(P(60, 72, -26), P(60, 72, 48), 'sm-pipe') + gMove(P(60, 72, -26), P(60, 72, 48), 2.4, 0.2);
-    return gWrap(s, 'Inputs are hashed and checked before any rule runs');
+    return gWrap(s, 'Files are checked before any rule runs');
   }
   /* i === 3: people decide */
   let s = gSlab(P, 88, 0, 12) + gPanel(P, 0, 10, 34, 90, 60);
@@ -87,7 +87,7 @@ function tourSteps() {
       d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
       cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
     { k: 'Why you can rely on it', t: 'Every number traces back to a file',
-      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files matched their SHA-256 fingerprint, and the run passed its contract checks. If a check fails, no briefing is produced, and the screen says why.`,
+      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files are exactly the ones declared, and the review passed its checks. If a check fails, no briefing is produced, and the screen says why.`,
       cta: ['See the evidence', () => { tourClose(); goto('data'); }] },
     { k: 'Who decides', t: 'The system drafts. People decide.',
       d: `Nothing here executes a trade, moves cash or approves an exception. The ${DB.reviewQueue.length} review items wait for their owners.`,
@@ -159,8 +159,8 @@ function renderPrep() {
   const steps = [
     { k: 'exceptions', t: ex0 ? 'Review the top finding' : 'Review the findings', s: ex0 ? ex0.title : 'No findings in this run', attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
     { k: 'liq', t: 'Check cash against the floor', s: worst ? `${esc(worst.name)}: lowest ${moneyM(worst.lowestCash)}` : `Floor ${moneyM(DB.validationPolicy.liquidityFloor)}`, attr: 'data-prep-liq' },
-    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, unapproved', attr: 'data-goto="briefing"' },
-    { k: 'data', t: 'Confirm the data holds', s: `SHA-256 ${DB.manifest.verified}/${DB.manifest.inputsHashed} · ${V.failing.length ? V.failing.length + ' failing' : 'all checks pass'}`, attr: 'data-goto="data"' }
+    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, not approved', attr: 'data-goto="briefing"' },
+    { k: 'data', t: 'Confirm the data holds', s: V.failing.length ? `${V.failing.length} failing` : `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged · all checks pass`, attr: 'data-goto="data"' }
   ];
   const done = steps.filter(s => seen[s.k]).length;
   return `<section class="prep" id="prep" aria-label="Committee preparation">
@@ -178,42 +178,6 @@ document.addEventListener('click', e => {
   c?.classList.remove('flash'); void c?.offsetWidth; c?.classList.add('flash');
   b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
 });
-
-/* ---------- liquidity chart: base path, stress paths, floor ---------- */
-function liqChart() {
-  const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
-  const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
-  if (start == null || !DB.liquidity.length) return '';
-  const labels = ['Start', ...DB.liquidity.map(l => fmtDay(l.period))];
-  const series = [{ name: 'Forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' }];
-  const worst = facts().worstStress;
-  (DB.liquidityStress || []).forEach(s => series.push({ name: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }));
-  const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
-  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
-  const W = 440, H = 220, L = 46, R = 52, T = 14, B = 26;
-  const x = i => L + i * (W - L - R) / (labels.length - 1);
-  const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
-  const ticks = []; const step = Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) * ((hi - lo) / Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) > 5 ? 2 : 1);
-  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
-  const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-  const reduced = REDUCED();
-  return `<figure class="lc" id="liq-chart">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected cash from ${moneyM(start)}: forecast reaches ${moneyM(series[0].v.at(-1))}; floor ${moneyM(vp.liquidityFloor)}${worst ? `; worst stress ${esc(worst.name)} reaches ${moneyM(worst.lowestCash)}` : ''}.">
-      <rect class="lc-below" x="${L}" y="${y(vp.liquidityFloor).toFixed(1)}" width="${W - L - R}" height="${(H - B - y(vp.liquidityFloor)).toFixed(1)}"/>
-      ${ticks.map(v => `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lc-ax" x="${L - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${moneyM(v)}</text>`).join('')}
-      ${lo < 0 ? `<line class="lc-zero" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>` : ''}
-      <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${y(vp.liquidityFloor).toFixed(1)}" y2="${y(vp.liquidityFloor).toFixed(1)}"/>
-      <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(y(vp.liquidityFloor) - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
-      ${labels.map((l, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>`).join('')}
-      ${series.slice().reverse().map((s, k) => `<path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
-        ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"><title>${esc(s.name)} · ${esc(labels[i])}: ${money(v)}</title></circle>`).join('')}`).join('')}
-      ${ends.map(e => `<text class="lc-end ${e.s.cls}" x="${W - R + 8}" y="${(e.y + 4).toFixed(1)}">${moneyM(e.s.v.at(-1))}</text>`).join('')}
-    </svg>
-    <div class="lc-leg">${series.map(s => `<span class="${s.cls}"><i></i>${esc(s.name)}</span>`).join('')}<span class="floor"><i></i>Floor</span></div>
-    <figcaption>Solid line: the cash forecast supplied with the run. Dashed: the engine's stress scenarios from the same starting cash. Shaded: below the floor.</figcaption>
-  </figure>`;
-}
 
 /* ---------- figures settle in (CSS only: the text is always the true value) ---------- */
 function settleFigures() {

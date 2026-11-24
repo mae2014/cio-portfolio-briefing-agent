@@ -77,14 +77,13 @@ function decPanel(item) {
         <span class="note">Cannot be edited or deleted; a correction is a new entry. Executes nothing.</span></div>
       ${DEC.errors[item] ? `<div class="su-err dec-wide" role="alert">${esc(DEC.errors[item])}</div>` : ''}
     </form>`;
-  const head = decOk() && DEC.data.chain.count ? `<p class="note">Register verified · fingerprint <span class="mono" title="${esc(DEC.data.chain.head)}">${esc(short(DEC.data.chain.head))}</span>
-    <button class="btn ghost sm" data-copy="${esc(DEC.data.chain.head)}" data-copy-what="register fingerprint">Copy</button> Note it in the minutes: it reveals lines removed later.</p>` : '';
+  const head = decOk() && DEC.data.chain.count ? '<p class="note">Register checked. Its control code, to note in the minutes, is in Details.</p>' : '';
   return `${form}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
 }
 /* Detail of an exception: one panel per linked review item. */
 function decSections(excId) {
   return DB.reviewQueue.filter(r => r.linked === excId).map(r => `<div class="sec dec" data-dec-panel="${esc(r.id)}">
-    <div class="sec-h"><span class="sec-t">Record decision · <span class="mono">${esc(r.id)}</span></span>${decTag(r.id) || '<span class="sec-s">A statement by people; the draft stays unapproved</span>'}</div>${decPanel(r.id)}</div>`).join('');
+    <div class="sec-h"><span class="sec-t">Record decision</span>${decTag(r.id) || '<span class="sec-s">A statement by people; the draft stays unapproved</span>'}</div>${decPanel(r.id)}</div>`).join('');
 }
 /* Review queue: a button per row, and the same panel under the open row. */
 const decToggle = item => decReview() ? `<button class="btn sm dec-toggle" data-dec-toggle="${esc(item)}" aria-expanded="${DEC.open === item}">Record decision</button>` : '';
@@ -100,7 +99,7 @@ async function decSubmit(item) {
     const r = await fetch(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (DEC.id !== id) return;
-    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded on ${item}`); }
+    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
     else error = j.error || 'The decision was not recorded.';
   } catch (_) { error = 'No confirmation from the local engine. Reload to check before trying again.'; }
   if (DEC.id !== id) return;

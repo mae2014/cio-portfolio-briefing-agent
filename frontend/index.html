@@ -64,7 +64,7 @@ button{background:none;border:none;cursor:pointer}
 .brand .tag-line{font-size:12px;color:var(--ink-3)}
 .ws{margin:0 12px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;gap:2px}
 .ws .l{font-size:11.5px;color:var(--ink-3)}
-.ws .v{font-family:var(--mono);font-size:12px;color:var(--ink)}
+.ws .v{font-size:13px;line-height:1.4;color:var(--ink)} .ws .l:empty{display:none}
 .nav{padding:4px 12px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
 .nav-group{display:flex;flex-direction:column;gap:1px}
 .nav-label{font-size:11.5px;color:var(--ink-4);padding:0 8px 6px}
@@ -542,6 +542,20 @@ button{background:none;border:none;cursor:pointer}
 .dec-h{font-size:12px;color:var(--ink-3);margin:18px 0 10px} .dec-comment{white-space:pre-wrap;overflow-wrap:anywhere} .dec .tev .w{overflow-wrap:anywhere}
 .dec .btn.sm,.dec-cell .btn.sm{display:inline-flex;width:auto}
 .dec-cell{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .dec-row td{background:var(--canvas)} .dec-row:hover td{background:var(--canvas)}
+.sheet.details{left:auto;right:0;top:0;transform:none;width:min(560px,100%);height:100%;max-height:none;border-radius:0;overflow-y:auto}
+.details .h{position:sticky;top:0;background:var(--raised);z-index:1} .details section{padding:18px 20px;border-bottom:1px solid var(--line)} .details h3{font-size:14px;font-weight:500;margin:0 0 12px}
+.details .btn.sm,.ctx .btn.sm{display:inline-flex;width:auto} .details .kv{margin-top:14px} .details .v{overflow-wrap:anywhere} .details .sys{overflow-wrap:anywhere;margin-top:4px} .details .sec-h{margin-top:16px} .dt-links{display:flex;gap:8px;flex-wrap:wrap}
+.ctx .crumbs{min-width:0;flex:1} .ctx-right{flex:none}
+@media(max-width:860px){.ctx{padding:0 12px;gap:8px} .ctx-right{gap:2px} .ctx .kbar{padding:0 8px}}
+.help{position:relative} .help-menu{position:absolute;right:0;top:34px;min-width:170px;padding:6px;background:var(--raised);border:1px solid var(--line-2);border-radius:var(--r);z-index:60} .help-menu[hidden]{display:none} .help-menu button{display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px;color:var(--ink);border-radius:var(--r)} .help-menu button:hover{background:var(--surface)}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lc-plot{position:relative;border-radius:var(--r)} .lc-plot:focus-visible{outline:2px solid var(--ink-3);outline-offset:2px}
+.lc-s{transition:opacity .25s ease} .lc-s.off{opacity:0;pointer-events:none} .lc-s.off .lc-hit{pointer-events:none}
+.lc-hit{fill:transparent;cursor:pointer} .lc-hit:hover{fill:var(--crit-soft);stroke:var(--crit)}
+.lc-cursor{stroke:var(--ink-3);stroke-width:1;opacity:0;transition:opacity .15s ease;pointer-events:none} .lc-cursor.on{opacity:1}
+.lc-tip{position:absolute;top:0;left:0;max-width:100%;padding:10px 12px;background:var(--raised);border:1px solid var(--line-2);border-radius:var(--r);font-size:12px;color:var(--ink-2);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .15s ease;z-index:5} .lc-tip.on{opacity:1;visibility:visible}
+.lc-tip b{color:var(--ink);font-weight:500} .lc-tip table{border-collapse:collapse;margin-top:6px} .lc-tip th{font-weight:400;color:var(--ink-3);text-align:right;padding:0 0 3px 10px} .lc-tip td{padding:2px 0 2px 10px;text-align:right;font-variant-numeric:tabular-nums} .lc-tip td:first-child{text-align:left;padding-left:0} .lc-tip span{display:block;margin-top:6px;color:var(--ink-3)}
+.lc-leg button{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-3);padding:2px 4px;border-radius:var(--r)} .lc-leg button.worst{color:var(--crit)} .lc-leg button[aria-pressed="false"]{text-decoration:line-through;color:var(--ink-4)} .lc-leg button:hover{background:var(--hover)}
 .an{margin-bottom:20px} .sec.an{margin-bottom:0} .an .btn.sm{display:inline-flex;width:auto} .an .dec-actions .note{margin:0} .an .dec-alert{margin:14px 0 0}
 .an-text{margin-top:14px} .an-text .prose{margin-top:10px;max-width:75ch} .an-pre{margin:0 0 16px;padding:12px;max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--canvas);border:1px solid var(--line);border-radius:var(--r);font-size:12px;line-height:1.5}
 .an-revoke{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)} .an-name{background:var(--canvas);border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);font:400 13px var(--sans);padding:5px 9px;max-width:160px}
@@ -596,12 +610,10 @@ button{background:none;border:none;cursor:pointer}
       <span class="tag-line">Portfolio decision intelligence</span>
     </div>
     <div class="ws">
-      <span class="l">Active run</span>
       <span class="v" id="ws-run"></span>
       <span class="l" id="ws-period"></span>
     </div>
     <nav class="nav" id="nav"></nav>
-    <div class="side-foot" id="sys" aria-live="polite"></div>
   </aside>
 
   <div class="work">
@@ -613,11 +625,11 @@ button{background:none;border:none;cursor:pointer}
       <div class="ctx-right">
         <button class="kbar" id="open-palette" aria-label="Search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span class="lbl">Search exceptions, runs, pages</span><kbd>⌘K</kbd>
+          <span class="lbl">Search findings and pages</span><kbd>⌘K</kbd>
         </button>
-        <button class="src" id="src-chip" data-goto="data" data-scroll-to-id="run-source"></button>
-        <span class="ro" title="No trade can be executed and no formal approval issued here. Committee decisions are recorded beside a saved review; the engine output is read-only."><span class="dot hollow"></span>No execution</span>
-        <span class="clock" id="clock">--:--</span>
+        <button class="btn ghost sm" id="details-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="details">Details</button>
+        <div class="help"><button class="btn ghost sm" id="help-btn" aria-haspopup="true" aria-expanded="false" aria-controls="help-menu">Help</button>
+          <div class="help-menu" id="help-menu" hidden><button data-tour-open>Take the guide</button><button data-goto="system">How it works</button></div></div>
       </div>
     </header>
     <main class="main" id="main" tabindex="-1">
@@ -630,7 +642,7 @@ button{background:none;border:none;cursor:pointer}
 <div class="palette" id="palette" role="dialog" aria-label="Search">
   <div class="in">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--ink-3)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="pal-input" type="text" placeholder="Jump to a page, exception, review item or run" autocomplete="off" aria-label="Search query">
+    <input id="pal-input" type="text" placeholder="Jump to a page, a finding or a review item" autocomplete="off" aria-label="Search query">
     <span class="kbd">esc</span>
   </div>
   <div class="pres" id="pal-results" role="listbox"></div>
@@ -638,26 +650,30 @@ button{background:none;border:none;cursor:pointer}
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Export briefing">
   <div class="h">
-    <div><div class="card-t">Export browser summary</div><div class="card-s">Markdown · rendered from run_output.json · status draft, unapproved</div></div>
+    <div><div class="card-t">Export browser summary</div><div class="card-s">Text to copy · draft, not approved</div></div>
     <button class="btn ghost sm" id="sheet-close">Close</button>
   </div>
   <textarea id="sheet-text" readonly aria-label="Briefing markdown"></textarea>
-  <div class="f"><span>The authoritative draft is the engine&#39;s briefing.md. This summary carries its SHA-256 and the draft status.</span><button class="btn primary sm" id="sheet-copy">Copy markdown</button></div>
+  <div class="f"><span>The reference text is the draft saved with the review.</span><button class="btn primary sm" id="sheet-copy">Copy markdown</button></div>
 </div>
-<div class="sheet" id="err-sheet" role="dialog" aria-label="Run output rejected">
+<div class="sheet" id="err-sheet" role="dialog" aria-label="File refused">
   <div class="h">
-    <div><div class="card-t t-crit">Run output rejected</div><div class="card-s" id="err-sub"></div></div>
+    <div><div class="card-t t-crit">File refused</div><div class="card-s" id="err-sub"></div></div>
     <button class="btn ghost sm" data-close>Close</button>
   </div>
   <div id="err-list" style="max-height:56vh;overflow-y:auto;padding:14px 20px"></div>
-  <div class="f"><span>Nothing was loaded. The page still shows the previous data.</span><button class="btn sm" data-copy-contract>Copy contract template</button></div>
+  <div class="f"><span>Nothing was loaded. The page still shows the previous data.</span><button class="btn sm" data-copy-contract>Copy an example file</button></div>
+</div>
+<div class="sheet details" id="details" role="dialog" aria-modal="true" aria-label="Details">
+  <div class="h"><div><div class="card-t">Details</div><div class="card-s">Technical facts, for audit and support</div></div><button class="btn ghost sm" id="details-close">Close</button></div>
+  <div id="details-body"></div>
 </div>
 <input type="file" id="file-in" accept=".json,application/json" hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */
-const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261124T212143Z-c8869892d824","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261124T212143Z-c8869892d824."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261124T212143Z-c8869892d824."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261124T212143Z-c8869892d824."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261124T212143Z-c8869892d824."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261124T212143Z-c8869892d824."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-24 21:21 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261124T212143Z-c8869892d824"},"status":"OPEN","detected":"2026-11-24 21:21 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 21:21 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261124T212143Z-c8869892d824."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-24 21:21 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261124T212143Z-c8869892d824","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-24 21:21 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261124T212044Z-e84e20826f1b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212044Z-e84e20826f1b.json","started":"2026-11-24 21:20 UTC","errors":0},{"id":"20261124T200344Z-7a46a36479bc","status":"VALIDATED_ONLY","engine":"v0.2.1","findings":0,"approval":"NOT_APPLICABLE","briefingHash":"—","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200344Z-7a46a36479bc.json","started":"2026-11-24 20:03 UTC","errors":0},{"id":"20261124T200138Z-8d4f3b8361ed","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200138Z-8d4f3b8361ed.json","started":"2026-11-24 20:01 UTC","errors":0},{"id":"20261124T195915Z-e73ec49934cf","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195915Z-e73ec49934cf.json","started":"2026-11-24 19:59 UTC","errors":0},{"id":"20261124T195755Z-35198b1faef3","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195755Z-35198b1faef3.json","started":"2026-11-24 19:57 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261124T212143Z-c8869892d824.json"}};
+const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261124T221611Z-33d3a17b0f05","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options; NO trade authorization","timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261124T221611Z-33d3a17b0f05."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261124T221611Z-33d3a17b0f05."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261124T221611Z-33d3a17b0f05."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261124T221611Z-33d3a17b0f05."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261124T221611Z-33d3a17b0f05."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-24 22:16 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261124T221611Z-33d3a17b0f05"},"status":"OPEN","detected":"2026-11-24 22:16 UTC","trail":[{"state":"DETECTED","ts":"2026-11-24 22:16 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261124T221611Z-33d3a17b0f05."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options; NO trade authorization","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-24 22:16 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261124T221611Z-33d3a17b0f05","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-24 22:16 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261124T221523Z-d5f9a9374142","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221523Z-d5f9a9374142.json","started":"2026-11-24 22:15 UTC","errors":0},{"id":"20261124T221141Z-ec96ad5681fa","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221141Z-ec96ad5681fa.json","started":"2026-11-24 22:11 UTC","errors":0},{"id":"20261124T212143Z-c8869892d824","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212143Z-c8869892d824.json","started":"2026-11-24 21:21 UTC","errors":0},{"id":"20261124T212044Z-e84e20826f1b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212044Z-e84e20826f1b.json","started":"2026-11-24 21:20 UTC","errors":0},{"id":"20261124T200344Z-7a46a36479bc","status":"VALIDATED_ONLY","engine":"v0.2.1","findings":0,"approval":"NOT_APPLICABLE","briefingHash":"—","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200344Z-7a46a36479bc.json","started":"2026-11-24 20:03 UTC","errors":0},{"id":"20261124T200138Z-8d4f3b8361ed","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200138Z-8d4f3b8361ed.json","started":"2026-11-24 20:01 UTC","errors":0},{"id":"20261124T195915Z-e73ec49934cf","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195915Z-e73ec49934cf.json","started":"2026-11-24 19:59 UTC","errors":0},{"id":"20261124T195755Z-35198b1faef3","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195755Z-35198b1faef3.json","started":"2026-11-24 19:57 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","audit":"audit/20261124T221611Z-33d3a17b0f05.json"}};
 /* ============================================================
    CONTRACT RULES — pure functions, no DOM. Loaded by the page and by node (tests/test_rules_js_parity.py).
    Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
@@ -1134,9 +1150,9 @@ function tourArt(i) {
     let s = gSlab(P, 80, -20, 10) + gSlab(P, 80, 14, 10) + gSlab(P, 80, 48, 10);
     for (let k = 0; k < 8; k++) { const q = P(-70 + k * 20, 72, 14); s += `<ellipse class="sm-chk" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" rx="3.4" ry="2" style="animation-delay:${(k * 0.15).toFixed(2)}s"/>`; }
     s += gBox(P, 0, 0, 48, 24, 16, 'sm-node');
-    s += smPill(P(0, 0, 100), `SHA-256 · ${DB.manifest.verified}/${DB.manifest.inputsHashed} matched`, 'ok');
+    s += smPill(P(0, 0, 100), `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged`, 'ok');
     s += smLine(P(60, 72, -26), P(60, 72, 48), 'sm-pipe') + gMove(P(60, 72, -26), P(60, 72, 48), 2.4, 0.2);
-    return gWrap(s, 'Inputs are hashed and checked before any rule runs');
+    return gWrap(s, 'Files are checked before any rule runs');
   }
   /* i === 3: people decide */
   let s = gSlab(P, 88, 0, 12) + gPanel(P, 0, 10, 34, 90, 60);
@@ -1161,7 +1177,7 @@ function tourSteps() {
       d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
       cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
     { k: 'Why you can rely on it', t: 'Every number traces back to a file',
-      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files matched their SHA-256 fingerprint, and the run passed its contract checks. If a check fails, no briefing is produced, and the screen says why.`,
+      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files are exactly the ones declared, and the review passed its checks. If a check fails, no briefing is produced, and the screen says why.`,
       cta: ['See the evidence', () => { tourClose(); goto('data'); }] },
     { k: 'Who decides', t: 'The system drafts. People decide.',
       d: `Nothing here executes a trade, moves cash or approves an exception. The ${DB.reviewQueue.length} review items wait for their owners.`,
@@ -1233,8 +1249,8 @@ function renderPrep() {
   const steps = [
     { k: 'exceptions', t: ex0 ? 'Review the top finding' : 'Review the findings', s: ex0 ? ex0.title : 'No findings in this run', attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
     { k: 'liq', t: 'Check cash against the floor', s: worst ? `${esc(worst.name)}: lowest ${moneyM(worst.lowestCash)}` : `Floor ${moneyM(DB.validationPolicy.liquidityFloor)}`, attr: 'data-prep-liq' },
-    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, unapproved', attr: 'data-goto="briefing"' },
-    { k: 'data', t: 'Confirm the data holds', s: `SHA-256 ${DB.manifest.verified}/${DB.manifest.inputsHashed} · ${V.failing.length ? V.failing.length + ' failing' : 'all checks pass'}`, attr: 'data-goto="data"' }
+    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, not approved', attr: 'data-goto="briefing"' },
+    { k: 'data', t: 'Confirm the data holds', s: V.failing.length ? `${V.failing.length} failing` : `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged · all checks pass`, attr: 'data-goto="data"' }
   ];
   const done = steps.filter(s => seen[s.k]).length;
   return `<section class="prep" id="prep" aria-label="Committee preparation">
@@ -1252,42 +1268,6 @@ document.addEventListener('click', e => {
   c?.classList.remove('flash'); void c?.offsetWidth; c?.classList.add('flash');
   b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
 });
-
-/* ---------- liquidity chart: base path, stress paths, floor ---------- */
-function liqChart() {
-  const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
-  const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
-  if (start == null || !DB.liquidity.length) return '';
-  const labels = ['Start', ...DB.liquidity.map(l => fmtDay(l.period))];
-  const series = [{ name: 'Forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' }];
-  const worst = facts().worstStress;
-  (DB.liquidityStress || []).forEach(s => series.push({ name: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }));
-  const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
-  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
-  const W = 440, H = 220, L = 46, R = 52, T = 14, B = 26;
-  const x = i => L + i * (W - L - R) / (labels.length - 1);
-  const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
-  const ticks = []; const step = Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) * ((hi - lo) / Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))) > 5 ? 2 : 1);
-  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
-  const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
-  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-  const reduced = REDUCED();
-  return `<figure class="lc" id="liq-chart">
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected cash from ${moneyM(start)}: forecast reaches ${moneyM(series[0].v.at(-1))}; floor ${moneyM(vp.liquidityFloor)}${worst ? `; worst stress ${esc(worst.name)} reaches ${moneyM(worst.lowestCash)}` : ''}.">
-      <rect class="lc-below" x="${L}" y="${y(vp.liquidityFloor).toFixed(1)}" width="${W - L - R}" height="${(H - B - y(vp.liquidityFloor)).toFixed(1)}"/>
-      ${ticks.map(v => `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lc-ax" x="${L - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${moneyM(v)}</text>`).join('')}
-      ${lo < 0 ? `<line class="lc-zero" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>` : ''}
-      <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${y(vp.liquidityFloor).toFixed(1)}" y2="${y(vp.liquidityFloor).toFixed(1)}"/>
-      <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(y(vp.liquidityFloor) - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
-      ${labels.map((l, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(l)}</text>`).join('')}
-      ${series.slice().reverse().map((s, k) => `<path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
-        ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"><title>${esc(s.name)} · ${esc(labels[i])}: ${money(v)}</title></circle>`).join('')}`).join('')}
-      ${ends.map(e => `<text class="lc-end ${e.s.cls}" x="${W - R + 8}" y="${(e.y + 4).toFixed(1)}">${moneyM(e.s.v.at(-1))}</text>`).join('')}
-    </svg>
-    <div class="lc-leg">${series.map(s => `<span class="${s.cls}"><i></i>${esc(s.name)}</span>`).join('')}<span class="floor"><i></i>Floor</span></div>
-    <figcaption>Solid line: the cash forecast supplied with the run. Dashed: the engine's stress scenarios from the same starting cash. Shaded: below the floor.</figcaption>
-  </figure>`;
-}
 
 /* ---------- figures settle in (CSS only: the text is always the true value) ---------- */
 function settleFigures() {
@@ -1378,7 +1358,7 @@ function reviewsNav() {
   const cur = MODE === 'app' && SOURCE.kind === 'local' ? DB.reporting.runId : null;
   return `<div class="nav-group"><div class="nav-label">Your reviews</div>
     <button class="nav-item ${MODE === 'setup' ? 'active' : ''}" data-su-new>${icon('system')}<span>New review</span></button>
-    ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}" title="${esc(r.folder)}">
+    ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}">
       <span class="rv-d"></span><span class="rv-t"><b>${esc(r.institution || 'Review')}</b><small>${esc(fmtPeriodText(r.period))} · ${r.findings} finding${r.findings === 1 ? '' : 's'}</small></span></button>`).join('')}
   </div>`;
 }
@@ -1416,7 +1396,7 @@ function setupFileRow(x) {
     <div class="su-fh"><div><div class="su-ft">${esc(x.t)} <span class="mono mut3">${x.f}</span></div><div class="su-fd">${esc(x.d)}</div></div>${state}</div>
     <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
     ${st && st.err ? `<div class="su-err">${esc(st.err)}</div>` : ''}
-    ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)} · SHA-256 ${short(st.sha)}</div>` : ''}
+    ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)}</div>` : ''}
     <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? 'Replace' : 'Choose file'}</button>
       <button class="btn ghost sm" data-su-tpl="${x.f}">Download template</button>
       ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">Remove</button>` : ''}</div>
@@ -1433,7 +1413,7 @@ function renderSetup() {
     <div class="su-main">
       <div class="eyebrow"><span class="tag"><span class="dot hollow"></span>New workspace</span><span>Nothing loaded yet</span></div>
       <h1 class="title">Set up your first portfolio review</h1>
-      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and are not kept.</p>
+      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and saved there with the review.</p>
 
       <section class="su-step">
         <div class="su-sh"><span class="su-n">1</span><div><div class="card-t">The review</div><div class="card-s">Who it is for, the period it covers and the limits to apply</div></div></div>
@@ -1467,7 +1447,7 @@ function renderSetup() {
         ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
         ${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
-             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? `Engine v${esc(SETUP.server.engine)} on this computer.` : ''}</span></div>`
+             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? 'Runs on this computer.' : ''}</span></div>`
           : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
              <pre class="mono">pip install -e .\ncio-control serve</pre>It opens this workspace at <span class="mono">http://127.0.0.1:8765</span>; your files never leave the computer.</div>`}
       </section>
@@ -1477,7 +1457,7 @@ function renderSetup() {
       <div class="su-artbox">${setupArt()}</div>
       <div class="su-what">
         <div class="card-t">What happens when you run</div>
-        <ol><li>Each file is fingerprinted (SHA-256) and its columns, types and dates are checked.</li>
+        <ol><li>Each file is checked: its columns, types and dates.</li>
           <li>Your policy is applied: allocation bands, concentration cap, cash floor${SETUP.s.standard_stress ? ', liquidity stress' : ''}.</li>
           <li>Findings, review items and a draft briefing are produced. Nothing is approved or executed.</li></ol>
       </div>
@@ -1486,7 +1466,7 @@ function renderSetup() {
         ${SETUP.server ? `<p class="su-p">Each review you run is saved on this computer, with the files you added, in<br><span class="mono su-path">${esc(SETUP.server.workspace)}/reviews</span></p>
           ${SETUP.reviews.length ? `<div class="su-rv">${SETUP.reviews.slice(0, 5).map(r => `<button class="su-rvi" data-open-review="${esc(r.id)}"><span>${fmtReview(r)}</span><small>${r.findings} finding${r.findings === 1 ? '' : 's'}</small></button>`).join('')}</div>` : '<p class="su-p mut3">None yet: your first review will appear here and in the left bar.</p>'}`
           : '<p class="su-p">Nothing is kept when this page is opened as a file. Start the local engine to keep your reviews.</p>'}
-        <button class="btn ghost" data-load>Open a saved run output (.json)</button>
+        <button class="btn ghost" data-load>Open a saved review file</button>
       </div>
     </aside>
   </div>`;
@@ -1507,12 +1487,8 @@ function setupShell() {
   $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
     <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
   $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
-  $('#ws-run').textContent = 'No run yet';
+  $('#ws-run').textContent = 'No review yet';
   $('#ws-period').textContent = 'Add your data to begin';
-  $('#sys').innerHTML = `<div class="vstate"><span class="a mut3">NO DATA</span><span class="b">Nothing has been loaded or processed</span></div>
-    <div class="sys"><span class="dot ${SETUP.server ? 'ok' : ''}"></span>${SETUP.server ? `Local engine v${esc(SETUP.server.engine)}` : 'Local engine not detected'}</div>
-    ${SETUP.server ? `<div class="sys" title="${esc(SETUP.server.workspace)}"><span class="dot"></span>Reviews saved on this computer</div>` : ''}`;
-  const chip = $('#src-chip'); chip.className = 'src'; chip.innerHTML = '<span class="dot hollow"></span><span class="lbl">No data</span>'; chip.title = 'Nothing loaded yet';
 }
 
 async function setupAddFiles(list, forced) {
@@ -1674,14 +1650,13 @@ function decPanel(item) {
         <span class="note">Cannot be edited or deleted; a correction is a new entry. Executes nothing.</span></div>
       ${DEC.errors[item] ? `<div class="su-err dec-wide" role="alert">${esc(DEC.errors[item])}</div>` : ''}
     </form>`;
-  const head = decOk() && DEC.data.chain.count ? `<p class="note">Register verified · fingerprint <span class="mono" title="${esc(DEC.data.chain.head)}">${esc(short(DEC.data.chain.head))}</span>
-    <button class="btn ghost sm" data-copy="${esc(DEC.data.chain.head)}" data-copy-what="register fingerprint">Copy</button> Note it in the minutes: it reveals lines removed later.</p>` : '';
+  const head = decOk() && DEC.data.chain.count ? '<p class="note">Register checked. Its control code, to note in the minutes, is in Details.</p>' : '';
   return `${form}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
 }
 /* Detail of an exception: one panel per linked review item. */
 function decSections(excId) {
   return DB.reviewQueue.filter(r => r.linked === excId).map(r => `<div class="sec dec" data-dec-panel="${esc(r.id)}">
-    <div class="sec-h"><span class="sec-t">Record decision · <span class="mono">${esc(r.id)}</span></span>${decTag(r.id) || '<span class="sec-s">A statement by people; the draft stays unapproved</span>'}</div>${decPanel(r.id)}</div>`).join('');
+    <div class="sec-h"><span class="sec-t">Record decision</span>${decTag(r.id) || '<span class="sec-s">A statement by people; the draft stays unapproved</span>'}</div>${decPanel(r.id)}</div>`).join('');
 }
 /* Review queue: a button per row, and the same panel under the open row. */
 const decToggle = item => decReview() ? `<button class="btn sm dec-toggle" data-dec-toggle="${esc(item)}" aria-expanded="${DEC.open === item}">Record decision</button>` : '';
@@ -1697,7 +1672,7 @@ async function decSubmit(item) {
     const r = await fetch(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (DEC.id !== id) return;
-    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded on ${item}`); }
+    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
     else error = j.error || 'The decision was not recorded.';
   } catch (_) { error = 'No confirmation from the local engine. Reload to check before trying again.'; }
   if (DEC.id !== id) return;
@@ -1774,7 +1749,7 @@ async function anLoad() {
   decRefresh();
 }
 function anFieldsHtml() {
-  return `<table class="tbl tight"><thead><tr><th>Part of run_output.json</th><th>Fields sent</th></tr></thead><tbody>${Object.entries(AN.status.fields).map(([k, v]) =>
+  return `<table class="tbl tight"><thead><tr><th>Part of the review</th><th>Fields sent</th></tr></thead><tbody>${Object.entries(AN.status.fields).map(([k, v]) =>
     `<tr><td class="mono">${esc(k)}</td><td class="mono mut">${v.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>`;
 }
 function anConsentHtml() {
@@ -1865,6 +1840,168 @@ document.addEventListener('click', async e => {
     if (AN.id === id && AN.open) { AN.preview = j; decRefresh(); }
   }
 });
+/* ============================================================
+   LIQUIDITY CHART (interactive, no library)
+   Every figure is a value of the run; the gap is that value minus the floor of the same date. Nothing is interpolated:
+   the pointer snaps to the dates of the run. The scale never moves and text is never animated; only opacity is.
+   ============================================================ */
+const LC = { hidden: new Set(), i: null, series: [], points: [], geo: null };
+const lcSigned = n => (n > 0 ? '+' : n < 0 ? '−' : '') + money(Math.abs(n));
+const lcFinding = period => period && DB.exceptions.find(e => e.category === 'Liquidity' && (e.facts?.input_rows === `period = ${period}` || e.title.endsWith(' ' + period)));
+function liqChart() {
+  const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
+  const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
+  if (start == null || !DB.liquidity.length) return '';
+  LC.i = null;
+  LC.points = [{ label: 'Start', full: 'Start, at the data cutoff', period: null, floor: vp.liquidityFloor },
+    ...DB.liquidity.map(l => ({ label: fmtDay(l.period), full: `${fmtDay(l.period)} ${l.period.slice(0, 4)}`, period: l.period, floor: l.floor }))];
+  const worst = facts().worstStress;
+  const series = LC.series = [{ name: 'Forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' },
+    ...(DB.liquidityStress || []).map(s => ({ name: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }))];
+  const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
+  const W = 440, H = 220, L = 46, R = 52, T = 14, B = 26, n = LC.points.length;
+  const x = i => L + i * (W - L - R) / (n - 1);
+  const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
+  LC.geo = { x, W };
+  const ticks = []; const mag = Math.pow(10, Math.floor(Math.log10((hi - lo) || 1))), step = mag * ((hi - lo) / mag > 5 ? 2 : 1);
+  for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
+  const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  const endY = s => ends.find(e => e.s === s).y, reduced = REDUCED(), fl = y(vp.liquidityFloor);
+  const group = (s, k) => `<g class="lc-s ${LC.hidden.has(s.name) ? 'off' : ''}" data-series="${esc(s.name)}">
+      <path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
+      ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"/>`).join('')}
+      <text class="lc-end ${s.cls}" x="${W - R + 8}" y="${(endY(s) + 4).toFixed(1)}">${moneyM(s.v.at(-1))}</text>
+      ${s.v.map((v, i) => { const p = LC.points[i]; return v < p.floor && lcFinding(p.period) ? `<circle class="lc-hit" data-lc-period="${esc(p.period)}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="9"/>` : ''; }).join('')}</g>`;
+  return `<figure class="lc" id="liq-chart">
+    <div class="lc-plot" tabindex="0" role="group" aria-label="Projected cash by date. Use the left and right arrows to read each date, Enter to open its finding.">
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Projected cash from ${moneyM(start)}: forecast reaches ${moneyM(series[0].v.at(-1))}; floor ${moneyM(vp.liquidityFloor)}${worst ? `; worst stress ${esc(worst.name)} reaches ${moneyM(worst.lowestCash)}` : ''}.">
+      <rect class="lc-below" x="${L}" y="${fl.toFixed(1)}" width="${W - L - R}" height="${(H - B - fl).toFixed(1)}"/>
+      ${ticks.map(v => `<line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="lc-ax" x="${L - 8}" y="${(y(v) + 3.5).toFixed(1)}" text-anchor="end">${moneyM(v)}</text>`).join('')}
+      ${lo < 0 ? `<line class="lc-zero" x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"/>` : ''}
+      <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${fl.toFixed(1)}" y2="${fl.toFixed(1)}"/>
+      <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(fl - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
+      ${LC.points.map((p, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(p.label)}</text>`).join('')}
+      <line class="lc-cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
+      ${series.map((s, k) => [s, k]).reverse().map(([s, k]) => group(s, k)).join('')}
+    </svg><div class="lc-tip"></div></div>
+    <div class="lc-leg"><span class="base"><i></i>Forecast</span>${series.slice(1).map(s => `<button type="button" class="${s.cls}" data-lc-toggle="${esc(s.name)}" aria-pressed="${!LC.hidden.has(s.name)}"><i></i>${esc(s.name)}</button>`).join('')}<span class="floor"><i></i>Floor</span></div>
+    <div class="sr-only" aria-live="polite"></div>
+    <figcaption>Solid line: the cash forecast supplied with the review. Dashed: stress scenarios from the same starting cash; select one to hide or show it. Shaded: below the floor; select a point there to open its finding.</figcaption>
+  </figure>`;
+}
+LC.show = i => {
+  const tip = document.querySelector('.lc-tip'), cur = document.querySelector('.lc-cursor'); if (!tip || !LC.points[i]) return;
+  const p = LC.points[i], rows = LC.series.filter(s => !LC.hidden.has(s.name)), found = lcFinding(p.period) && rows.some(s => s.v[i] < p.floor);
+  LC.i = i;
+  tip.innerHTML = `<b>${esc(p.full)}</b><table><thead><tr><th></th><th>Cash</th><th>Against the ${moneyM(p.floor)} floor</th></tr></thead><tbody>${rows.map(s => `<tr data-tip="${esc(s.name)}"><td>${esc(s.name)}</td><td>${money(s.v[i])}</td><td class="${s.v[i] < p.floor ? 't-crit' : ''}">${lcSigned(s.v[i] - p.floor)}</td></tr>`).join('')}</tbody></table>${found ? '<span>Select a point below the floor, or press Enter, to open the finding.</span>' : ''}`;
+  tip.dataset.i = i;
+  const px = LC.geo.x(i); cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.classList.add('on');
+  tip.classList.add('on');
+  const w = tip.parentElement.clientWidth, at = px / LC.geo.W * w, tw = tip.offsetWidth;
+  tip.style.left = Math.max(0, Math.min(w - tw, at + 12 + tw > w ? at - 12 - tw : at + 12)) + 'px';
+};
+LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); };
+LC.say = () => { const l = document.querySelector('#liq-chart [aria-live]'), p = LC.points[LC.i]; if (l && p) l.textContent = `${p.full}. ` + LC.series.filter(s => !LC.hidden.has(s.name)).map(s => `${s.name}: ${money(s.v[LC.i])}, ${lcSigned(s.v[LC.i] - p.floor)} against the floor`).join('. '); };
+LC.open = i => { const p = LC.points[i], f = p && lcFinding(p.period); if (f && LC.series.some(s => !LC.hidden.has(s.name) && s.v[i] < p.floor)) goto('exceptions', f.id); };
+document.addEventListener('pointermove', e => {
+  const plot = e.target.closest && e.target.closest('.lc-plot');
+  if (!plot) { if (LC.i !== null && document.activeElement !== document.querySelector('.lc-plot')) LC.hide(); return; }
+  const r = plot.querySelector('svg').getBoundingClientRect(), px = (e.clientX - r.left) / r.width * LC.geo.W;
+  let best = 0; LC.points.forEach((_, i) => { if (Math.abs(LC.geo.x(i) - px) < Math.abs(LC.geo.x(best) - px)) best = i; });
+  if (best !== LC.i) LC.show(best);
+});
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  const hit = t.closest('.lc-hit');
+  if (hit) { const f = lcFinding(hit.dataset.lcPeriod); if (f) goto('exceptions', f.id); return; }
+  const b = t.closest('[data-lc-toggle]'); if (!b) return;
+  const name = b.dataset.lcToggle, on = LC.hidden.has(name);
+  on ? LC.hidden.delete(name) : LC.hidden.add(name);
+  b.setAttribute('aria-pressed', String(on));
+  document.querySelectorAll('.lc-s').forEach(g => { if (g.dataset.series === name) g.classList.toggle('off', !on); });
+  if (LC.i !== null) LC.show(LC.i);
+});
+document.addEventListener('keydown', e => {
+  if (!e.target.classList?.contains('lc-plot')) return;
+  const last = LC.points.length - 1, to = { ArrowRight: LC.i === null ? 0 : Math.min(last, LC.i + 1), ArrowLeft: LC.i === null ? last : Math.max(0, LC.i - 1), Home: 0, End: last }[e.key];
+  if (to !== undefined) { e.preventDefault(); e.stopPropagation(); LC.show(to); LC.say(); }
+  else if (e.key === 'Enter' && LC.i !== null) { e.preventDefault(); LC.open(LC.i); }
+  else if (e.key === 'Escape') LC.hide();
+});
+document.addEventListener('focusout', e => { if (e.target.classList?.contains('lc-plot')) LC.hide(); });
+/* ============================================================
+   DETAILS AND HELP
+   Technical facts live here: identifiers, states, fingerprints, sources. Main screens use plain words only.
+   ============================================================ */
+const DETAIL_PAGES = [['runs', 'Runs and audit'], ['checks', 'Technical checks'], ['system', 'How it works']];
+const dtRow = (k, v) => `<div><div class="k">${esc(k)}</div><div class="v m">${v}</div></div>`;
+const dtCopy = (v, what) => v ? `${esc(v)} <button class="btn ghost sm" data-copy="${esc(v)}" data-copy-what="${esc(what)}">Copy</button>` : '—';
+
+function detailsReview() {
+  const r = DB.reporting, blocked = V.state === 'BLOCKED_DATA_QUALITY';
+  return `<section><h3>This review</h3>
+    <div id="sys"><div class="vstate ${blocked ? 'blocked' : ''}">
+      <span class="a ${blocked ? 't-crit' : V.state === 'BUNDLED_SAMPLE' ? 't-warn' : 't-info'}">${V.state}</span>
+      <span class="b">${esc(VSTATE_TEXT[V.state]())}</span></div>
+      <div class="sys">${SOURCE.kind === 'bundled' ? 'Synthetic sample data, bundled with the page' : SOURCE.kind === 'local' ? 'Your files · processed on this computer' : `Imported file · unattested · ${esc(SOURCE.name)}`}</div>
+      <div class="sys">${esc(r.engineVersion.replace(/^.* v/, 'Engine v'))}</div>
+      ${SOURCE.kind === 'local' && SOURCE.folder ? `<div class="sys">Saved on this computer</div><div class="sys mono">${esc(SOURCE.folder)}</div>` : ''}</div>
+    <div class="kv">
+      ${dtRow('Run', dtCopy(r.runId, 'run ID'))}${dtRow('Data cutoff', esc(r.cutoffLocal || r.cutoff))}
+      ${dtRow('Dataset', esc(r.datasetId || '—'))}${dtRow('Policy version', esc(r.policyVersion ?? 'not provided'))}
+      ${dtRow('Engine', esc(r.engineVersion))}${dtRow('Contract', 'v' + esc(DB.contractVersion))}
+      ${dtRow(`Briefing (${DB.artifacts?.briefing || 'briefing.md'}) SHA-256`, dtCopy(DB.artifacts?.briefingSha256, 'briefing SHA-256'))}
+      ${dtRow('Manifest SHA-256', dtCopy(DB.manifest.fullHash, 'manifest hash'))}
+      ${dtRow('Audit record', esc(DB.artifacts?.audit || '—'))}${dtRow('Source files matched by SHA-256', `${DB.manifest.verified}/${DB.manifest.inputsHashed}`)}
+    </div></section>`;
+}
+function detailsDecisions() {
+  if (!DEC.data || !DEC.data.chain.count) return '';
+  return `<section><h3>Decision register</h3><div class="kv">${dtRow('Fingerprint (SHA-256 of the last line)', dtCopy(DEC.data.chain.head, 'register fingerprint'))}${dtRow('Entries', DEC.data.chain.count)}</div>
+    <p class="note">Note the fingerprint in the minutes: it reveals lines removed later.</p></section>`;
+}
+function detailsFinding() {
+  if (currentRoute !== 'exceptions') return '';
+  const s = DB.exceptions.find(e => e.id === EXC_STATE.sel); if (!s) return '';
+  const items = DB.reviewQueue.filter(r => r.linked === s.id);
+  return `<section><h3>Selected finding</h3><p class="prose">${esc(s.title)}</p>
+    <div class="kv">${dtRow('Identifier', dtCopy(s.id, 'ID'))}${dtRow('Review item', items.map(r => esc(r.id)).join(', ') || 'None')}
+      ${dtRow('Rule', esc(s.rule))}${dtRow('Rule reference', esc(s.ruleRef))}
+      ${dtRow('Input files', sourcesOf(s).map(f => `${esc(f)} <span class="${V.failingFiles.includes(f) ? 't-warn' : 't-ok'}">${V.failingFiles.includes(f) ? 'fails' : 'passes'}</span>`).join('<br>'))}
+      ${dtRow('Run', `<a href="#" data-goto-run="${esc(s.facts.run)}">${esc(s.facts.run)}</a>`)}</div>
+    <div class="dec-h">Trail · recorded events only</div>
+    <div class="trail">${(s.trail || []).map(t => `<div class="tev"><span class="p"></span><div><div class="h"><b>${esc(label(t.state))}</b><span class="mono mut3">${esc(t.ts)}</span></div><div class="w">${esc(t.note)}</div></div></div>`).join('') || '<p class="mut">No events recorded.</p>'}</div>
+    <div class="sec-h"><span class="sec-t">System facts</span><button class="btn sm" data-copy-json="${esc(s.id)}">Copy JSON</button></div>
+    <div class="scroll-x"><table class="tbl facts"><tbody>${Object.entries(s.facts).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function detailsRules() {
+  return `<section><h3>Rule to finding to review item</h3>${DB.exceptions.length ? DB.exceptions.map(e => { const r = DB.reviewQueue.find(x => x.linked === e.id); return `<div class="link-row"><span class="mono">${esc(e.rule)}</span><span class="mut3">→</span><a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>${r ? `<span class="mut3">→ ${esc(r.id)}</span>` : ''}</div>`; }).join('') : '<p class="mut">No findings in this run.</p>'}</section>`;
+}
+function renderDetails() {
+  const body = MODE === 'setup'
+    ? `<section><h3>Workspace</h3><div class="kv">${dtRow('Local engine', SETUP.server ? `Engine v${esc(SETUP.server.engine)}` : 'Not detected')}${dtRow('Reviews saved in', SETUP.server ? esc(SETUP.server.workspace) + '/reviews' : '—')}</div></section>`
+    : detailsFinding() + detailsReview() + detailsDecisions() + detailsRules()
+      + `<section><h3>Technical pages</h3><div class="dt-links">${DETAIL_PAGES.map(([k, l]) => `<button class="btn sm" data-goto="${k}">${esc(l)}</button>`).join('')}</div></section>`;
+  $('#details-body').innerHTML = body;
+}
+function detailsOpen() { helpClose(); renderDetails(); openOverlay('#details'); $('#details-close').focus(); $('#details-btn').setAttribute('aria-expanded', 'true'); }
+function helpClose() { $('#help-menu').hidden = true; $('#help-btn').setAttribute('aria-expanded', 'false'); }
+function helpToggle() { const open = $('#help-menu').hidden; $('#help-menu').hidden = !open; $('#help-btn').setAttribute('aria-expanded', String(open)); if (open) $('#help-menu button')?.focus(); }
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('#details-btn')) { detailsOpen(); return; }
+  if (t.closest('#help-btn')) { helpToggle(); return; }
+  if (!$('#help-menu').hidden) helpClose();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#help-menu').hidden) { helpClose(); $('#help-btn').focus(); return; }
+  if (e.key !== 'Tab' || !$('#details').classList.contains('open')) return;
+  const f = [...$('#details').querySelectorAll('button,a[href]')].filter(x => x.getClientRects().length), i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+  else if (!e.shiftKey && (i === f.length - 1 || i < 0)) { e.preventDefault(); f[0].focus(); }
+});
 
 /* ============================================================
    DATA SOURCE
@@ -1885,8 +2022,8 @@ const SEV_TONE = {CRITICAL:'crit',HIGH:'warn',MEDIUM:'info',LOW:''};
 const ST_TONE = {OPEN:'',INVESTIGATING:'warn',ACKNOWLEDGED:'warn',PROPOSED:'info',VALID:'ok',VERIFIED:'ok',STALE:'warn',PARTIAL:'warn',INVALID:'crit',
   DRAFT_CREATED:'ok',VALIDATED_ONLY:'info',DRAFT_UNAPPROVED:'crit',BLOCKED_DATA_QUALITY:'crit',BUNDLED_SAMPLE:'warn',IMPORTED_UNVERIFIED:'info',
   BREACH:'crit',WATCH:'warn',OK:'ok',CONSTRAINT:'crit',EXEMPT:''};
-const LABELS = {DRAFT_UNAPPROVED:'Draft · unapproved',BLOCKED_DATA_QUALITY:'Blocked · data quality',BUNDLED_SAMPLE:'Bundled sample run',
-  IMPORTED_UNVERIFIED:'Imported · provenance unverified',DRAFT_CREATED:'Draft created',VALIDATED_ONLY:'Validated only'};
+const LABELS = {DRAFT_UNAPPROVED:'Draft, not approved',BLOCKED_DATA_QUALITY:'Checks failed',BUNDLED_SAMPLE:'Sample data',
+  IMPORTED_UNVERIFIED:'Not independently checked',CONSTRAINT:'Below floor',VALID:'Passes',VERIFIED:'Passes',STALE:'Too old',PARTIAL:'Incomplete',INVALID:'Not usable',DRAFT_CREATED:'Draft created',VALIDATED_ONLY:'Validated only'};
 const label = s => LABELS[s] || (String(s).charAt(0) + String(s).slice(1).toLowerCase()).replace(/_/g,' ');
 const tag = (s, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(label(s))}</span>`;
 const sevTag = s => s==null ? '<span class="tag" title="The engine does not assign severity; the committee does"><span class="dot hollow"></span>Severity pending</span>' : tag(s, SEV_TONE[s]);
@@ -1941,8 +2078,8 @@ const liqFiles = () => ['liquidity.csv','portfolio.csv'].filter(f=>DB.inputs.som
 const liqProvisional = () => liqFiles().some(f=>V.failingFiles.includes(f));
 const checkOf = f => V.checks.find(c=>c.file===f);
 const failText = c => c.ageIssue ? c.ageIssue
-  : c.hashed==='FAIL' ? 'not matched to its declared SHA-256 by the engine'
-  : c.schema==='FAIL' ? 'flagged with an invalid schema'
+  : c.hashed==='FAIL' ? 'not the file that was declared'
+  : c.schema==='FAIL' ? 'not in the expected format'
   : c.computed==='STALE' ? `${fmtH(c.ageH)} old at cutoff against a ${DB.validationPolicy.freshnessMaxH}h limit`
   : c.computed==='PARTIAL' ? `${c.pct}% complete` : 'failing validation';
 const VSTATE_TEXT = {
@@ -1974,13 +2111,13 @@ async function loadFile(file){
   DB = data;
   SOURCE = { kind:'imported', name:file.name, bytes:buf.byteLength, sha256: await sha256Hex(buf), loadedAt:new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC' };
   MODE = 'app'; resetState();
-  toast(`Imported ${file.name}: structurally valid, provenance unverified`);
+  toast(`Opened ${file.name}: its format is valid; where it comes from is not checked`);
   goto('data');
 }
 function revertBundled(){
   DB = JSON.parse(JSON.stringify(BUNDLED));
   SOURCE = { kind:'bundled', name:'Bundled sample run (data/sample)', bytes:null, sha256:null, loadedAt:null };
-  resetState(); toast('Back on the bundled sample run'); render();
+  resetState(); toast('Back to the sample'); render();
 }
 function showErrors(name, errs){
   $('#err-sub').textContent = `${name} · ${plural(errs.length,'problem')}`;
@@ -2003,10 +2140,7 @@ function rangebar(p){
   </div>`;
 }
 const bandTag = p => p.status==='BREACH' ? tag('Breach','crit') : p.status==='WATCH' ? tag('Watch','warn') : tag('Within','ok');
-const provTag = e => { const f = provisionalBy(e); return f.length ? `<span class="tag warn" title="Depends on ${esc(f.join(', '))}, which fails validation"><span class="dot warn"></span>Provisional</span>` : ''; };
-
-function clockTick(){ $('#clock').textContent = new Date().toTimeString().slice(0,5) + ' local'; }
-setInterval(clockTick, 15000); clockTick();
+const provTag = e => { const f = provisionalBy(e); return f.length ? `<span class="tag warn" title="Depends on ${esc(f.join(', '))}, which fails its checks"><span class="dot warn"></span>Provisional</span>` : ''; };
 
 /* ============================================================
    SHELL
@@ -2024,9 +2158,9 @@ const icon = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" s
 const NAV = [
   ['Monitor', [['overview','Overview'],['exceptions','Exceptions'],['policy','Policy & limits']]],
   ['Report',  [['briefing','IC briefing']]],
-  ['Evidence',[['data','Data quality'],['runs','Runs & audit'],['system','How it works']]]
+  ['Evidence',[['data','Data quality']]]
 ];
-const PAGE_NAME = Object.fromEntries(NAV.flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
+const PAGE_NAME = Object.fromEntries([...NAV, ['Details', DETAIL_PAGES]].flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
 
 function renderShell(){
   const openCount = DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length;
@@ -2035,35 +2169,23 @@ function renderShell(){
       ${items.map(([k,l])=>`<button class="nav-item ${k===currentRoute?'active':''}" data-nav="${k}" aria-current="${k===currentRoute?'page':'false'}">
         ${icon(k)}<span>${esc(l)}</span>${k==='exceptions'?`<span class="count">${openCount}</span>`:k==='data'&&V.failing.length?`<span class="count t-crit">${V.failing.length}</span>`:''}
       </button>`).join('')}
-    </div>`).join('');
+    </div>`).join('') + (SETUP.server ? '' : `<div class="nav-group"><button class="nav-item" data-su-new>${icon('system')}<span>New review</span></button></div>`);
   const [g,l] = PAGE_NAME[currentRoute];
   $('#crumbs').innerHTML = `<span>${g}</span><span>/</span><b>${esc(l)}</b>`;
-  $('#ws-run').textContent = DB.reporting.runId;
-  $('#ws-period').textContent = `${fmtPeriod()} · cutoff ${DB.reporting.cutoff.slice(11)}`;
-  $('#sys').innerHTML = `
-    <div class="vstate ${V.state==='BLOCKED_DATA_QUALITY'?'blocked':''}">
-      <span class="a ${V.state==='BLOCKED_DATA_QUALITY'?'t-crit':V.state==='BUNDLED_SAMPLE'?'t-warn':'t-info'}">${V.state}</span>
-      <span class="b">${V.state==='BLOCKED_DATA_QUALITY'?`Verification blocked by ${esc(V.failingFiles.join(', '))}`:V.state==='BUNDLED_SAMPLE'?'Engine run on synthetic sample data':SOURCE.kind==='local'?'Engine run on your files · source values unverified':'Structurally validated · provenance not verified'}</span>
-    </div>
-    <div class="sys"><span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span>${SOURCE.kind==='bundled'?'Synthetic sample data':SOURCE.kind==='local'?'Your files · processed on this computer':'Imported file · unattested'}</div>
-    <div class="sys"><span class="dot"></span>${esc(DB.reporting.engineVersion.replace(/^.* v/,'Engine v'))}</div>
-    ${SOURCE.kind==='local'&&SOURCE.folder?`<div class="sys" title="${esc(SOURCE.folder)}"><span class="dot ok"></span>Saved on this computer</div>`:''}
-    ${SETUP.server?'':'<button class="sys-new" data-su-new>Start a new review</button>'}`;
-  const chip = $('#src-chip');
-  chip.className = 'src ' + (SOURCE.kind==='bundled'?'fixture':'');
-  chip.innerHTML = `<span class="dot ${SOURCE.kind==='bundled'?'warn':'info'}"></span><span class="lbl">${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your data':esc(SOURCE.name)}</span>`;
-  chip.title = SOURCE.kind==='bundled' ? 'Showing the engine run on data/sample bundled with this page. Import another run output on the Data quality page.' : SOURCE.kind==='local' ? `Engine run on the files you added for ${SOURCE.name}; source values not independently verified` : `Imported ${SOURCE.name}: structurally validated, provenance not independently verified`;
+  $('#ws-run').textContent = `${DB.reporting.institution || 'Review'} · review ${fmtPeriod()}`;
+  $('#ws-period').innerHTML = [SOURCE.kind==='bundled' ? '<span class="t-warn">Sample data</span>' : SOURCE.kind==='imported' ? 'Opened from a file' : '',
+    V.failing.length ? `<span class="t-crit">Checks failed: ${esc(V.failingFiles.join(', '))}</span>` : ''].filter(Boolean).join('<br>');
+  if($('#details').classList.contains('open')) renderDetails();
 }
+/* "Private Equity outside its range": the title of a finding, in words for a button. */
+/* Title of a review item: the finding's words instead of its identifier. */
+const itemLabel = r => { const e = DB.exceptions.find(x => x.id === r.linked); return e ? String(r.item).split(e.id).join(e.title) : r.item; };
+const viewLabel = e => e.title.replace(/ allocation outside permitted range$/, ' outside its range').replace(/ above asset-class concentration cap$/, ' above its cap')
+  .replace(/^Projected cash below floor on (\S+)$/, (_, d) => `Cash below the floor on ${fmtDay(d)}`);
 const srcState = () => (V.state==='BUNDLED_SAMPLE' ? '' : stTag(V.state)) + sourceLine();
-const foot = () => `<div class="foot">
-  <span>Decision support only · no trade execution · no approval authority</span>
-  <span class="pipe">${['Ingest','Validate','Rules','Exceptions','Review','Briefing','Audit'].map(s=>`<span>${s}</span>`).join('<i>→</i>')}</span>
-</div>`;
-const sourceLine = () => SOURCE.kind==='local'
-  ? `<span class="tag info" title="Engine run on this computer on the files you added; source values not independently verified"><span class="dot info"></span>Your data · ${esc(SOURCE.name)}</span>`
-  : SOURCE.kind==='bundled'
-  ? `<span class="tag warn" title="Real engine run on synthetic data, bundled with the page"><span class="dot warn"></span>Sample run · synthetic data</span>`
-  : `<span class="tag info" title="Structurally validated; provenance not independently verified"><span class="dot info"></span>Imported · ${esc(SOURCE.name)}</span>`;
+const foot = () => `<div class="foot"><span>${SOURCE.kind==='bundled' ? 'Sample data: invented figures' : SOURCE.kind==='local' ? 'Based on your files' : 'Opened from a file'}; figures not independently checked · Draft, not approved</span>
+  <span>Decision support only · no trade, no formal approval</span></div>`;
+const sourceLine = () => SOURCE.kind==='bundled' ? `<span class="tag warn"><span class="dot warn"></span>Sample data</span>` : SOURCE.kind==='imported' ? `<span class="tag info"><span class="dot info"></span>Opened from a file</span>` : '';
 
 /* ============================================================
    DERIVED FACTS (counts only; every figure comes from the run output)
@@ -2102,7 +2224,7 @@ function renderOverview(){
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Reporting period ${fmtPeriod()}</span><span>·</span><span class="mono">${esc(DB.reporting.runId)}</span></div>
+      <div class="eyebrow">${sourceLine()}<span>Reporting period ${fmtPeriod()}</span></div>
       <h1 class="title">Portfolio overview</h1>
       <p class="lede">${esc(DB.reporting.institution || '')}${DB.reporting.institution?' · ':''}where the portfolio stands against policy, what needs a decision, and how far the underlying data can be trusted.</p>
     </div>
@@ -2119,14 +2241,14 @@ function renderOverview(){
       <div class="s">${esc(sentence.charAt(0).toUpperCase()+sentence.slice(1))}</div>
       <p class="d">
         ${F.allocBreaches.map(p=>`${esc(p.asset)} is at <b>${pct(p.current)}</b> against a ${pct(p.min)} – ${pct(p.max)} range.`).join(' ')}
-        ${F.constraints.length?`Projected cash falls to <b>${money(F.lowest.projectedCash)}</b> against a ${money(vp.liquidityFloor)} floor${F.liqExc?` (<a href="#" data-goto-exc="${esc(F.liqExc.id)}" class="mono">${esc(F.liqExc.id)}</a>)`:''}.`:''}
+        ${F.constraints.length?`Projected cash falls to <b>${money(F.lowest.projectedCash)}</b> against a ${money(vp.liquidityFloor)} floor${F.liqExc?` (<a href="#" data-goto-exc="${esc(F.liqExc.id)}">view the finding</a>)`:''}.`:''}
         ${F.worstStress?`Under the <b>${esc(F.worstStress.name)}</b> stress scenario, projected cash reaches <b>${money(F.worstStress.lowestCash)}</b>${F.worstStress.lowestCash<0?', below zero':''}.`:''}
         ${plural(DB.reviewQueue.length,'item')} proposed for human review; ${decProgress()?esc(decProgress()):'none approved'}.
-        ${V.failing.length?`<b class="t-warn">Verification is blocked:</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span> is ${esc(failText(c))}`).join('; ')}. Dependent findings are provisional.`:''}
+        ${V.failing.length?`<b class="t-warn">Checks failed:</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span> is ${esc(failText(c))}`).join('; ')}. Dependent findings are provisional.`:''}
       </p>
     </div>
     <div class="actions" style="flex-direction:column;align-items:stretch">
-      ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">Inspect ${esc(e.id)}</button>`).join('')}
+      ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">View: ${esc(viewLabel(e))}</button>`).join('')}
     </div>
   </section>
 
@@ -2138,13 +2260,13 @@ function renderOverview(){
     <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
     <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>Allocation breaches</span><span class="v">${F.allocBreaches.length}</span><span class="x">${F.watch.length} on watch · ${F.concBreaches.length} above cap</span></button>
     <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>Lowest projected cash</span><span class="v">${moneyM(F.lowest.projectedCash)}</span><span class="x">Floor ${moneyM(vp.liquidityFloor)} ${esc(DB.reporting.currency)} · ${fmtDay(F.lowest.period)}${liqProvisional()?' · provisional':''}</span></button>
-    <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Inputs passing validation</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} fail · verification blocked`:'Re-checked in browser'}</span></button>
-    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x" id="dec-progress">${decProgress()?esc(decProgress()):'0 approved'} · draft unapproved</span></button>
+    <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Files passing their checks</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} failing`:'All checks pass'}</span></button>
+    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x" id="dec-progress">${decProgress()?esc(decProgress()):'0 approved'} · draft, not approved</span></button>
   </div>
 
   <div class="grid">
     <section class="card c7">
-      <div class="card-h"><div><div class="card-t">Allocation against policy</div><div class="card-s">Bar shows the permitted band, tick the target, dot the current weight · status computed by the engine</div></div>
+      <div class="card-h"><div><div class="card-t">Allocation against policy</div><div class="card-s">Bar: permitted range · tick: target · dot: current weight</div></div>
         <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
       <div class="scroll-x"><table class="tbl tight">
         <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Current</th><th class="num">Drift</th><th style="width:170px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
@@ -2180,13 +2302,13 @@ function renderOverview(){
     </section>
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Findings in engine order</div><div class="card-s">First ${Math.min(4,F.ex.length)} of ${F.ex.length} in the register</div></div>
+      <div class="card-h"><div><div class="card-t">Findings</div><div class="card-s">First ${Math.min(4,F.ex.length)} of ${F.ex.length} in the register</div></div>
         <button class="btn ghost sm" data-goto="exceptions">View all</button></div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>Finding</th><th class="num">Observed</th><th>Rating</th></tr></thead>
         <tbody>${F.ex.length?'':'<tr><td colspan="3" class="mut">No findings in this run.</td></tr>'}${F.ex.slice(0,4).map(e=>`
           <tr class="link" data-goto-exc="${esc(e.id)}">
-            <td>${esc(e.title)}<div class="sub"><span class="mono">${esc(e.id)}</span> · ${esc(e.category)}${provisionalBy(e).length?' · <span class="t-warn">provisional</span>':''}</div></td>
+            <td>${esc(e.title)}<div class="sub">${esc(e.category)}${provisionalBy(e).length?' · <span class="t-warn">provisional</span>':''}</div></td>
             <td class="num">${esc(e.observed)}</td>
             <td>${sevTag(e.severity)}</td></tr>`).join('')}
         </tbody></table></div>
@@ -2199,39 +2321,39 @@ function renderOverview(){
         <thead><tr><th>Item</th><th>Authority</th><th class="num">Due</th></tr></thead>
         <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="3" class="mut">No decisions required.</td></tr>'}${DB.reviewQueue.map(r=>{ const dd = daysAfterCutoff(r.due); return `
           <tr class="link" data-goto-exc="${esc(r.linked)}">
-            <td>${esc(r.item)}<div class="sub"><span class="mono">${esc(r.id)}</span> · ${esc(r.owner)}</div></td>
+            <td>${esc(itemLabel(r))}<div class="sub">${esc(r.owner)}</div></td>
             <td class="mut">${esc(r.authority)}<div class="dec-cell">${decTag(r.id)}${decToggle(r.id)}</div></td>
             <td class="num ${dd!==null&&dd<=4?'t-warn':''}">${fmtDay(r.due)}${dd!==null?`<div class="sub">cutoff +${dd}d</div>`:''}</td></tr>${decRow(r.id,3)}`;}).join('')}
         </tbody></table></div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Manager oversight</div><div class="card-s">Watch-list entries from managers.csv</div></div></div>
+      <div class="card-h"><div><div class="card-t">Manager oversight</div><div class="card-s">On the manager watch list</div></div></div>
       <div class="card-b">
         ${F.managers.length ? F.managers.map(e=>`<div class="mgr"><div class="n"><span>${esc(e.title)}</span>${tag('Watch list','warn',false)}</div>
-          <div class="w">${esc(e.risk)} <a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a></div></div>`).join('')
+          <div class="w">${esc(e.risk)} <a href="#" data-goto-exc="${esc(e.id)}">View</a></div></div>`).join('')
           : '<p class="mut" style="font-size:13px">No manager on the watch list in this run.</p>'}
         <p class="note">Organisational signals only. The engine copies supplied returns into the briefing but does not compute portfolio performance.</p>
       </div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Input validation</div><div class="card-s">Engine checks, re-checked in the browser</div></div>
+      <div class="card-h"><div><div class="card-t">Checks on your files</div><div class="card-s">Done before the review, repeated on this screen</div></div>
         <button class="btn ghost sm" data-goto="data">Details</button></div>
       <div class="card-b"><div class="rows">
         ${V.checks.map(c=>`<div class="rowi"><span class="dot ${ST_TONE[c.computed]||''}"></span><span class="mono" style="flex:1">${esc(c.file)}</span><span class="${c.mismatch?'t-warn':'mut3'}" style="font-size:12px">${esc(label(c.computed))}${c.mismatch?' *':''}</span></div>`).join('')}
       </div>
-      ${V.mismatches.length?`<p class="note">* The file declares a different status for ${plural(V.mismatches.length,'input')}. The re-checked result is shown.</p>`:''}</div>
+      ${V.mismatches.length?`<p class="note">* The file declares another status for ${plural(V.mismatches.length,'file')}. The result of the check done here is shown.</p>`:''}</div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Briefing readiness</div><div class="card-s">Two separate gates: verification and approval</div></div>
+      <div class="card-h"><div><div class="card-t">Briefing readiness</div><div class="card-s">Checks on the data, and approval by people</div></div>
         <button class="btn primary sm" data-goto="briefing">Open</button></div>
       <div class="card-b">
-        <div class="kvl"><span>Verification</span>${stTag(V.state)}</div>
+        <div class="kvl"><span>Data</span>${stTag(V.state)}</div>
         <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
-        <div class="check" style="margin-top:6px"><span class="i t-ok">✓</span>Draft written by the engine · <span class="mono">${esc(short(DB.artifacts?.briefingSha256||''))}</span></div>
-        <div class="check"><span class="i t-ok">✓</span>${plural(DB.exceptions.length,'finding')} bound to run ${esc(DB.reporting.runId.slice(-12))}</div>
+        <div class="check" style="margin-top:6px"><span class="i t-ok">✓</span>Draft briefing written</div>
+        <div class="check"><span class="i t-ok">✓</span>${plural(DB.exceptions.length,'finding')} in this review</div>
         ${V.failing.length?`<div class="check"><span class="i t-crit">✕</span>Cannot be presented as verified until ${esc(V.failingFiles.join(', '))} pass</div>`:''}
         <div class="check"><span class="i t-warn">!</span>${plural(DB.reviewQueue.length,'decision')} proposed, ${decProgress()?esc(decProgress()):'none approved'}</div>
       </div>
@@ -2265,7 +2387,7 @@ function regItems(list, sel){
   return list.map(e=>`
     <button class="ri ${sel&&e.id===sel.id?'on':''}" role="option" aria-selected="${!!(sel&&e.id===sel.id)}" data-exc="${esc(e.id)}">
       <span class="t"><span class="dot ${e.severity?SEV_TONE[e.severity]:(e.category==='Allocation'||e.category==='Liquidity'?'crit':'')}"></span><span>${esc(e.title)}</span></span>
-      <span class="m" style="display:block">${esc(e.id)} · ${esc(e.category)}</span>
+      <span class="m" style="display:block">${esc(e.category)}</span>
       <span class="r">${stTag(e.status)}${sevTag(e.severity)}${provTag(e)}</span>
     </button>`).join('');
 }
@@ -2280,7 +2402,7 @@ function excDetail(sel){
   return `
   <section class="card">
     <div class="dhead">
-      <div class="id"><button class="mono" data-copy="${esc(sel.id)}" title="Copy ID">${esc(sel.id)}</button><span>·</span><span>${esc(sel.category)}</span><span>·</span><span>Owner ${esc(sel.owner)}</span></div>
+      <div class="id"><span>${esc(sel.category)}</span><span>·</span><span>Owner ${esc(sel.owner)}</span></div>
       <h2>${esc(sel.title)}</h2>
       <div class="tags">${sevTag(sel.severity)}${stTag(sel.status)}${sel.materiality?tag('Materiality ' + sel.materiality.toLowerCase() + ' (as supplied)', sel.materiality==='HIGH'?'warn':'', false):''}${provTag(sel)}</div>
     </div>
@@ -2292,18 +2414,17 @@ function excDetail(sel){
         <div class="fig"><div class="k">Permitted</div><div class="v">${esc(sel.permitted)}</div></div>
         <div class="fig"><div class="k">Deviation</div><div class="v ${tone}">${esc(devMain)}</div>${devRest.length?`<div class="k" style="margin-top:6px">${esc(devRest.join(' · '))}</div>`:''}</div>
       </div>
-      <p class="note">Rule <span class="mono">${esc(sel.rule)}</span> · ${esc(sel.ruleRef)}</p>
     </div>
     <div class="sec">
-      <div class="sec-h"><span class="sec-t">Rationale</span><span class="sec-s">Text produced by the engine or copied from the source file</span></div>
+      <div class="sec-h"><span class="sec-t">Rationale</span><span class="sec-s">From the review, or copied from your file</span></div>
       <p class="prose">${esc(sel.risk)}</p>
     </div>
     <div class="sec">
       <div class="sec-h"><span class="sec-t">Proposed next step</span><span class="sec-s">Decision authority rests with people, not the system</span></div>
-      <p class="prose">${sel.action?esc(sel.action):'<span class="mut3">The engine generated no review item for this finding.</span>'}</p>
+      <p class="prose">${sel.action?esc(sel.action):'<span class="mut3">No review item was prepared for this finding.</span>'}</p>
       <div class="kv" style="margin-top:16px">
         <div><div class="k">Owner</div><div class="v">${esc(sel.owner)}</div></div>
-        <div><div class="k">Review item</div><div class="v">${review?`<span class="mono">${esc(review.id)}</span> · ${esc(review.authority)}`:'None'}</div></div>
+        <div><div class="k">Review item</div><div class="v">${review?`${esc(review.authority)}`:'None'}</div></div>
       </div>
     </div>
     ${analystSection(sel.id)}
@@ -2317,28 +2438,7 @@ function excDetail(sel){
         <div class="step"><div class="k">Disposition</div><div class="v">${esc(tl.disposition||'—')}</div></div>
       </div>
     </div>
-    <div class="sec">
-      <div class="sec-h"><span class="sec-t">Source evidence</span><span class="sec-s">${SOURCE.kind==='bundled'?'Engine run on data/sample':'As declared by the imported file'}</span></div>
-      <div class="kv">
-        <div><div class="k">Input files</div><div class="v m">${sourcesOf(sel).map(f=>`${esc(f)} <span class="${V.failingFiles.includes(f)?'t-warn':'t-ok'}">${V.failingFiles.includes(f)?'fails':'passes'}</span>`).join('<br>')}</div></div>
-        <div><div class="k">Evaluated by</div><div class="v m">${esc(sel.facts.evaluated_by||'—')}</div></div>
-        <div><div class="k">Run</div><div class="v m"><a href="#" data-goto-run="${esc(sel.facts.run)}">${esc(sel.facts.run)}</a></div></div>
-        <div><div class="k">Input rows</div><div class="v m">${esc(sel.facts.input_rows||'—')}</div></div>
-      </div>
-    </div>
-    <div class="sec">
-      <div class="sec-h"><span class="sec-t">Decision trail</span><span class="sec-s">Recorded events only</span></div>
-      <div class="trail">${(sel.trail||[]).map(t=>`<div class="tev"><span class="p"></span><div>
-        <div class="h"><b>${esc(label(t.state))}</b><span class="mono mut3">${esc(t.ts)}</span></div>
-        <div class="w">${esc(t.note)}</div></div></div>`).join('') || '<p class="mut">No events recorded.</p>'}</div>
-      <p class="note">Events of the engine run. Committee decisions are kept separately and do not change this record; formal approval must come from the authorised workflow.</p>
-    </div>
-    <div class="sec" style="padding-bottom:6px">
-      <div class="sec-h"><span class="sec-t">System facts</span><button class="btn sm" data-copy-json="${esc(sel.id)}">Copy JSON</button></div>
-    </div>
-    <div class="scroll-x" style="border-top:1px solid var(--line)"><table class="tbl facts"><tbody>
-      ${Object.entries(sel.facts).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}
-    </tbody></table></div>
+    <div class="sec"><p class="note" style="margin:0">Committee decisions are kept separately and do not change this finding; formal approval must come from the authorised workflow.</p></div>
   </section>`;
 }
 function currentSel(list){
@@ -2354,9 +2454,9 @@ function renderExceptions(){
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Findings exported from the engine's audit exception list</span></div>
+      <div class="eyebrow">${sourceLine()}<span>Findings of this review</span></div>
       <h1 class="title">Exception register</h1>
-      <p class="lede">Select a record to inspect it without losing your place. Use <span class="kbd" style="margin:0">↑</span> <span class="kbd" style="margin:0">↓</span> to move and <span class="kbd" style="margin:0">/</span> to search. Ratings appear only where the source supplies one.</p>
+      <p class="lede">Select a record to inspect it without losing your place. Use <span class="kbd" style="margin:0">↑</span> <span class="kbd" style="margin:0">↓</span> to move and <span class="kbd" style="margin:0">/</span> to search. A rating appears only where your files give one.</p>
     </div>
     <div class="actions"><button class="btn" data-goto="policy">Policy limits</button><button class="btn" data-goto="briefing" data-scroll-to="s6">Briefing §6</button></div>
   </div>
@@ -2365,7 +2465,7 @@ function renderExceptions(){
       <div class="filters">
         <label class="search" for="exc-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="exc-search" type="text" placeholder="Search ID, title, rule or owner" value="${esc(EXC_STATE.q)}" autocomplete="off">
+          <input id="exc-search" type="text" placeholder="Search a title or an owner" value="${esc(EXC_STATE.q)}" autocomplete="off">
           <span class="kbd">/</span>
         </label>
         <div class="frow">
@@ -2374,7 +2474,7 @@ function renderExceptions(){
         <div class="frow">
           <select class="sel" id="f-cat" aria-label="Category"><option value="ALL">All categories</option>${cats.map(c=>`<option value="${esc(c)}" ${EXC_STATE.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
           <select class="sel" id="f-st" aria-label="Status"><option value="ALL">Any status</option>${sts.map(s=>`<option value="${esc(s)}" ${EXC_STATE.status===s?'selected':''}>${esc(label(s))}</option>`).join('')}</select>
-          <select class="sel" id="f-sort" aria-label="Sort order"><option value="ENGINE" ${EXC_STATE.sort==='ENGINE'?'selected':''}>Engine order</option><option value="RATING" ${EXC_STATE.sort==='RATING'?'selected':''}>By rating</option><option value="DUE" ${EXC_STATE.sort==='DUE'?'selected':''}>By due date</option></select>
+          <select class="sel" id="f-sort" aria-label="Sort order"><option value="ENGINE" ${EXC_STATE.sort==='ENGINE'?'selected':''}>Review order</option><option value="RATING" ${EXC_STATE.sort==='RATING'?'selected':''}>By rating</option><option value="DUE" ${EXC_STATE.sort==='DUE'?'selected':''}>By due date</option></select>
         </div>
       </div>
       <div class="reg-meta"><span id="reg-count">${list.length} of ${DB.exceptions.length} records</span><span>${DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length} open${provCount?` · ${provCount} provisional`:''}</span></div>
@@ -2398,7 +2498,7 @@ function refreshExceptions(){
 const BRIEF_SECTIONS = [
   ['s1','Executive summary'],['s2','Asset allocation'],['s3','Performance and risk'],['s4','Liquidity outlook'],
   ['s5','Manager and operational updates'],['s6','Compliance and risk exceptions'],['s7','Decisions and human review required'],
-  ['s8','Open items from prior week'],['s9','Data lineage and limitations']
+  ['s8','Open items from prior week'],['s9','Sources and limits']
 ];
 function brief(){
   const F = facts(), vp = DB.validationPolicy, r = DB.reporting;
@@ -2408,15 +2508,21 @@ function brief(){
   return {
     summary: [
       r.totalMarketValue!=null ? `Portfolio market value (input values): ${money(r.totalMarketValue)}` : null,
-      'Net portfolio performance vs. benchmark: not calculated by the engine.',
+      'Net portfolio performance against benchmark: not calculated.',
       `Asset allocation: ${F.allocBreaches.length} breach(es), ${F.watch.length} watch condition(s)`,
       `Asset-class concentration: ${F.concBreaches.length} cap breach(es)`,
       `Liquidity: ${F.constraints.length?'Constraint':'No floor breach in supplied forecast'}; ${money(vp.liquidityFloor)} floor`,
       `Open compliance exceptions: ${F.compliance.length} (including ${F.highCompliance.length} High)`,
       `Manager watch-list items: ${F.managers.length}`,
       `Items requiring human decisions / review: ${DB.reviewQueue.length}`,
-      F.worstStress ? `Liquidity stress (${F.stress.length} deterministic scenarios): worst is ${F.worstStress.name}, lowest projected cash ${money(F.worstStress.lowestCash)} on ${F.worstStress.lowestPeriod}${F.worstStress.lowestCash<0?', below zero':''}` : null
+      F.worstStress ? `Liquidity stress (${F.stress.length} scenarios): worst is ${F.worstStress.name}, lowest projected cash ${money(F.worstStress.lowestCash)} on ${F.worstStress.lowestPeriod}${F.worstStress.lowestCash<0?', below zero':''}` : null
     ].filter(Boolean),
+    plain: [
+      `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files are exactly the ones declared: ${DB.inputs.map(i=>i.file).join(', ')}. That does not prove their values are true.`,
+      'Weights use the values supplied; no look-through, currency conversion, derivatives, commitments or leverage.',
+      SOURCE.kind==='bundled' ? 'Sample data: invented figures, for demonstration only.' : SOURCE.kind==='local' ? 'Prepared on this computer from your files; their content is not independently checked.' : 'Opened from a file; where it comes from is not checked.',
+      'Records kept on this computer can be altered by someone with access to it.'
+    ],
     lineage: [
       `Inputs: ${DB.inputs.map(i=>i.file).join(', ')}. Each SHA-256 was matched to the manifest by the engine (${DB.manifest.verified}/${DB.manifest.inputsHashed}).`,
       `Policy version (source metadata): ${r.policyVersion ?? 'not provided'}. Source verification claim: ${r.sourceVerifiedClaim?'claimed, not independently verified':'not claimed'}.`,
@@ -2459,16 +2565,14 @@ function renderBriefing(){
   const B = brief(), F = facts(), vp = DB.validationPolicy, r = DB.reporting;
   const h2 = (id, n) => `<h2 id="${id}"><span class="no">${String(n).padStart(2,'0')}</span>${BRIEF_SECTIONS[n-1][1]}</h2>`;
   const blocked = V.state==='BLOCKED_DATA_QUALITY';
-  const run = DB.runs.find(x=>x.id===r.runId) || DB.runs[0];
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${srcState()}</div>
+      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${sourceLine()}${V.failing.length?stTag(V.state):''}</div>
       <h1 class="title">Investment Committee briefing</h1>
-      <p class="lede">Rendered here from the run output. The authoritative draft is the engine's <span class="mono">${esc(DB.artifacts?.briefing||'briefing.md')}</span>; its SHA-256 is recorded in the audit evidence.${blocked?' This draft cannot be presented as verified until the failing inputs are refreshed and the engine re-runs.':''}</p>
+      <p class="lede">Shown here from the review. The reference text is the draft saved with it.${blocked?' Checks failed: this draft cannot be presented until the files are corrected and the review is run again.':''}</p>
     </div>
     <div class="actions">
-      <button class="btn" data-goto-run="${esc(r.runId)}">Inspect run</button>
       <button class="btn primary" id="export-md">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Export summary</button>
     </div>
@@ -2481,18 +2585,18 @@ function renderBriefing(){
     </nav>
 
     <article class="paper" id="doc">
-      <div class="wm" aria-hidden="true">${blocked?'Not verified':'Draft · unapproved'}</div>
+      <div class="wm" aria-hidden="true">${blocked?'Checks failed':'Draft · not approved'}</div>
       <div class="lh">
-        <div><b>${esc(r.institution||'Investment Office')}</b><br>Investment Committee ${esc(r.committeeDate)} · run ${esc(r.runId)}</div>
+        <div><b>${esc(r.institution||'Investment Office')}</b><br>Investment Committee ${esc(r.committeeDate)}</div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-          <span class="stamp">DRAFT_UNAPPROVED</span>
-          ${blocked?'<span class="stamp">BLOCKED_DATA_QUALITY</span>':''}
+          <span class="stamp">DRAFT, NOT APPROVED</span>
+          ${blocked?'<span class="stamp">CHECKS FAILED</span>':''}
           ${r.datasetType==='synthetic_demo'?'<span class="stamp" style="color:#8b5c14;border-color:rgba(139,92,20,.4)">SYNTHETIC DEMONSTRATION</span>':''}
         </div>
       </div>
       <h1>Weekly portfolio monitoring briefing</h1>
-      <div class="meta">Reporting period ${esc(r.period)} · Data cutoff ${esc(r.cutoffLocal||r.cutoff)}<br>Engine ${esc(r.engineVersion)} · Policy version ${esc(r.policyVersion??'not provided')}</div>
-      ${blocked?`<div class="callout"><b>Not verified.</b> ${esc(V.failing.map(c=>`${c.file} is ${failText(c)}`).join('; '))}. Findings that depend on these inputs are marked provisional.</div>`:''}
+      <div class="meta">Reporting period ${esc(r.period)} · Data cutoff ${esc(r.cutoffLocal||r.cutoff)}</div>
+      ${blocked?`<div class="callout"><b>Checks failed.</b> ${esc(V.failing.map(c=>`${c.file} is ${failText(c)}`).join('; '))}. Findings that depend on these inputs are marked provisional.</div>`:''}
 
       ${h2('s1',1)}
       <ul>${B.summary.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
@@ -2505,14 +2609,14 @@ function renderBriefing(){
       </tbody></table></div>
 
       ${h2('s3',3)}
-      <p>The run output carries no performance figures. The engine's draft lists the supplied asset-class returns and their arithmetic excess, explicitly <b>not</b> a verified portfolio return or risk assessment. ${F.stress.length?'Market or multi-asset portfolio stress tests are not computed; only the deterministic cash-flow stress in section 4 is. Factor':'Stress tests, factor'} exposures, leverage, counterparty and currency exposures are not provided.</p>
+      <p>This screen carries no performance figures. The saved draft lists the supplied asset-class returns and their simple difference, which is <b>not</b> a verified portfolio return or risk assessment. ${F.stress.length?'Market or multi-asset portfolio stress tests are not computed; only the cash-flow stress of section 4 is. Factor':'Stress tests, factor'} exposures, leverage, counterparty and currency exposures are not provided.</p>
 
       ${h2('s4',4)}
       <p>Projected cash begins at the cash asset-class market value. Flows are forecasts, not confirmed settlements. Floor: ${esc(money(vp.liquidityFloor))}.</p>
       <div class="scroll-x"><table class="tbl"><thead><tr><th>Period</th><th class="num">Inflows</th><th class="num">Outflows</th><th class="num">Projected cash</th><th>Status</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
       <tbody>${DB.liquidity.map(l=>`<tr><td><span class="nw">${esc(l.period)}</span><div class="sub" style="color:var(--paper-mute)">${esc(l.note||'')}</div></td><td class="num">${amount(l.inflows)}</td><td class="num">${amount(l.outflows)}</td>
         <td class="num ${l.status==='CONSTRAINT'?'p-crit':''}"><b>${amount(l.projectedCash)}</b></td><td>${stTag(l.status)}</td></tr>`).join('')}</tbody></table></div>
-      ${F.stress.length?`<p><b>Liquidity stress.</b> Each scenario scales every supplied flow (outflows multiplied, inflows cut by a haircut) from the same starting cash. These are deterministic scenarios, not probabilities, and they do not model the market liquidity of other assets.</p>
+      ${F.stress.length?`<p><b>Liquidity stress.</b> Each scenario scales every supplied flow (outflows multiplied, inflows cut by a haircut) from the same starting cash. These are fixed scenarios, not probabilities, and they do not model the market liquidity of other assets.</p>
       <div class="scroll-x"><table class="tbl"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">On</th><th class="num">First breach</th><th class="num">Gap to floor</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
       <tbody>${F.stress.map(st=>`<tr><td>${esc(st.name)}<div class="sub" style="color:var(--paper-mute)">${esc(scenLabel(st))}</div></td>
         <td class="num ${st.lowestCash<0?'p-crit':''}"><b>${amount(st.lowestCash)}</b></td><td class="num">${esc(st.lowestPeriod)}</td><td class="num">${esc(st.firstBreach||'None')}</td><td class="num">${amount(st.fundingGap)}</td></tr>`).join('')}</tbody></table></div>`:''}
@@ -2521,10 +2625,10 @@ function renderBriefing(){
       ${F.managers.length?`<ul>${F.managers.map(e=>`<li><b>${esc(e.title)}.</b> ${esc(e.risk)} Next step: ${esc(e.action||'—')} (${esc(e.owner)}, due ${esc(e.timeline?.reviewDue||'—')}).</li>`).join('')}</ul>`:'<p>No manager on the watch list.</p>'}
 
       ${h2('s6',6)}
-      <p>Priority follows the materiality labels supplied in compliance.csv; the engine does not infer root causes.</p>
+      <p>Priority follows the materiality given in your files; causes are not inferred.</p>
       <div class="scroll-x"><table class="tbl"><thead><tr><th>Finding</th><th>Rating</th><th class="num">Observed · permitted</th></tr></thead>
       <tbody>${DB.exceptions.length?'':'<tr><td colspan="3">None reported</td></tr>'}${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
-        <td>${esc(e.title)}<div class="sub" style="color:var(--paper-mute)"><span class="mono">${esc(e.id)}</span> · ${esc(e.category)}${provisionalBy(e).length?' · provisional':''}</div></td>
+        <td>${esc(e.title)}<div class="sub" style="color:var(--paper-mute)">${esc(e.category)}${provisionalBy(e).length?' · provisional':''}</div></td>
         <td>${sevTag(e.severity)}</td>
         <td class="num">${esc(e.observed)}<div class="sub" style="color:var(--paper-mute)">${esc(e.permitted)}</div></td></tr>`).join('')}
       </tbody></table></div>
@@ -2532,18 +2636,18 @@ function renderBriefing(){
       ${h2('s7',7)}
       <div class="scroll-x"><table class="tbl"><thead><tr><th>Decision</th><th>Owner · authority</th><th class="num">Deadline</th><th>State</th></tr></thead>
       <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="4">None reported</td></tr>'}${DB.reviewQueue.map(q=>`<tr>
-        <td>${esc(q.item)}<div class="sub" style="color:var(--paper-mute)">${esc(q.nextStep||'')}</div></td>
+        <td>${esc(itemLabel(q))}<div class="sub" style="color:var(--paper-mute)">${esc(q.nextStep||'')}</div></td>
         <td>${esc(q.owner)}<div class="sub" style="color:var(--paper-mute)">${esc(q.authority)}</div></td><td class="num">${esc(q.due)}</td>
         <td>${tag(q.state,'info')}</td></tr>`).join('')}
       </tbody></table></div>
-      <p><b>Execution boundary.</b> The engine never executes trades, transfers cash, terminates managers, approves exceptions or grants delegated authority.</p>
+      <p><b>Limits.</b> This tool never executes trades, transfers cash, terminates managers, approves exceptions or grants delegated authority.</p>
 
       ${h2('s8',8)}
       <p>Not provided in the supplied data. <b>Do not interpret this as zero outstanding items.</b></p>
 
       ${h2('s9',9)}
-      <ul>${[...B.lineage, ...B.inputLines].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      ${B.warnings.length?`<div class="callout"><b>Consistency warnings.</b> ${esc(B.warnings.join(' '))}</div>`:''}
+      <ul>${[...B.plain, ...B.inputLines].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      ${B.warnings.length?`<div class="callout"><b>${plural(B.warnings.length,'consistency warning')}.</b> See Technical checks, in Details.</div>`:''}
 
       <div class="sig">
         <div><div class="line"></div>Chief Investment Officer · not signed</div>
@@ -2554,27 +2658,13 @@ function renderBriefing(){
 
     <aside class="rail">
       <section class="card">
-        <div class="card-h"><div><div class="card-t">Readiness</div><div class="card-s">Verification and approval are separate gates</div></div></div>
+        <div class="card-h"><div><div class="card-t">Readiness</div><div class="card-s">Checks and approval are two separate things</div></div></div>
         <div class="card-b" style="padding-top:8px;padding-bottom:8px">
-          <div class="kvl"><span>Verification</span>${stTag(V.state)}</div>
+          <div class="kvl"><span>Data</span>${stTag(V.state)}</div>
           <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
-          <div class="kvl"><span>Failing inputs</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
+          <div class="kvl"><span>Files failing checks</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
           <div class="kvl"><span>Provisional findings</span><span class="mono">${DB.exceptions.filter(e=>provisionalBy(e).length).length}</span></div>
-          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample run':SOURCE.kind==='local'?'Your files · local run':'Imported · unattested'}</span></div>
-        </div>
-      </section>
-      <section class="card">
-        <div class="card-h"><div><div class="card-t">Authoritative draft</div><div class="card-s">Written by the engine in this run</div></div></div>
-        <div class="card-b">
-          <div class="hash">${esc(DB.artifacts?.briefing||'briefing.md')}<br>sha256 ${esc(DB.artifacts?.briefingSha256||'—')}</div>
-          <button class="btn sm" style="margin-top:12px" data-copy="${esc(DB.artifacts?.briefingSha256||'')}" data-copy-what="briefing SHA-256">Copy hash</button>
-        </div>
-      </section>
-      <section class="card">
-        <div class="card-h"><div><div class="card-t">Associated run</div><div class="card-s">${esc(label(run.status))} · ${esc(run.started)}</div></div></div>
-        <div class="card-b">
-          <div class="hash">${esc(run.id)}<br>${run.findings} findings · ${run.reviewItems ?? '—'} review items</div>
-          <button class="btn sm" style="margin-top:12px" data-goto-run="${esc(run.id)}">Open run record</button>
+          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample data':SOURCE.kind==='local'?'Your files':'Opened from a file'}</span></div>
         </div>
       </section>
     </aside>
@@ -2594,21 +2684,60 @@ function wireToc(){
 /* ============================================================
    04 — DATA QUALITY & SOURCE
    ============================================================ */
-const resTag = r => r==='PASS' ? '<span class="res t-ok">✓ pass</span>' : r==='FAIL' ? '<span class="res t-crit">✕ fail</span>' : r==='NOT_MEASURED' ? '<span class="res mut3">— not measured</span>' : '<span class="res mut3">— exempt</span>';
 function renderData(){
+  const warn = V.contract.filter(c=>c.level==='warning'&&c.violations.length).length;
+  return `
+  <div class="head">
+    <div>
+      <div class="eyebrow">${sourceLine()}${V.failing.length?stTag(V.state):''}</div>
+      <h1 class="title">Data quality</h1>
+      <p class="lede">Each file is checked before the review is prepared. If one fails, no briefing is written. Passing means the files are the ones declared, recent and well formed; it does not prove their values are true.</p>
+    </div>
+    <div class="actions"><button class="btn" data-goto="checks">Technical checks</button></div>
+  </div>
+  <div class="grid">
+    <section class="card c12">
+      <div class="card-h"><div><div class="card-t">Your files</div><div class="card-s">Age is counted at the data cutoff, ${esc(DB.reporting.cutoff)} · at most ${fmtH(DB.validationPolicy.freshnessMaxH)}</div></div>
+        ${V.failing.length?`<span class="tag crit">${plural(V.failing.length,'file')} failing</span>`:tag('All checks pass','ok')}</div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>File</th><th>From</th><th>Dated</th><th class="num">Age</th><th>Recent</th><th>Well formed</th><th>Unchanged</th><th>Result</th></tr></thead>
+        <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
+          <td class="mono">${esc(c.file)}</td><td class="mut">${esc(i.source)}<div class="sub">${esc(i.owner)}</div></td><td class="mut nw">${esc(i.asOf)}</td>
+          <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}</td>
+          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
+        </tbody></table></div>
+      ${warn?`<div class="card-b"><p class="note" style="margin:0">${plural(warn,'consistency warning')}: see Technical checks.</p></div>`:''}
+    </section>
+    ${V.failing.map(c=>`
+    <section class="card c6 edge-crit">
+      <div class="card-h"><div><div class="card-t">Checks failed · ${esc(c.file)}</div><div class="card-s">The review stays visible but cannot be presented</div></div>${stTag(c.computed)}</div>
+      <div class="card-b"><p class="prose" style="font-size:13.5px">${esc(c.file)} is ${esc(failText(c))}.</p>
+        <ul class="bullets"><li>Findings that depend on it: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}">${esc(viewLabel(e))}</a>`).join(', ') || 'none'}.</li>
+          <li>Correct the file and run the review again.</li></ul></div>
+    </section>`).join('')}
+    <section class="card c12" id="run-source">
+      <div class="card-h"><div><div class="card-t">Open a saved review</div><div class="card-s">Read on this computer, never uploaded · at most 5 MB</div></div>
+        <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?'<button class="btn sm" data-revert>Back to the sample</button>':''}<button class="btn primary sm" data-load>Choose a file</button></div></div>
+      <div class="card-b"><label class="drop" id="drop" for="file-in" tabindex="0">Drop a saved review file here, or press Enter to choose one</label></div>
+    </section>
+  </div>
+  ${foot()}`;
+}
+const resTag = r => r==='PASS' ? '<span class="res t-ok">✓ pass</span>' : r==='FAIL' ? '<span class="res t-crit">✕ fail</span>' : r==='NOT_MEASURED' ? '<span class="res mut3">— not measured</span>' : '<span class="res mut3">— exempt</span>';
+function renderChecks(){
   const vp = DB.validationPolicy, errorsN = V.contract.filter(c=>c.level==='error'&&c.violations.length).length, warnN = V.contract.filter(c=>c.level==='warning'&&c.violations.length).length;
   const run = reportedRun(DB);
   return `
   <div class="head">
     <div>
       <div class="eyebrow">${srcState()}</div>
-      <h1 class="title">Data quality and sources</h1>
+      <h1 class="title">Technical checks</h1>
       <p class="lede">The engine validates every input before any rule runs and refuses to produce a briefing if one fails. This page re-checks the result, so an imported file is held to the same rules.</p>
     </div>
   </div>
 
   <div class="grid">
-    <section class="card c12" id="run-source">
+    <section class="card c12" id="run-source-tech">
       <div class="card-h"><div><div class="card-t">Run source</div><div class="card-s">What this page is showing, and what has actually been checked</div></div>
         <div class="actions">
           <button class="btn sm" data-copy-contract>Copy contract example</button>
@@ -2626,7 +2755,7 @@ function renderData(){
             <div><div class="k">Size</div><div class="v m">${SOURCE.bytes?SOURCE.bytes.toLocaleString()+' bytes':'—'}</div></div>
           </div>
           <p class="note">Checked here: the JSON structure, ${INVARIANTS.length} consistency rules, input age recomputed from timestamps against the run's own freshness limit. The fingerprint identifies the imported file; it does not prove the engine produced it. To prove provenance, re-run the engine on the same inputs and compare the briefing SHA-256.</p></div>
-          <div class="c5"><label class="drop" id="drop" for="file-in" tabindex="0">Drop run_output.json here<br><span class="mut3" style="font-size:12px">or press Enter to choose a file · max 5 MB · read locally, never uploaded</span></label></div>
+          <div class="c5"></div>
         </div>
       </div>
     </section>
@@ -2778,9 +2907,9 @@ function renderPolicy(){
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${tag('Monitoring only','info')}<span>Read-only · thresholds come from the run's configuration</span></div>
+      <div class="eyebrow">${tag('Monitoring only','info')}<span>The limits come from the settings of this review</span></div>
       <h1 class="title">Policy and limits</h1>
-      <p class="lede">The constraints the engine evaluated in this run, and who holds authority over each.</p>
+      <p class="lede">The limits applied in this review, and who decides on each.</p>
     </div>
   </div>
   <div class="grid">
@@ -2805,22 +2934,18 @@ function renderPolicy(){
           <td class="num ${c.status==='breach'?'t-crit':''}">${pct(c.observed)}</td>
           <td class="num mut3">${pct(c.limitPct)}</td>
           <td>${c.status==='breach'?tag('Breach','crit'):tag('Within','ok')}</td></tr>`).join('')}
-          ${DB.liquidity.map(l=>`<tr><td>Projected cash · ${esc(l.period)}<div class="sub"><span class="mono">liquidity_floor</span></div></td>
+          ${DB.liquidity.map(l=>`<tr><td>Projected cash · ${esc(l.period)}</td>
             <td class="num ${l.status==='CONSTRAINT'?'t-crit':''}">${esc(moneyM(l.projectedCash))}</td><td class="num mut3">≥ ${esc(moneyM(l.floor))}</td>
             <td>${stTag(l.status)}${liqProvisional()?' <span class="tag warn">Provisional</span>':''}</td></tr>`).join('')}
           ${cash?`<tr><td>${esc(cash.asset)} band</td><td class="num">${pct(cash.current)}</td><td class="num mut3">${cash.min}–${cash.max}%</td><td>${bandTag(cash)}</td></tr>`:''}
         </tbody></table></div>
-      <div class="card-b" style="border-top:1px solid var(--line)">
-        <div class="card-s" style="margin:0 0 6px">Rule to finding to review item</div>
-        ${DB.exceptions.length?DB.exceptions.map(e=>{ const r = DB.reviewQueue.find(x=>x.linked===e.id); return `<div class="link-row"><span class="mono" style="min-width:150px">${esc(e.rule)}</span><span class="mut3">→</span><a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>${r?`<span class="mut3">→ ${esc(r.id)}</span>`:''}</div>`;}).join(''):'<p class="mut" style="font-size:13px">No findings in this run.</p>'}
-      </div>
     </section>
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">Authority boundaries</div><div class="card-s">What the system may do, and who may decide</div></div></div>
       <div class="auth" style="border-top:none">
-        <div><div class="w">The system does</div><div class="d">Validate inputs, compute allocations, liquidity and exceptions, draft a briefing and write audit evidence.</div></div>
+        <div><div class="w">The system does</div><div class="d">Check the files, work out allocations, liquidity and findings, draft a briefing and keep a record.</div></div>
         <div><div class="w">The system never does</div><div class="d">Execute trades, move cash, terminate managers, approve exceptions or present a draft as approved.</div></div>
-        ${[...new Set(DB.reviewQueue.map(r=>r.owner))].map(o=>`<div><div class="w">${esc(o)}</div><div class="d">${DB.reviewQueue.filter(r=>r.owner===o).map(r=>`${esc(r.item)} (${esc(r.id)})`).join('; ')}</div></div>`).join('')}
+        ${[...new Set(DB.reviewQueue.map(r=>r.owner))].map(o=>`<div><div class="w">${esc(o)}</div><div class="d">${DB.reviewQueue.filter(r=>r.owner===o).map(r=>esc(itemLabel(r))).join('; ')}</div></div>`).join('')}
       </div>
     </section>
   </div>
@@ -2833,14 +2958,13 @@ function renderPolicy(){
 const PAL = { items:[], idx:0 };
 function palIndex(){
   return [
-    ...NAV.flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
+    ...[...NAV, ['Details', DETAIL_PAGES]].flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
     {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
     {g:'Actions', t:'Start a new review', s:'your files', act:()=>startOver()},
-    {g:'Actions', t:'Import run output', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
-    {g:'Actions', t:'Copy contract example', s:'JSON', act:()=>{ overlaysClose(); copyText(contractTemplate(),'contract example'); }},
-    ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.id, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
-    ...DB.reviewQueue.map(r=>({g:'Review items', t:r.item, s:r.id, k:r.id+' '+r.owner, act:()=>goto('exceptions', r.linked)})),
-    ...DB.runs.map(r=>({g:'Runs', t:`${label(r.status)} · ${r.started}`, s:r.id.slice(-12), k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
+    {g:'Actions', t:'Open a saved review file', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
+    ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.category, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
+    ...DB.reviewQueue.map(r=>({g:'Review items', t:itemLabel(r), s:r.owner, k:r.id+' '+r.owner, act:()=>goto('exceptions', r.linked)})),
+    ...DB.runs.map(r=>({g:'Audit records', t:`${label(r.status)} · ${r.started}`, s:'Details', k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
     ...BRIEF_SECTIONS.map(([id,l],i)=>({g:'Briefing sections', t:`${i+1}. ${l}`, s:'Briefing', act:()=>gotoSection(id)}))
   ];
 }
@@ -2867,8 +2991,8 @@ function palOpen(){ openOverlay('#palette'); $('#pal-input').value=''; PAL.idx=0
 function navOpen(){ lastFocus = document.activeElement; $('#side').classList.add('open'); $('#scrim').classList.add('open'); $('#menu-btn').setAttribute('aria-expanded','true'); $('#side .nav-item.active')?.focus(); }
 function overlaysClose(){
   const wasOpen = document.querySelector('.palette.open,.sheet.open,.side.open');
-  ['#scrim','#palette','#sheet','#err-sheet','#side'].forEach(s=>$(s).classList.remove('open'));
-  $('#menu-btn').setAttribute('aria-expanded','false');
+  ['#scrim','#palette','#sheet','#err-sheet','#details','#side'].forEach(s=>$(s).classList.remove('open'));
+  $('#menu-btn').setAttribute('aria-expanded','false'); $('#details-btn').setAttribute('aria-expanded','false');
   if(wasOpen && lastFocus && document.contains(lastFocus)) lastFocus.focus();
 }
 const anyOverlay = () => !!document.querySelector('.palette.open,.sheet.open,.side.open,#tour.open');
@@ -2877,7 +3001,7 @@ const palIsOpen = () => $('#palette').classList.contains('open');
 /* ============================================================
    ROUTER
    ============================================================ */
-const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, runs:renderRuns, policy:renderPolicy, system:renderSystem };
+const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, checks:renderChecks, runs:renderRuns, policy:renderPolicy, system:renderSystem };
 let currentRoute = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
 
 function resetState(){
@@ -2930,7 +3054,7 @@ $('#file-in').addEventListener('change', e=>{ loadFile(e.target.files[0]); e.tar
 document.addEventListener('click', e=>{
   const t = e.target;
   const pi = t.closest('[data-pi]');          if(pi){ PAL.items[+pi.dataset.pi]?.act(); return; }
-  if(t.closest('#scrim') || t.closest('#sheet-close') || t.closest('[data-close]')){ overlaysClose(); return; }
+  if(t.closest('#scrim') || t.closest('#sheet-close') || t.closest('[data-close]') || t.closest('#details-close')){ overlaysClose(); return; }
   if(t.closest('#menu-btn')){ navOpen(); return; }
   if(t.closest('#open-palette')){ palOpen(); return; }
   if(t.closest('[data-load]')){ $('#file-in').click(); return; }
@@ -2981,7 +3105,7 @@ document.addEventListener('keydown', e=>{
     if(e.key==='Enter'){ e.preventDefault(); PAL.items[PAL.idx]?.act(); }
     return;
   }
-  if(anyOverlay() || currentRoute!=='exceptions') return;
+  if(anyOverlay() || currentRoute!=='exceptions' || e.defaultPrevented) return;
   if(e.key==='/' && !typing){ e.preventDefault(); $('#exc-search')?.focus(); return; }
   if((e.key==='ArrowDown'||e.key==='ArrowUp') && !typing){
     e.preventDefault();

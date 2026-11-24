@@ -40,7 +40,7 @@ async function anLoad() {
   decRefresh();
 }
 function anFieldsHtml() {
-  return `<table class="tbl tight"><thead><tr><th>Part of run_output.json</th><th>Fields sent</th></tr></thead><tbody>${Object.entries(AN.status.fields).map(([k, v]) =>
+  return `<table class="tbl tight"><thead><tr><th>Part of the review</th><th>Fields sent</th></tr></thead><tbody>${Object.entries(AN.status.fields).map(([k, v]) =>
     `<tr><td class="mono">${esc(k)}</td><td class="mono mut">${v.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table>`;
 }
 function anConsentHtml() {
