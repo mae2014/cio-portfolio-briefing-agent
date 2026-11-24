@@ -22,7 +22,7 @@ lint:
 	$(PY) -m ruff check .
 
 audit:
-	$(PY) -m pip_audit -r requirements.txt
+	$(PY) -m pip_audit -r requirements.txt -r requirements-llm.txt
 
 check: test lint audit  ## all quality checks: pytest, ruff, pip-audit (network required)
 
