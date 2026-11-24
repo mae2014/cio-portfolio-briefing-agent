@@ -169,6 +169,7 @@ def test_details_keeps_everything_and_is_keyboard_friendly(start):
     assert page.is_visible("#details")
     text = page.inner_text("#details")
     r = BASE["reporting"]
+    assert page.locator(f'#details [data-copy="{r["runId"]}"]').count() == 1
     for value in (r["runId"], "IMPORTED_UNVERIFIED", "Engine v0.2.1", "Saved on this computer", BASE["artifacts"]["briefingSha256"], BASE["manifest"]["fullHash"]):
         assert value in text, value
     for _ in range(40):
@@ -327,6 +328,11 @@ def test_click_below_the_floor_opens_the_matching_finding(start):
 
 def test_points_above_the_floor_or_without_finding_do_not_open_anything(start):
     page = start()
+    period = BASE["liquidity"][0]["period"]
+    below = sum(v < BASE["liquidity"][0]["floor"] for v in [BASE["liquidity"][0]["projectedCash"], *(s["path"][0]["projectedCash"] for s in BASE["liquidityStress"])])
+    assert page.locator(f'.lc-hit[data-lc-period="{period}"]').count() == below
+    page.evaluate("DB.liquidity[0].projectedCash = DB.liquidity[0].floor + 1; render()")
+    assert page.locator(f'.lc-hit[data-lc-period="{period}"]').count() == below - 1
     assert page.locator('.lc-hit[data-lc-period=""]').count() == 0
     page.evaluate("DB.exceptions = DB.exceptions.filter(e => e.category !== 'Liquidity'); DB.reviewQueue = DB.reviewQueue.filter(r => !r.linked.startsWith('LIQ')); render()")
     assert page.locator(".lc-hit").count() == 0
