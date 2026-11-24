@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 714 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Twenty-five of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 744 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Fifty-three of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -56,6 +56,10 @@ cio-control serve   # or: make serve
 ```
 
 This opens the workspace at `http://127.0.0.1:8765`. A new workspace is **empty**: describe the review (institution, period, cutoff, cash floor, concentration cap), add the five CSV files (templates are downloadable from the screen; columns are checked as each file is added), then **Run**. The engine validates first; if a check fails, nothing is drafted and the screen says what to fix. Each successful review is saved on your computer in `workspace/reviews/<run id>/` (results, briefing, settings and a copy of the five files); the workspace reopens on your latest review and lists the others in the left bar. Failed runs leave nothing behind. Use `--workspace PATH` to keep reviews elsewhere.
+
+### Reading the screens
+
+Main screens use committee language. **Details** (top bar) holds everything technical: run and finding identifiers, data state, fingerprints, rules, sources, the decision register's control code, and links to *Runs and audit*, *Technical checks* and *How it works*. On the liquidity chart, move over a date or use the arrow keys to read the forecast, each scenario and the gap to the floor (a subtraction done on screen: value minus floor); use the legend to hide a scenario; select a point below the floor, or press Enter, to open its finding. A scenario has no finding of its own: it opens the liquidity finding of the same date, if there is one.
 
 ### Record the committee's decisions
 
@@ -190,7 +194,7 @@ cio-portfolio-briefing-agent/
 │   └── tests/                   # Contract tests
 ├── frontend/
 │   ├── index.html               # CIO Control, single self-contained file (built)
-│   └── src/                     # shell.html, contract_rules.js (pure, Node-tested), decisions.js, setup.js, guide.js, systemmap.js, app.js
+│   └── src/                     # shell.html, contract_rules.js (pure, Node-tested), decisions.js, analyst.js, details.js, liqchart.js, setup.js, guide.js, systemmap.js, app.js
 ├── scripts/build_frontend.py    # Embeds a validated engine run into frontend/index.html
 ├── docs/
 │   ├── ARCHITECTURE.md          # Data flow and trust boundaries

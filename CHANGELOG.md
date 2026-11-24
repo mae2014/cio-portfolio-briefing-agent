@@ -28,6 +28,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- **Plain screens.** Main screens show what serves a decision, in plain words; identifiers, states, fingerprints, sources and engine facts moved to a **Details** drawer, with "Runs and audit", "Technical checks" (the former Data quality page) and "How it works" behind it. A **Help** menu holds the guide. Sample data, failed checks and "figures not independently checked · Draft, not approved" stay visible everywhere.
+- **Interactive liquidity chart**: value of every series and gap to the floor for each date (pointer or arrow keys), scenarios shown or hidden from the legend, points below the floor open their finding. No library, no interpolation, no animated text.
+- The Control lets finding titles be cited (`/exceptions/*/title`); Analyst sentences use titles instead of identifiers.
 - `make audit` and CI also check `requirements-llm.txt`.
 - The hash chain of `decisions.jsonl` is now the shared module `ledger.py`; its format is unchanged.
 - `make check` now runs pytest, ruff and pip-audit; the previous input-only check is `make check-data`.
