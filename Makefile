@@ -3,7 +3,7 @@ CONFIG ?= config/example.yaml
 DATA ?= data/sample
 OUT ?= output
 
-.PHONY: install install-ui-test test e2e lint audit check run validate frontend demo examples serve
+.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo examples serve
 
 install:            ## engine, contract validator and developer tools
 	$(PY) -m pip install -e '.[dev]'
@@ -24,7 +24,9 @@ lint:
 audit:
 	$(PY) -m pip_audit -r requirements.txt
 
-check:              ## validate inputs only, no briefing
+check: test lint audit  ## all quality checks: pytest, ruff, pip-audit (network required)
+
+check-data:         ## validate inputs only, no briefing
 	cio-briefing --config $(CONFIG) --data-dir $(DATA) --check-only
 
 run:                ## engine run + export + contract validation (exit 3 if data quality blocks verification)
