@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 233 tests: rules, stress, decision register, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Thirteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 489 tests: rules, stress, decision register, Control, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. Nineteen of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -65,6 +65,25 @@ On a saved review, **Record decision** (decision queue on the Overview, or the d
 - **Verifiable chain:** each line holds the SHA-256 of the previous line. The chain is checked on every read and before every write; if it fails, the interface says so, no decision is counted and recording stops.
 - **Limit of the chain:** someone with access to the folder can remove the *last* lines, alter only the last line, or rewrite the whole file with new hashes without breaking the chain. Copy the register fingerprint into the minutes: `GET /api/reviews/<id>/decisions?head=<fingerprint>` then verifies that the register still ends there.
 - A recorded decision is a statement, not an authenticated signature, a formal approval or an instruction to trade.
+
+### The Control
+
+`cio_agent.control.control_text(text, review, agent)` is the one function any future writing agent must call before displaying a text. It calls no language model. It returns the text only if it is accepted **and** the verdict is recorded; a refused text comes back with its reasons and positions, uncorrected, and with no text to display.
+
+```text
+{{text:/policy/0/asset}} is at {{pct:/policy/0/current}}; cash falls to {{money:/liquidity/0/projectedCash}}.
+```
+
+| Format | Displayed | Format | Displayed |
+| --- | --- | --- | --- |
+| `pct` | `25.00%` | `date` | `2026-11-17` |
+| `pct.pp` | `+5.00 pp` | `date.day` | `17 Nov` |
+| `money` | `2,200,000 USD` | `count` | list length or whole number; filters allowed on lists: `{{count:/exceptions?category=Compliance}}` |
+| `money.m` | `5.00M` | `text`, `text.cap` | names and identifiers only |
+
+- **Refused:** references that do not exist or are not listed for that format; numbers, percentages, amounts and dates written directly, in digits or words; buy/sell recommendations, "approved", "guaranteed" and promised returns (English and French); invisible characters and look-alike letters; empty or over-long text. Rules: `config/control.yaml`; without valid rules nothing is displayed.
+- **Journal:** `workspace/reviews/<run id>/controls.jsonl`, same chain and same limits as `decisions.jsonl`. It keeps fingerprints, reasons and excerpts of at most 40 source characters, not the whole text.
+- **Limits:** acceptance proves where a figure comes from, not that the sentence uses the right field or reasons correctly. A word list cannot recognise every paraphrase, and it refuses in excess ("not approved" is refused). Values rounded differently by the engine and the interface (exact ties) are refused. The gate binds only code that calls it.
 
 Without the server, `frontend/index.html` opens as a file: it can open a saved `run_output.json`, but it cannot process CSV files or keep reviews. (`?sample` in the address shows the bundled demo run, for documentation only.)
 
@@ -140,6 +159,7 @@ cio-portfolio-briefing-agent/
 ├── Makefile                     # Developer commands
 ├── pyproject.toml               # Installable CLI and tool configuration
 ├── requirements.txt             # Compatible dependency ranges
+├── config/control.yaml         # Rules of the Control (citable fields, refused wording)
 ├── config/example.yaml         # Reporting, monitoring, governance and stress settings
 ├── data/sample/                # Fully synthetic CSV, JSON and input manifest
 ├── contract/
@@ -167,6 +187,10 @@ cio-portfolio-briefing-agent/
 │   ├── audit.py                 # Local audit evidence
 │   ├── server.py                # Local workspace server (127.0.0.1 only)
 │   ├── decisions.py             # Append-only, hash-chained committee decisions
+│   ├── ledger.py                # Shared hash-chained file
+│   ├── control.py               # The Control: blocking gate for committee texts
+│   ├── sourced.py               # Sourced text: references and formats
+│   ├── overview_summary.py      # Overview headline as sourced text
 │   └── export.py                # run_output.json for the interface (reads results, adds no logic)
 └── tests/                       # Rule, data-quality, governance, CLI, export, end-to-end, frontend parity
 ```

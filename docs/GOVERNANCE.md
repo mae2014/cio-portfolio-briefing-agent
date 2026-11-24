@@ -12,6 +12,15 @@
 6. **No suppressed risk.** Disclose reported compliance breaches, liquidity constraints, concentration and manager concerns; disclose *missing* leverage, fee, conflict, FX and downside-stress data as unknown, not safe.
 7. **Separation of duties.** In a production deployment, preparer, policy custodian and approving officer should have distinct authorizations, with all review decisions recorded in controlled systems.
 
+## The Control
+
+1. **Blocking.** Any agent that writes for the committee must call `control_text` before display. No accepted and recorded verdict means no text. This must exist before any agent that writes with a language model.
+2. **Sourced figures only.** Every figure is a formatted reference to the saved run, which the Control reads itself.
+3. **No self-correction.** A refused text is returned with its reasons; the Control never rewrites it.
+4. **Recorded.** Each verdict is added to `controls.jsonl` with fingerprints of the text, the run and the rules.
+5. **Changing the rules is a governance decision.** `config/control.yaml` defines what may be cited and said; its fingerprint is in every verdict.
+6. **Not a substitute for review.** It does not judge whether a figure is used in the right sense, nor every paraphrase. It cannot bind code that does not call it.
+
 ## State and distribution
 
 ```mermaid

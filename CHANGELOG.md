@@ -5,6 +5,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Control** (`control.py`): a blocking gate for any text meant for the committee. Figures are cited as references to run fields (`{{pct:/policy/2/current}}`); hard-coded numbers and dates, unknown references, forbidden wording (EN/FR, `config/control.yaml`) and unusual characters are refused with the reason and position. No language model, no new dependency, not yet called by the interface.
+- `controls.jsonl`: every verdict, append-only and hash-chained beside the review; if it cannot be written, nothing is displayed.
+- `overview_summary.py`: the Overview headline as sourced text; tests show it passes the Control and equals the displayed text.
 - **Committee decisions.** Approve, Reject, Defer or Escalate on each review item of a saved review, with self-declared author, server time and a comment (mandatory except to approve). Panel and history in the decision queue and in the exception detail; "x of y decided" on the Overview.
 - `decisions.jsonl`: append-only, each line carries the SHA-256 of the previous one; a correction is a new line. Alterations are reported and stop recording. `run_output.json` and `briefing.md` are never modified. Removal of the last lines needs the fingerprint noted elsewhere (`?head=`).
 - API: `GET` and `POST /api/reviews/<id>/decisions`, same local-only checks, 16 KB body limit.
@@ -22,6 +25,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- The hash chain of `decisions.jsonl` is now the shared module `ledger.py`; its format is unchanged.
 - `make check` now runs pytest, ruff and pip-audit; the previous input-only check is `make check-data`.
 - A saved review is never overwritten. The "Read-only" badge now reads "No execution".
 - Browser tests no longer depend on web fonts being reachable.
