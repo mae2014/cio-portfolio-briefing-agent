@@ -4,6 +4,7 @@ Security posture (deliberately narrow):
 - binds to 127.0.0.1 only; refuses requests whose Host or Origin is not this local address;
 - each run happens in a private temporary folder; a successful review is then saved in the workspace folder
   on this computer (default ./workspace), so the user can find and reopen it; nothing is sent anywhere else;
+- committee decisions are appended to decisions.jsonl next to the review; engine output files are never modified;
 - no request logging;
 - the engine is the same CLI pipeline, called with --allow-client-data; it still fails closed.
 """
@@ -23,18 +24,22 @@ from datetime import date, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
 from . import __version__
 from .cli import main as engine_main
+from .decisions import ChainError, DecisionError, append_decision, parse_request, verify_chain
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_BODY_BYTES = 6 * MAX_FILE_BYTES
+MAX_DECISION_BYTES = 16 * 1024
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
 DEFAULT_WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
-RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}$")
+RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\Z")
+DECISIONS_PATH = re.compile(r"^/api/reviews/([^/]+)/decisions\Z")
 STANDARD_STRESS = [
     {"name": "Capital calls +50%", "outflow_multiplier": 1.5, "inflow_haircut_pct": 0,
      "description": "Every expected outflow is 50% larger than forecast."},
@@ -168,7 +173,10 @@ def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files
     if not RUN_ID.match(run_id):
         raise RequestError("Unexpected run id")
     folder = workspace / "reviews" / run_id
-    (folder / "inputs").mkdir(parents=True, exist_ok=True)
+    try:
+        (folder / "inputs").mkdir(parents=True)
+    except FileExistsError as exc:  # a saved review (and the decisions bound to it) is never overwritten
+        raise RequestError("This review is already saved; run again in a moment") from exc
     (folder / "run_output.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     (folder / "briefing.md").write_text(briefing, encoding="utf-8")
     (folder / "settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -211,6 +219,24 @@ def content_security_policy(html: bytes) -> str:
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")
 
 
+def review_items(workspace: Path, run_id: str) -> tuple[Path, list[str]] | None:
+    """Folder and review-item ids of a saved review, or None. The run output is only ever read."""
+    if not RUN_ID.match(run_id):
+        return None
+    folder = workspace / "reviews" / run_id
+    if not (folder / "run_output.json").is_file():
+        return None
+    run = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))
+    return folder, [item["id"] for item in run["reviewQueue"]]
+
+
+def decisions_body(folder: Path, items: list[str], expected_head: str | None = None) -> dict:
+    state = verify_chain(folder, set(items), expected_head)
+    current = {r["item"]: r["seq"] for r in state["records"]} if state["ok"] else {}
+    return {"ok": True, "decisions": state["records"], "current": current, "decided": len(current), "total": len(items),
+            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "cio-control"
     sys_version = ""
@@ -244,6 +270,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self._local_only():
             return
         path = self.path.split("?")[0]
+        decisions = DECISIONS_PATH.match(path)
         if path in ("/", "/index.html"):
             if not FRONTEND.exists():
                 self._send(HTTPStatus.NOT_FOUND, b"frontend/index.html not built: run `make frontend`", "text/plain")
@@ -254,6 +281,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/health":
             self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES),
                                        "workspace": str(self.server.workspace)})
+        elif decisions:
+            self._get_decisions(decisions.group(1))
         elif path == "/api/reviews":
             self._send(HTTPStatus.OK, {"ok": True, "reviews": list_reviews(self.server.workspace)})
         elif path.startswith("/api/reviews/"):
@@ -267,10 +296,54 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
 
+    def _review(self, run_id: str) -> tuple[Path, list[str]] | None:
+        """Find a saved review, or answer 404/409 and return None."""
+        try:
+            found = review_items(self.server.workspace, run_id)
+        except (OSError, ValueError, KeyError, TypeError):
+            self._send(HTTPStatus.CONFLICT, {"ok": False, "error": "The saved review cannot be read"})
+            return None
+        if found is None:
+            self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Review not found"})
+        return found
+
+    def _get_decisions(self, run_id: str) -> None:
+        head = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get("head", [None])[-1]
+        if head is not None and not re.fullmatch(r"[0-9a-f]{64}", head):
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "head must be a SHA-256 fingerprint"})
+            return
+        found = self._review(run_id)
+        if found is None:
+            return
+        try:
+            self._send(HTTPStatus.OK, decisions_body(*found, head))
+        except OSError:
+            self._send(HTTPStatus.CONFLICT, {"ok": False, "error": "The decision register cannot be read"})
+
+    def _post_decision(self, run_id: str, raw: bytes) -> None:
+        found = self._review(run_id)
+        if found is None:
+            return
+        folder, items = found
+        try:
+            request = parse_request(json.loads(raw.decode("utf-8")), set(items))
+            record = append_decision(folder, request, set(items))
+            status, body = HTTPStatus.CREATED, {**decisions_body(folder, items), "record": record}
+        except DecisionError as exc:
+            status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
+        except (ValueError, RecursionError):
+            status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Not valid JSON"}
+        except ChainError as exc:
+            status, body = HTTPStatus.CONFLICT, {"ok": False, "error": f"Nothing was recorded: the decision register fails verification. {exc}"}
+        except OSError:
+            status, body = HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "The decision could not be confirmed as saved; reload before trying again"}
+        self._send(status, body)
+
     def do_POST(self) -> None:  # noqa: N802
         if not self._local_only():
             return
-        if self.path != "/api/run":
+        decisions = DECISIONS_PATH.match(self.path)
+        if self.path != "/api/run" and not decisions:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
             return
         if "application/json" not in (self.headers.get("Content-Type") or ""):
@@ -280,8 +353,11 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             length = 0
-        if length <= 0 or length > MAX_BODY_BYTES:
+        if length <= 0 or length > (MAX_DECISION_BYTES if decisions else MAX_BODY_BYTES):
             self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Request too large or empty"})
+            return
+        if decisions:
+            self._post_decision(decisions.group(1), self.rfile.read(length))
             return
         try:
             body = json.loads(self.rfile.read(length).decode("utf-8"))
