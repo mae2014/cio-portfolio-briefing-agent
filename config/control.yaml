@@ -29,7 +29,7 @@ fields:
 # Refused wording, checked on the text as it would be displayed.
 # Refused in excess on purpose (the writer rephrases): "le rapport devrait arriver", "should" in any sense,
 # "le conseiller", "données valides" (accents are removed, so "valide" reads as "validé"), "cleared by" anyone,
-# "validated" in any sense, "cession" and "arbitrage" of anything,
+# "validated" in any sense, "cession", "arbitrage", "reduce" and "réduction" of anything,
 # and renforcer/alléger/céder/arbitrer/réduire/augmenter/diminuer whatever their object ("renforcer les contrôles").
 # Not refused: "validation des données", "data validation", "validité", "valid", "conseil d'administration", "advisory".
 forbidden:
@@ -44,7 +44,7 @@ forbidden:
     en: ['\b(?:buy|buys|buying|bought|sell|sells|selling|sold)\b', '\bpurchas(?:e|es|ed|ing)\b', '\bdivest\w*',
          '\bliquidat\w*', '\bacquir(?:e|es|ing)\b', '\bdispos(?:e|es|ing) of\b',
          '\b(?:increase|reduce|cut|trim|exit|add to) (?:the |our |your )?(?:exposure|position|holding|allocation|stake)s?\b',
-         '\btrim(?:s|med|ming)?\b', '\boffload\w*', '\btop(?:s|ped|ping)?[ -](?:\w+ ){0,4}up\b', '\btop(?:s|ped|ping)?up\b',
+         '\breduc(?:e|es|ed|ing|tions?)\b', '\btrim(?:s|med|ming)?\b', '\boffload\w*', '\btop(?:s|ped|ping)?[ -](?:\w+ ){0,4}up\b', '\btop(?:s|ped|ping)?up\b',
          '\bscal(?:e|es|ed|ing)[ -](?:\w+ ){0,4}(?:back|down)\b', '\brotat(?:e|es|ed|ing|ion) (?:\w+ ){0,4}out of\b',
          '\brebalanc\w* (?:\w+ ){0,4}into\b']
     fr: ['\bachet\w*', '\bachats?\b', '\bvend(?:re|ez|ons|s|ent|u|ue|us|ues|rait)?\b', '\bventes?\b', '\bced(?:er|ez|ons)\b',
