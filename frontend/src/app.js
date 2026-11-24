@@ -265,6 +265,7 @@ function renderOverview(){
 
   ${decAlert()}
   ${renderPrep()}
+  ${analystCard()}
 
   <div class="stats">
     <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
@@ -438,6 +439,7 @@ function excDetail(sel){
         <div><div class="k">Review item</div><div class="v">${review?`<span class="mono">${esc(review.id)}</span> · ${esc(review.authority)}`:'None'}</div></div>
       </div>
     </div>
+    ${analystSection(sel.id)}
     ${decSections(sel.id)}
     <div class="sec">
       <div class="sec-h"><span class="sec-t">Timeline</span>${due!==null?`<span class="sec-s ${due<=4?'t-warn':''}">Review due ${due} days after the period end</span>`:''}</div>
@@ -1020,6 +1022,7 @@ function render(){
   if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); return; }
   validate();
   decisionsEnsure();
+  analystEnsure();
   $('#page').innerHTML = ROUTES[currentRoute]();
   $('#page').style.animation = 'none'; void $('#page').offsetWidth; $('#page').style.animation = '';
   renderShell();

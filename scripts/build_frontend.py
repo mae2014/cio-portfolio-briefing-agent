@@ -52,6 +52,7 @@ def main(argv: list[str] | None = None) -> int:
         (SRC / "guide.js").read_text(encoding="utf-8"),
         (SRC / "setup.js").read_text(encoding="utf-8"),
         (SRC / "decisions.js").read_text(encoding="utf-8"),
+        (SRC / "analyst.js").read_text(encoding="utf-8"),
         (SRC / "app.js").read_text(encoding="utf-8"),
         "</script>\n</body>\n</html>\n",
     ])
