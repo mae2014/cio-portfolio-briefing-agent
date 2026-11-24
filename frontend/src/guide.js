@@ -70,7 +70,7 @@ function tourArt(i) {
   s += `<g class="sm-human"><circle cx="${h[0]}" cy="${h[1]}" r="20"/><circle class="sm-hd" cx="${h[0]}" cy="${h[1] - 6}" r="5"/><path class="sm-hd" d="M${h[0] - 9} ${h[1] + 12} Q${h[0]} ${h[1] - 2} ${h[0] + 9} ${h[1] + 12}"/></g>`;
   s += smLine(P(0, 10, 34), [h[0], h[1] + 20], 'sm-dash');
   const approved = DB.reviewQueue.filter(r => /approv/i.test(r.state) && !/unapprov/i.test(r.state)).length;
-  s += smPill([h[0] + 88, h[1] + 4], `${approved} of ${DB.reviewQueue.length} approved`, 'ok');
+  s += smPill([h[0] + 88, h[1] + 4], decProgress() || `${approved} of ${DB.reviewQueue.length} approved`, 'ok');
   return gWrap(s, 'A person reviews the draft; the system approves nothing');
 }
 

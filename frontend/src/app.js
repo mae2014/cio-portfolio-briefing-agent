@@ -254,7 +254,7 @@ function renderOverview(){
         ${F.allocBreaches.map(p=>`${esc(p.asset)} is at <b>${pct(p.current)}</b> against a ${pct(p.min)} – ${pct(p.max)} range.`).join(' ')}
         ${F.constraints.length?`Projected cash falls to <b>${money(F.lowest.projectedCash)}</b> against a ${money(vp.liquidityFloor)} floor${F.liqExc?` (<a href="#" data-goto-exc="${esc(F.liqExc.id)}" class="mono">${esc(F.liqExc.id)}</a>)`:''}.`:''}
         ${F.worstStress?`Under the <b>${esc(F.worstStress.name)}</b> stress scenario, projected cash reaches <b>${money(F.worstStress.lowestCash)}</b>${F.worstStress.lowestCash<0?', below zero':''}.`:''}
-        ${plural(DB.reviewQueue.length,'item')} proposed for human review; none approved.
+        ${plural(DB.reviewQueue.length,'item')} proposed for human review; ${decProgress()?esc(decProgress()):'none approved'}.
         ${V.failing.length?`<b class="t-warn">Verification is blocked:</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span> is ${esc(failText(c))}`).join('; ')}. Dependent findings are provisional.`:''}
       </p>
     </div>
@@ -263,6 +263,7 @@ function renderOverview(){
     </div>
   </section>
 
+  ${decAlert()}
   ${renderPrep()}
 
   <div class="stats">
@@ -270,7 +271,7 @@ function renderOverview(){
     <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>Allocation breaches</span><span class="v">${F.allocBreaches.length}</span><span class="x">${F.watch.length} on watch · ${F.concBreaches.length} above cap</span></button>
     <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>Lowest projected cash</span><span class="v">${moneyM(F.lowest.projectedCash)}</span><span class="x">Floor ${moneyM(vp.liquidityFloor)} ${esc(DB.reporting.currency)} · ${fmtDay(F.lowest.period)}${liqProvisional()?' · provisional':''}</span></button>
     <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Inputs passing validation</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} fail · verification blocked`:'Re-checked in browser'}</span></button>
-    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x">0 approved · draft unapproved</span></button>
+    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x" id="dec-progress">${decProgress()?esc(decProgress()):'0 approved'} · draft unapproved</span></button>
   </div>
 
   <div class="grid">
@@ -324,15 +325,15 @@ function renderOverview(){
     </section>
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Decision queue</div><div class="card-s">Proposed only · nothing here is approved or executed</div></div>
+      <div class="card-h"><div><div class="card-t">Decision queue</div><div class="card-s">${decProgress()?`${esc(decProgress())} · decisions are recorded, never executed`:'Proposed only · nothing here is approved or executed'}</div></div>
         <button class="btn ghost sm" data-goto="briefing" data-scroll-to="s7">In briefing</button></div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>Item</th><th>Authority</th><th class="num">Due</th></tr></thead>
         <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="3" class="mut">No decisions required.</td></tr>'}${DB.reviewQueue.map(r=>{ const dd = daysAfterCutoff(r.due); return `
           <tr class="link" data-goto-exc="${esc(r.linked)}">
             <td>${esc(r.item)}<div class="sub"><span class="mono">${esc(r.id)}</span> · ${esc(r.owner)}</div></td>
-            <td class="mut">${esc(r.authority)}</td>
-            <td class="num ${dd!==null&&dd<=4?'t-warn':''}">${fmtDay(r.due)}${dd!==null?`<div class="sub">cutoff +${dd}d</div>`:''}</td></tr>`;}).join('')}
+            <td class="mut">${esc(r.authority)}<div class="dec-cell">${decTag(r.id)}${decToggle(r.id)}</div></td>
+            <td class="num ${dd!==null&&dd<=4?'t-warn':''}">${fmtDay(r.due)}${dd!==null?`<div class="sub">cutoff +${dd}d</div>`:''}</td></tr>${decRow(r.id,3)}`;}).join('')}
         </tbody></table></div>
     </section>
 
@@ -364,7 +365,7 @@ function renderOverview(){
         <div class="check" style="margin-top:6px"><span class="i t-ok">✓</span>Draft written by the engine · <span class="mono">${esc(short(DB.artifacts?.briefingSha256||''))}</span></div>
         <div class="check"><span class="i t-ok">✓</span>${plural(DB.exceptions.length,'finding')} bound to run ${esc(DB.reporting.runId.slice(-12))}</div>
         ${V.failing.length?`<div class="check"><span class="i t-crit">✕</span>Cannot be presented as verified until ${esc(V.failingFiles.join(', '))} pass</div>`:''}
-        <div class="check"><span class="i t-warn">!</span>${plural(DB.reviewQueue.length,'decision')} proposed, none approved</div>
+        <div class="check"><span class="i t-warn">!</span>${plural(DB.reviewQueue.length,'decision')} proposed, ${decProgress()?esc(decProgress()):'none approved'}</div>
       </div>
     </section>
   </div>
@@ -437,6 +438,7 @@ function excDetail(sel){
         <div><div class="k">Review item</div><div class="v">${review?`<span class="mono">${esc(review.id)}</span> · ${esc(review.authority)}`:'None'}</div></div>
       </div>
     </div>
+    ${decSections(sel.id)}
     <div class="sec">
       <div class="sec-h"><span class="sec-t">Timeline</span>${due!==null?`<span class="sec-s ${due<=4?'t-warn':''}">Review due ${due} days after the period end</span>`:''}</div>
       <div class="steps">
@@ -460,7 +462,7 @@ function excDetail(sel){
       <div class="trail">${(sel.trail||[]).map(t=>`<div class="tev"><span class="p"></span><div>
         <div class="h"><b>${esc(label(t.state))}</b><span class="mono mut3">${esc(t.ts)}</span></div>
         <div class="w">${esc(t.note)}</div></div></div>`).join('') || '<p class="mut">No events recorded.</p>'}</div>
-      <p class="note">No human approval exists for this record. Any approval must come from the authorised workflow, not this interface.</p>
+      <p class="note">Events of the engine run. Committee decisions are kept separately and do not change this record; formal approval must come from the authorised workflow.</p>
     </div>
     <div class="sec" style="padding-bottom:6px">
       <div class="sec-h"><span class="sec-t">System facts</span><button class="btn sm" data-copy-json="${esc(sel.id)}">Copy JSON</button></div>
@@ -1017,6 +1019,7 @@ function render(){
   document.body.classList.toggle('is-setup', MODE==='setup');
   if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); return; }
   validate();
+  decisionsEnsure();
   $('#page').innerHTML = ROUTES[currentRoute]();
   $('#page').style.animation = 'none'; void $('#page').offsetWidth; $('#page').style.animation = '';
   renderShell();

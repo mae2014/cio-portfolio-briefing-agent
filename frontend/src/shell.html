@@ -534,6 +534,16 @@ button{background:none;border:none;cursor:pointer}
 .su-cols{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .su-cols span{font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:3px;padding:1px 6px}
 .su-cols span.miss{color:var(--crit);border-color:rgba(226,124,104,.5)}
+.dec-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
+.dec-form .su-field:first-child{grid-column:auto} .dec-form .dec-wide{grid-column:1/-1}
+.dec-form textarea{background:var(--canvas);border:1px solid var(--line-2);border-radius:var(--r);color:var(--ink);font:400 14px var(--sans);padding:9px 10px;resize:vertical;color-scheme:dark}
+.dec-form textarea:focus{outline:2px solid var(--ink-3);outline-offset:0;border-color:transparent}
+.dec-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .dec-actions .note{margin:0}
+.dec-h{font-size:12px;color:var(--ink-3);margin:18px 0 10px} .dec-comment{white-space:pre-wrap;overflow-wrap:anywhere} .dec .tev .w{overflow-wrap:anywhere}
+.dec .btn.sm,.dec-cell .btn.sm{display:inline-flex;width:auto}
+.dec-cell{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .dec-row td{background:var(--canvas)} .dec-row:hover td{background:var(--canvas)}
+.dec-alert{margin-bottom:20px;padding:14px 18px;border-left:2px solid var(--crit);background:var(--crit-soft);font-size:13.5px;line-height:1.6} .dec .dec-alert{margin-bottom:0}
+@media (max-width:640px){.dec-form{grid-template-columns:1fr}}
 .su-err{font-size:12.5px;color:var(--crit);margin-top:8px}
 .su-meta{font-size:11px;color:var(--ink-4);margin-top:8px}
 .su-fa{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
@@ -603,7 +613,7 @@ button{background:none;border:none;cursor:pointer}
           <span class="lbl">Search exceptions, runs, pages</span><kbd>⌘K</kbd>
         </button>
         <button class="src" id="src-chip" data-goto="data" data-scroll-to-id="run-source"></button>
-        <span class="ro" title="Read-only. No approvals or trades can be recorded here."><span class="dot hollow"></span>Read-only</span>
+        <span class="ro" title="No trade can be executed and no formal approval issued here. Committee decisions are recorded beside a saved review; the engine output is read-only."><span class="dot hollow"></span>No execution</span>
         <span class="clock" id="clock">--:--</span>
       </div>
     </header>

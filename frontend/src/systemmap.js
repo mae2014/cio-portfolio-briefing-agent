@@ -139,7 +139,7 @@ function renderSystemMapSVG() {
     <circle class="sm-hd" cx="${hu[0]}" cy="${hu[1] - 7}" r="6"/>
     <path class="sm-hd" d="M${hu[0] - 11} ${hu[1] + 14} Q${hu[0]} ${hu[1] - 2} ${hu[0] + 11} ${hu[1] + 14}"/>
   </g>`;
-  s += smPill([hu[0], hu[1] - 40], `Human approval · ${approved} of ${DB.reviewQueue.length}`, 'ok', 'exceptions');
+  s += smPill([hu[0], hu[1] - 40], decProgress() || `Human approval · ${approved} of ${DB.reviewQueue.length}`, 'ok', 'exceptions');
   P.slice(1, 3).forEach(p => { const t = smP(p.x, p.y + 36, Z_PAN); s += smLine(t, [hu[0], hu[1] - 24], 'sm-dash'); });
 
   /* --- pills on engine nodes (drawn last, stay readable) --- */
