@@ -14,53 +14,25 @@ A record states what a person declared. It approves nothing in the engine output
 
 from __future__ import annotations
 
-import contextlib
-import hashlib
-import json
-import os
-import threading
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import ledger
+from .ledger import GENESIS, ChainError
+
+__all__ = ["GENESIS", "ChainError", "DecisionError", "append_decision", "parse_request", "verify_bytes", "verify_chain"]
+
 FILENAME = "decisions.jsonl"
 DECISIONS = ("APPROVE", "REJECT", "DEFER", "ESCALATE")
 COMMENT_REQUIRED = frozenset({"REJECT", "DEFER", "ESCALATE"})
-GENESIS = "0" * 64
 MAX_AUTHOR = 120
 MAX_COMMENT = 2000
-MAX_LOG_BYTES = 5 * 1024 * 1024
 FIELDS = {"seq", "item", "decision", "author", "authorStatus", "recordedAt", "comment", "supersedes", "prev"}
-
-try:
-    import fcntl
-except ImportError:  # Windows: one server per workspace is assumed (the in-process lock still applies)
-    fcntl = None
-
-_lock = threading.Lock()
-
-
-@contextlib.contextmanager
-def _exclusive(review: Path):
-    """One writer at a time: between threads, and between server processes where file locks exist."""
-    with _lock:
-        if fcntl is None:
-            yield
-            return
-        fd = os.open(review, os.O_RDONLY)
-        try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
-            yield
-        finally:
-            os.close(fd)
 
 
 class DecisionError(ValueError):
     """The submitted decision is not acceptable (HTTP 400)."""
-
-
-class ChainError(RuntimeError):
-    """The stored register fails verification; nothing may be added to it (HTTP 409)."""
 
 
 def _clean(value: object, name: str, limit: int, *, multiline: bool = False) -> str:
@@ -118,70 +90,31 @@ def _record_problem(rec: object, seq: int, latest: dict[str, int], item_ids: set
     return None
 
 
+def _check(item_ids: set[str] | None) -> ledger.Check:
+    def check(rec: dict, seq: int, earlier: list[dict]) -> str | None:
+        return _record_problem(rec, seq, {r["item"]: r["seq"] for r in earlier}, item_ids)
+    return check
+
+
 def verify_bytes(raw: bytes, item_ids: set[str] | None = None, expected_head: str | None = None) -> dict:
     """Verify a register. Returns records up to the first problem, the head hash and a precise error if any."""
-    records: list[dict] = []
-    latest: dict[str, int] = {}
-    prev = GENESIS
-
-    def result(error: str | None = None, line: int | None = None) -> dict:
-        return {"ok": error is None, "error": error, "line": line, "records": records, "head": prev, "count": len(records)}
-
-    if raw:
-        if not raw.endswith(b"\n"):
-            return result("The last line is incomplete", raw.count(b"\n") + 1)
-        for n, line in enumerate(raw[:-1].split(b"\n"), start=1):
-            try:
-                rec = json.loads(line.decode("utf-8"))
-            except (ValueError, RecursionError):
-                return result(f"Line {n} is not valid JSON", n)
-            if not isinstance(rec, dict) or rec.get("prev") != prev:
-                return result(f"Line {n} does not match the fingerprint of the previous line", n)
-            problem = _record_problem(rec, n, latest, item_ids)
-            if problem:
-                return result(f"Line {n}: {problem}", n)
-            records.append(rec)
-            latest[rec["item"]] = n
-            prev = hashlib.sha256(line).hexdigest()
-    if expected_head is not None and expected_head != prev:
-        return result("The register does not end with the expected fingerprint (lines removed or rewritten)")
-    return result()
+    return ledger.verify_bytes(raw, _check(item_ids), expected_head)
 
 
 def verify_chain(review: Path, item_ids: set[str] | None = None, expected_head: str | None = None) -> dict:
-    path = review / FILENAME
-    if path.is_symlink():
-        return {"ok": False, "error": "The register is a symbolic link", "line": None, "records": [], "head": GENESIS, "count": 0}
-    try:
-        raw = path.read_bytes()
-    except FileNotFoundError:
-        raw = b""
-    return verify_bytes(raw, item_ids, expected_head)
+    return ledger.verify_file(review / FILENAME, _check(item_ids), expected_head)
 
 
 def append_decision(review: Path, request: dict[str, str], item_ids: set[str], now: datetime | None = None) -> dict:
     """Verify the register, then append one record. Refuses to extend a register that fails verification."""
-    with _exclusive(review):
-        path = review / FILENAME
-        state = verify_chain(review, item_ids)
-        if not state["ok"]:
-            raise ChainError(state["error"])
-        previous = [r["seq"] for r in state["records"] if r["item"] == request["item"]]
-        record = {
-            "seq": state["count"] + 1, **request, "authorStatus": "SELF_DECLARED",
+    def build(earlier: list[dict]) -> dict:
+        previous = [r["seq"] for r in earlier if r["item"] == request["item"]]
+        return {
+            **request, "authorStatus": "SELF_DECLARED",
             "recordedAt": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds"),
-            "supersedes": previous[-1] if previous else None, "prev": state["head"],
+            "supersedes": previous[-1] if previous else None,
         }
-        line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
-        size = path.stat().st_size if path.exists() else 0
-        if size + len(line) > MAX_LOG_BYTES:
-            raise DecisionError("The decision register has reached its size limit")
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
-        try:
-            if os.write(fd, line) != len(line):
-                os.ftruncate(fd, size)  # undo our own partial write only; no complete record is ever removed
-                raise OSError("The decision could not be written completely")
-            os.fsync(fd)
-        finally:
-            os.close(fd)
-        return record
+    try:
+        return ledger.append(review / FILENAME, build, _check(item_ids))
+    except ledger.LedgerFull as exc:
+        raise DecisionError("The decision register has reached its size limit") from exc

@@ -1,0 +1,115 @@
+"""Append-only, hash-chained JSON-lines file, shared by the decision register and the control journal.
+
+``prev`` in each line is the SHA-256 of the exact bytes of the previous line (64 zeros for the first). Changing,
+inserting, reordering or removing a line before the last one is detected. Removing the final lines, changing only
+the last line, or rewriting everything is detected only against a ``head`` recorded elsewhere.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import threading
+from collections.abc import Callable
+from pathlib import Path
+
+GENESIS = "0" * 64
+MAX_LOG_BYTES = 5 * 1024 * 1024
+
+Check = Callable[[dict, int, list], "str | None"]
+"""(record, expected sequence number, earlier records) -> problem, or None when the record is valid."""
+
+try:
+    import fcntl
+except ImportError:  # Windows: one server per workspace is assumed (the in-process lock still applies)
+    fcntl = None
+
+_lock = threading.Lock()
+
+
+class ChainError(RuntimeError):
+    """The stored file fails verification; nothing may be added to it."""
+
+
+class LedgerFull(RuntimeError):
+    """The file has reached its size limit."""
+
+
+@contextlib.contextmanager
+def _exclusive(folder: Path):
+    """One writer at a time: between threads, and between processes where file locks exist."""
+    with _lock:
+        if fcntl is None:
+            yield
+            return
+        fd = os.open(folder, os.O_RDONLY)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            os.close(fd)
+
+
+def verify_bytes(raw: bytes, check: Check, expected_head: str | None = None) -> dict:
+    """Verify a chain. Returns records up to the first problem, the head hash and a precise error if any."""
+    records: list[dict] = []
+    prev = GENESIS
+
+    def result(error: str | None = None, line: int | None = None) -> dict:
+        return {"ok": error is None, "error": error, "line": line, "records": records, "head": prev, "count": len(records)}
+
+    if raw:
+        if not raw.endswith(b"\n"):
+            return result("The last line is incomplete", raw.count(b"\n") + 1)
+        for n, line in enumerate(raw[:-1].split(b"\n"), start=1):
+            try:
+                rec = json.loads(line.decode("utf-8"))
+            except (ValueError, RecursionError):
+                return result(f"Line {n} is not valid JSON", n)
+            if not isinstance(rec, dict) or rec.get("prev") != prev:
+                return result(f"Line {n} does not match the fingerprint of the previous line", n)
+            problem = check(rec, n, records)
+            if problem:
+                return result(f"Line {n}: {problem}", n)
+            records.append(rec)
+            prev = hashlib.sha256(line).hexdigest()
+    if expected_head is not None and expected_head != prev:
+        return result("The register does not end with the expected fingerprint (lines removed or rewritten)")
+    return result()
+
+
+def verify_file(path: Path, check: Check, expected_head: str | None = None) -> dict:
+    if path.is_symlink():
+        return {"ok": False, "error": "The register is a symbolic link", "line": None, "records": [], "head": GENESIS, "count": 0}
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError:
+        raw = b""
+    return verify_bytes(raw, check, expected_head)
+
+
+def append(path: Path, build: Callable[[list], dict], check: Check) -> dict:
+    """Verify the file, then append ``build(earlier records)`` plus ``seq`` and ``prev`` as one line, synced to disk."""
+    with _exclusive(path.parent):
+        state = verify_file(path, check)
+        if not state["ok"]:
+            raise ChainError(state["error"])
+        record = {**build(state["records"]), "seq": state["count"] + 1, "prev": state["head"]}
+        problem = check(record, record["seq"], state["records"])
+        if problem:  # never write a line that would make the file fail its own verification
+            raise ValueError(problem)
+        line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
+        size = path.stat().st_size if path.exists() else 0
+        if size + len(line) > MAX_LOG_BYTES:
+            raise LedgerFull("The register has reached its size limit")
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        try:
+            if os.write(fd, line) != len(line):
+                os.ftruncate(fd, size)  # undo our own partial write only; no complete record is ever removed
+                raise OSError("The record could not be written completely")
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+        return record
