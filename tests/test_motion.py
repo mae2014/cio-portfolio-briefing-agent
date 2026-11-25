@@ -112,9 +112,16 @@ def test_back_to_top(start):  # noqa: F811
 def test_anchors_stop_below_the_header(start):  # noqa: F811
     page = start(width=1440)
     nav(page, "briefing")
-    page.click('#toc [data-scroll="s4"]')
-    page.wait_for_timeout(1200)
-    assert 70 <= rect(page, "#s4")["top"] <= 180
+    for section in ("s2", "s4", "s6"):                        # the two offsets must not add up
+        page.click(f'#toc [data-scroll="{section}"]')
+        last = None
+        for _ in range(60):                                   # until the smooth scroll has stopped
+            page.wait_for_timeout(100)
+            y = page.evaluate(TOP)
+            if y == last:
+                break
+            last = y
+        assert 76 <= rect(page, f"#{section}")["top"] <= 120, section
 
 
 def test_sticky_columns_stay_below_the_header(start):  # noqa: F811
