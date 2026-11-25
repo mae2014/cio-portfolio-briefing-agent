@@ -57,8 +57,17 @@ function moNavAfter() {
   a.animate([{ clipPath: `inset(${Math.max(0, dy)}px 0 ${Math.max(0, -dy)}px 0 round 21px)`, transform: `translateY(${Math.max(-26, Math.min(26, dy))}px)` }, { clipPath: 'inset(0 0 0 0 round 21px)', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
+/* ---------- a figure is as large as its box allows, never larger ---------- */
+function fitFigure(v) {
+  v.style.fontSize = '';
+  const room = v.clientWidth, need = v.scrollWidth; if (!room || need <= room) return;
+  let px = parseFloat(getComputedStyle(v).fontSize) * room / need;
+  for (let i = 0; i < 12; i++) { v.style.fontSize = `${Math.max(12, Math.floor(px * 10) / 10)}px`; if (v.scrollWidth <= v.clientWidth || px <= 12) return; px *= .97; }
+}
+function moFigures() { document.querySelectorAll('#page .stat .v, #page .fig .v, #page .liq-row .v').forEach(fitFigure); }
+
 /* ---------- after every render ---------- */
-function moAfterRender() { moEdges(); moChart(); moScroll(); }
+function moAfterRender() { moFigures(); moEdges(); moChart(); moScroll(); }
 
 /* ---------- places: each history entry remembers its page, its finding and its scroll ---------- */
 const moState = () => ({ route: currentRoute, sel: currentRoute === 'exceptions' ? EXC_STATE.sel : null, y: moMain().scrollTop });
@@ -93,6 +102,6 @@ document.addEventListener('click', e => {
 });
 function moBoot() {
   moMain().addEventListener('scroll', () => { moOnScroll(); moSaveSoon(); }, { passive: true });
-  window.addEventListener('resize', () => { moEdges(); moOnScroll(); });
-  document.fonts?.ready.then(() => { moEdges(); moScroll(); });
+  window.addEventListener('resize', () => { moFigures(); moEdges(); moOnScroll(); });
+  document.fonts?.ready.then(() => { moFigures(); moEdges(); moScroll(); });
 }

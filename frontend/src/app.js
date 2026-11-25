@@ -486,7 +486,7 @@ function refreshExceptions(){
   $('#reg-list').innerHTML = regItems(list, sel);
   $('#reg-count').textContent = `${list.length} of ${DB.exceptions.length} records`;
   $('#exc-detail').innerHTML = excDetail(sel);
-  moEdges();
+  moFigures(); moEdges();
   document.querySelectorAll('[data-fsev]').forEach(b=>{ const on = b.dataset.fsev===EXC_STATE.sev; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
