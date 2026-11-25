@@ -59,7 +59,7 @@ def test_content_passes_under_a_translucent_header(start):  # noqa: F811
     assert not page.evaluate("document.body.classList.contains('scrolled')")
     scroll(page, 400)
     assert page.evaluate("document.body.classList.contains('scrolled')")
-    assert "blur" in page.evaluate("getComputedStyle(document.querySelector('.ctx')).backdropFilter")
+    assert "blur" in page.evaluate("getComputedStyle(document.querySelector('.ctx'), '::before').backdropFilter")
     scroll(page, 0)
     assert not page.evaluate("document.body.classList.contains('scrolled')")
 
@@ -79,6 +79,15 @@ def test_the_alert_condenses_into_the_header_and_brings_back(start):  # noqa: F8
     until(page, "currentRoute === 'overview'")
 
 
+def test_on_a_phone_the_alert_pill_is_at_the_thumb_and_clear_of_the_header(start):  # noqa: F811
+    page = start(width=390, height=844)
+    scroll(page, 1400)
+    page.wait_for_selector("#attn", state="visible")
+    page.wait_for_timeout(350)
+    r = rect(page, "#attn")
+    assert r["top"] > 700 and r["bottom"] <= 844 and r["height"] >= 44 and r["right"] < rect(page, "#totop")["left"]
+
+
 def test_no_alert_pill_when_nothing_requires_review(start):  # noqa: F811
     page = start()
     page.evaluate("DB.policy.forEach(p => { p.status = 'OK'; p.concentrationStatus = 'OK'; }); DB.liquidity.forEach(l => l.status = 'OK'); DB.exceptions = []; DB.reviewQueue = []; render()")
@@ -92,6 +101,8 @@ def test_back_to_top(start):  # noqa: F811
     page = start()
     assert not page.is_visible("#totop")
     scroll(page, 2000)
+    assert not page.is_visible("#totop")                     # reading down: nothing covers the figures
+    scroll(page, 1800)
     page.wait_for_selector("#totop", state="visible")
     page.click("#totop")
     until(page, f"{TOP} < 5")

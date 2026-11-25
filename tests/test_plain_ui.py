@@ -176,7 +176,8 @@ def test_details_keeps_everything_and_is_keyboard_friendly(start):
         page.keyboard.press("Tab")
         assert page.evaluate("document.querySelector('#details').contains(document.activeElement)")
     page.keyboard.press("Escape")
-    assert not page.is_visible("#details") and page.evaluate("document.activeElement.id") == "details-btn"
+    page.wait_for_selector("#details", state="hidden")
+    assert page.evaluate("document.activeElement.id") == "details-btn"
 
 
 def test_details_of_a_finding(start):
@@ -196,7 +197,8 @@ def test_technical_pages_are_reached_from_details(start, route, words):
     page = start()
     page.click("#details-btn")
     page.click(f'#details [data-goto="{route}"]')
-    assert words in page.inner_text("#page") and not page.is_visible("#details")
+    assert words in page.inner_text("#page")
+    page.wait_for_selector("#details", state="hidden")
     nav(page, "overview")
 
 
@@ -204,7 +206,8 @@ def test_how_it_works_is_in_the_help_menu(start):
     page = start()
     page.click("#help-btn")
     page.click('#help-menu [data-goto="system"]')
-    assert "How it works" in page.inner_text("#page") and not page.is_visible("#help-menu")
+    assert "How it works" in page.inner_text("#page")
+    page.wait_for_selector("#help-menu", state="hidden")
 
 
 def test_fingerprint_of_the_decision_register_is_in_details(start):
