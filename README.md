@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 826 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 125 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 902 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 173 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -70,6 +70,10 @@ On a saved review, **Record decision** (decision queue on the Overview, or the d
 - **Limit of the chain:** someone with access to the folder can remove the *last* lines, alter only the last line, or rewrite the whole file with new hashes without breaking the chain. Copy the register fingerprint into the minutes: `GET /api/reviews/<id>/decisions?head=<fingerprint>` then verifies that the register still ends there.
 - A recorded decision is a statement, not an authenticated signature, a formal approval or an instruction to trade.
 
+### How amounts are written
+
+One rule (`src/cio_agent/amounts.py`) for the screen, the briefing and sourced text; tests compare the three. Below one billion, in full: `2,200,000 USD`. From one billion, abbreviated: `1.50B XAF`, `1.23T XAF`; when the abbreviation loses information the exact amount follows, `1.50B XAF (1,504,999,999)`, so that an amount just above a limit never reads like the limit. Headlines and labels use the short form alone: `5.00M`, `1.50B`.
+
 ### The Control
 
 `cio_agent.control.control_text(text, review, agent)` is the one function any future writing agent must call before displaying a text. It calls no language model. It returns the text only if it is accepted **and** the verdict is recorded; a refused text comes back with its reasons and positions, uncorrected, and with no text to display.
@@ -82,8 +86,8 @@ On a saved review, **Record decision** (decision queue on the Overview, or the d
 | --- | --- | --- | --- |
 | `pct` | `25.00%` | `date` | `2026-11-17` |
 | `pct.pp` | `+5.00 pp` | `date.day` | `17 Nov` |
-| `money` | `2,200,000 USD` | `count` | list length or whole number; filters allowed on lists: `{{count:/exceptions?category=Compliance}}` |
-| `money.m` | `5.00M` | `text`, `text.cap` | names and identifiers only |
+| `money` | `2,200,000 USD`, `1.50B XAF`, `1.50B XAF (1,504,999,999)` | `count` | list length or whole number; filters allowed on lists: `{{count:/exceptions?category=Compliance}}` |
+| `money.m` | `5.00M`, `1.50B`, `1.23T` | `text`, `text.cap` | names and identifiers only |
 
 - **Refused:** references that do not exist or are not listed for that format; numbers, percentages, amounts and dates written directly, in digits or words; advice, direct or indirect (`advice`: "recommend", "should", "might want to", « il serait prudent de »); buying or selling wording (`buy_sell`), approval or validation (`approval`), guarantees (`guarantee`) and promised returns (`return_promise`), in English and French; invisible characters and look-alike letters; empty or over-long text. Rules: `config/control.yaml`; without valid rules nothing is displayed.
 - **Journal:** `workspace/reviews/<run id>/controls.jsonl`, same chain and same limits as `decisions.jsonl`. It keeps fingerprints, reasons and excerpts of at most 40 source characters, not the whole text.
@@ -105,7 +109,7 @@ Then, on the Overview of a saved review: *See what would be sent* → your name 
 
 **What is sent**: figures, dates and statuses of `run_output.json`, listed field by field on the consent screen with the exact message, plus our fixed instructions and templates; a retry adds reason codes. **Never sent**: the CSV files, the institution, names of assets, scenarios, managers or items, comments and descriptions. Figures of a portfolio remain sensitive even without names. The SDK also sends technical headers (its version, the operating system, the Python version). What the provider keeps depends on your agreement with it.
 
-**Cost**: the configured model, `claude-opus-5-5`, was listed at $4 per million input tokens and $20 per million output tokens on 2026-11-25. Estimate, not measured: about 2,500 input tokens for the sample summary, and at most 4,000 output tokens (`max_tokens`), so under $0.10 a call and under $0.20 a click. Caps: 20 calls per review, 40 per UTC day; retries and failures count. Tokens actually used are shown and journaled.
+**Cost**: the configured model, `claude-haiku-5-5`, was listed from $0.10 per million input tokens and from $0.50 per million output tokens on 2026-11-25. Estimate, not measured: about 2,500 input tokens for the sample summary, and at most 4,000 output tokens (`max_tokens`), so under $0.003 a call and under $0.006 a click at that price. Changing the model asks for consent again. Caps: 20 calls per review, 40 per UTC day; retries and failures count. Tokens actually used are shown and journaled.
 
 **Journal**: `workspace/analyst_calls.jsonl` holds model, tokens, prompt fingerprint and outcome, no text. Drafts are not saved. **Limits**: implicit proxies are not used, and `ANTHROPIC_LOG` or `ANTHROPIC_CUSTOM_HEADERS` block the Analyst; if the model declines there is no fallback to another model; a run with very many breaches cannot fit in 150 words and is refused; provider-side retention and the quality of the model's choices are not verified by this project.
 
@@ -209,6 +213,7 @@ cio-portfolio-briefing-agent/
 │   ├── rules.py                 # Deterministic calculations
 │   ├── stress.py                # Deterministic liquidity stress scenarios
 │   ├── briefing.py              # Markdown output
+│   ├── amounts.py               # How amounts are written
 │   ├── audit.py                 # Local audit evidence
 │   ├── server.py                # Local workspace server (127.0.0.1 only)
 │   ├── decisions.py             # Append-only, hash-chained committee decisions

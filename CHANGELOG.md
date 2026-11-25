@@ -28,6 +28,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- **Amounts**: from one billion, `1.50B XAF` (and `T` for trillions), with the exact amount in brackets when it differs; one rule for screen, briefing and Control. Amounts under one billion are unchanged.
+- A figure never leaves its box, whatever its length.
+- The next step of an allocation breach reads "Assess options. The system does not authorise any trade." Contract examples regenerated from real engine runs.
+- The Analyst uses `claude-haiku-5-5`; consent is asked again.
 - **Nothing is loaded from the internet.** Urbanist, Geist and Geist Mono (SIL OFL 1.1) are embedded; the page no longer contacts Google Fonts and the content policy allows no external host.
 - **Motion and scroll.** The whole alert fits the first screen from 1024 px up; one short arrival sequence, then movement only answers gestures. Content passes under a translucent header, the alert condenses into a pill that brings back to it, the chart draws when reached, overlays open and close with motion, the browser's Back restores page, finding and place, choosing a finding shows it on narrow screens, wide tables show that they continue. Refreshing replays nothing. Reduced motion keeps every function.
 - **Visual system.** Light studio canvas, white rounded cards, black pills, very large light figures, tick scales; one accent panel reserved for what requires attention. Fonts: Urbanist and Geist (with system fallbacks). Tests measure the contrast of every text on every screen, overflow from 390 to 1920 px, focus and the reserved accent. The liquidity readout no longer covers the chart, and small buttons are no longer stretched.
