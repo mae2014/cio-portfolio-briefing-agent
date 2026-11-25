@@ -28,6 +28,7 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - "How it works" page: an original, animated axonometric map of the pipeline (source data → validation gate → rules engine → decision layer). Every figure on it is read from the run output; parts are clickable; motion stops under prefers-reduced-motion.
 
 ### Changed
+- **More present motion**: pages travel in the direction of the menu, cards arrive when reached (once), light follows the pointer on the alert, which steps back as it leaves; the page steps back behind a drawer. Figures are never animated; reduced motion and printing show everything at once.
 - **Amounts**: from one billion, `1.50B XAF` (and `T` for trillions), with the exact amount in brackets when it differs; one rule for screen, briefing and Control. Amounts under one billion are unchanged.
 - A figure never leaves its box, whatever its length.
 - The next step of an allocation breach reads "Assess options. The system does not authorise any trade." Contract examples regenerated from real engine runs.

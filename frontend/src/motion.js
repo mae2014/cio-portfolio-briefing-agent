@@ -3,25 +3,61 @@
    One sequence on arrival; after that, movement only answers a gesture. Nothing animates a figure or delays reading:
    text is true at every frame, and the alert is never invisible. Reduced motion removes movement, not functions.
    ============================================================ */
-const MO = { y: 0, up: false, arrived: false, drawn: null, places: {}, popping: false, navRect: null };
+const MO = { seen: new Set(), y: 0, up: false, arrived: false, drawn: null, places: {}, popping: false, navRect: null };
 const moBehavior = () => REDUCED() ? 'instant' : 'smooth';
 const moMain = () => $('#main');
 const moTop = () => moMain().scrollTo({ top: 0, behavior: moBehavior() });
 const moAlarm = () => { if (MODE !== 'app') return false; const F = facts(); return !!(F.allocBreaches.length || F.concBreaches.length || F.constraints.length || F.highCompliance.length); };
 
 /* ---------- arrival and page change; a refresh moves nothing ---------- */
+const MO_KINDS = ['first', 'enter', 'enter-down', 'enter-up'];
 function moEnter(kind) {
-  const p = $('#page'); p.classList.remove('first', 'enter');
+  const p = $('#page'); p.classList.remove(...MO_KINDS);
   if (REDUCED() || !kind) return;
-  void p.offsetWidth; p.classList.add(kind);
-  clearTimeout(p._mo); p._mo = setTimeout(() => p.classList.remove('first', 'enter'), 1400);
+  void p.offsetWidth; p.classList.add(...kind.split(' '));
+  clearTimeout(p._mo); p._mo = setTimeout(() => p.classList.remove(...MO_KINDS), kind === 'first' ? 1400 : 560);
 }
+
+/* Pages travel the way the menu is laid out: further down enters from below. */
+const moRank = r => [...NAV, ['Details', DETAIL_PAGES]].flatMap(([, items]) => items.map(([k]) => k)).indexOf(r);
+const moWay = (from, to) => `enter ${moRank(to) >= moRank(from) ? 'enter-down' : 'enter-up'}`;
+
+/* ---------- cards below the first screen arrive when they are reached, once per review ---------- */
+const MO_TARGETS = '#page .grid > .card, #page .stats, #page > .card.an';
+let moIO = null;
+const moKey = (e, i) => `${DB.reporting.runId}/${currentRoute}/${i}`;
+function moReveal(e, delay = 0) {
+  if (!e.classList.contains('rv-wait')) return;
+  MO.seen.add(e._key); e.style.setProperty('--rv', `${delay}ms`); e.classList.remove('rv-wait'); e.classList.add('rv-in');
+  setTimeout(() => e.classList.remove('rv-in'), 900 + delay);
+}
+function moCards() {
+  moIO?.disconnect();
+  if (MODE !== 'app' || REDUCED() || !('IntersectionObserver' in window)) return;
+  const m = moMain(), limit = m.clientHeight * .86;
+  moIO = new IntersectionObserver(es => es.filter(x => x.isIntersecting).forEach((x, n) => { moIO.unobserve(x.target); moReveal(x.target, n * 80); }), { root: m, rootMargin: '0px 0px -8% 0px', threshold: 0 });
+  document.querySelectorAll(MO_TARGETS).forEach((e, i) => {
+    e._key = moKey(e, i);
+    if (MO.seen.has(e._key)) return;
+    if (e.getBoundingClientRect().top < limit) { MO.seen.add(e._key); return; }
+    e.classList.add('rv-wait'); moIO.observe(e);
+  });
+}
+document.addEventListener('focusin', e => { const w = e.target.closest && e.target.closest('.rv-wait'); if (w) moReveal(w); });
+
+/* ---------- light on the alert ---------- */
+document.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' || REDUCED()) return;
+  const p = e.target.closest && e.target.closest('.summary.alarm'); if (!p) return;
+  const r = p.getBoundingClientRect(); p.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`); p.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
+}, { passive: true });
 
 /* ---------- header, alert pill, back to top ---------- */
 function moScroll() {
   const m = moMain(), y = m.scrollTop, max = m.scrollHeight - m.clientHeight;
   document.body.classList.toggle('scrolled', y > 8);
   const panel = document.querySelector('.summary.alarm'), gone = panel ? panel.getBoundingClientRect().bottom < 88 : true;
+  if (panel && !REDUCED()) { const k = Math.min(1, y / Math.max(1, panel.offsetTop + panel.offsetHeight)); panel.style.transform = k > 0 ? `scale(${(1 - k * .06).toFixed(4)})` : ''; }   // it steps back as it leaves
   $('#attn').classList.toggle('on', moAlarm() && gone);
   if (Math.abs(y - MO.y) > 6) { MO.up = y < MO.y; MO.y = y; }          // offered on the way up, never over what is being read
   $('#totop').classList.toggle('on', MODE === 'app' && MO.up && y > m.clientHeight * 1.2);
@@ -67,7 +103,7 @@ function fitFigure(v) {
 function moFigures() { document.querySelectorAll('#page .stat .v, #page .fig .v, #page .liq-row .v').forEach(fitFigure); }
 
 /* ---------- after every render ---------- */
-function moAfterRender() { moFigures(); moEdges(); moChart(); moScroll(); }
+function moAfterRender() { moFigures(); moCards(); moEdges(); moChart(); moScroll(); }
 
 /* ---------- places: each history entry remembers its page, its finding and its scroll ---------- */
 const moState = () => ({ route: currentRoute, sel: currentRoute === 'exceptions' ? EXC_STATE.sel : null, y: moMain().scrollTop });

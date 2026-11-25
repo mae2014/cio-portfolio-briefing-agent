@@ -1030,11 +1030,13 @@ function goto(route, excId){
   overlaysClose();
   if(excId){ Object.assign(EXC_STATE, { sel:excId, q:'', sev:'ALL', cat:'ALL', status:'ALL' }); }
   const changed = route !== currentRoute, first = !MO.arrived;
+  const way = moWay(currentRoute, route);
   if(changed && !MO.popping) moRemember();
   currentRoute = route;
   render();
   moMain().scrollTo({ top:0, behavior:'instant' });
-  moEnter(first ? 'first' : changed ? 'enter' : null); MO.arrived = true;
+  moCards();
+  moEnter(first ? 'first' : changed ? way : null); MO.arrived = true;
   if(changed && !MO.popping) moPush(route);
   if(!MO.popping) moRemember();
   moScroll();
@@ -1043,6 +1045,7 @@ function goto(route, excId){
 }
 function gotoSection(id){
   if(currentRoute!=='briefing') goto('briefing'); else overlaysClose();
+  moEnter(null);
   requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:moBehavior(), block:'start'}));
 }
 window.addEventListener('hashchange', ()=>{ const r = location.hash.slice(1); if(ROUTES[r] && r!==currentRoute) goto(r); });
@@ -1086,7 +1089,7 @@ document.addEventListener('click', e=>{
   const fs = t.closest('[data-fsev]');        if(fs){ EXC_STATE.sev = fs.dataset.fsev; refreshExceptions(); return; }
   if(t.closest('[data-reset]')){ Object.assign(EXC_STATE,{q:'',sev:'ALL',cat:'ALL',status:'ALL'}); render(); return; }
   const sc = t.closest('[data-scroll]');
-  if(sc){ e.preventDefault(); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:moBehavior(), block:'start'}); return; }
+  if(sc){ e.preventDefault(); moEnter(null); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:moBehavior(), block:'start'}); return; }
   if(t.closest('#export-md')){
     $('#sheet-text').value = briefingMarkdown();
     openOverlay('#sheet'); $('#sheet-text').focus(); $('#sheet-text').setSelectionRange(0,0);

@@ -28,6 +28,7 @@
   --on-accent:#ffffff;
   --on-accent-2:#d6d3ff;
   --signal:#e2ff3b;
+  --glow:rgba(92,78,255,.6);
 
   --paper:#ffffff;
   --paper-ink:#0a0a0a;
@@ -685,7 +686,13 @@ button,a,summary,.drop,.su-drop-zone{-webkit-tap-highlight-color:transparent;tou
 .totop{position:fixed;right:28px;bottom:calc(24px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;z-index:45;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease),visibility 0s var(--t2)} .totop.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 /* arrival: one sequence, then nothing */
 .page.first .head{animation:moUp .5s var(--ease) both} .page.first .summary{animation:moWipe .7s var(--ease) .08s both} .page.first .summary .actions .btn{animation:moUp .45s var(--ease) .45s both} .page.first .prep{animation:moUp .5s var(--ease) .3s both}
-.page.enter{animation:moIn var(--t2) var(--ease) both}
+.page.enter-down{animation:moDown .46s var(--ease) both} .page.enter-up{animation:moUpIn .46s var(--ease) both} .page.enter .title{animation:moTitle .56s var(--ease) both}
+@keyframes moDown{from{opacity:.35;transform:translateY(38px)}to{opacity:1;transform:none}} @keyframes moUpIn{from{opacity:.35;transform:translateY(-38px)}to{opacity:1;transform:none}} @keyframes moTitle{from{clip-path:inset(0 0 100% 0);transform:translateY(22px)}to{clip-path:inset(-12% 0 -22% 0);transform:none}}
+.rv-wait{opacity:0;transform:translateY(44px) scale(.975)} .rv-in{animation:moCard .7s var(--ease) var(--rv,0ms) both} @keyframes moCard{from{opacity:0;transform:translateY(44px) scale(.975)}to{opacity:1;transform:none}}
+.page{transition:transform var(--t3) var(--ease);transform-origin:50% 30vh} .locked .page{transform:scale(.982)}
+.summary.alarm{position:relative;isolation:isolate;overflow:hidden;transform-origin:50% 100%} .summary.alarm::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(380px circle at var(--mx,18%) var(--my,10%),var(--glow),transparent 72%);opacity:.55;transition:opacity var(--t3) var(--ease)} .summary.alarm:hover::before{opacity:1}
+.tbl tbody tr.link td:first-child{transition:translate var(--t2) var(--ease)} @media(hover:hover){.tbl tbody tr.link:hover td:first-child{translate:6px 0}.stat::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--t3) var(--ease)}.stat{position:relative}.stat:first-child::after{left:8px}.stat:hover::after{transform:none}}
+.page.first .stat{animation:moUp .5s var(--ease) both} .page.first .stat:nth-child(2){animation-delay:.06s}.page.first .stat:nth-child(3){animation-delay:.12s}.page.first .stat:nth-child(4){animation-delay:.18s}.page.first .stat:nth-child(5){animation-delay:.24s}
 @keyframes moUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} @keyframes moIn{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}} @keyframes moWipe{from{clip-path:inset(0 0 26% 0 round 28px);transform:translateY(18px)}to{clip-path:inset(0 0 0 0 round 28px);transform:none}}
 /* answers to a gesture */
 .btn,.nav-item,.tag,.kbar,.stat,.ri,.seg button,.lc-leg button{transition:background-color var(--t1),border-color var(--t1),color var(--t1),transform var(--t1) var(--ease)} .btn:active,.nav-item:active,.kbar:active,.attn:active,.totop:active,.seg button:active,.lc-leg button:active{transform:scale(.97)} .ri:active{transform:scale(.992)}
@@ -714,7 +721,7 @@ button,a,summary,.drop,.su-drop-zone{-webkit-tap-highlight-color:transparent;tou
 @media(max-height:440px){#page>.head>.actions{display:none}.summary .s{font-size:21px}.page{padding-top:66px}.ctx{height:60px}}
 @media(max-width:860px){.side{visibility:hidden;transition:transform var(--t3) var(--ease),visibility 0s var(--t3)}.side.open{visibility:visible;transition-delay:0s}.lede{display:none}.title{font-size:38px}.head{margin-bottom:16px;gap:12px}.head>div:first-child{flex-basis:100%}.head [data-tour-open]{display:none}.attn{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));height:48px;border-radius:24px;box-shadow:0 12px 30px -8px rgba(35,19,230,.5);z-index:45}.totop{right:16px;bottom:calc(20px + env(safe-area-inset-bottom))}.page{padding-bottom:110px}.summary .s{font-size:27px}}
 @media(max-width:400px) and (max-height:700px){.eyebrow{display:none}.title{font-size:32px}.summary .s{font-size:23px}}
-@media print{html,body{overflow:visible}.side,.ctx,.totop,.attn{display:none!important}.main,.app,.work{height:auto;overflow:visible;display:block}}
+@media print{.rv-wait,.rv-in{animation:none!important;opacity:1!important;transform:none!important}html,body{overflow:visible}.side,.ctx,.totop,.attn{display:none!important}.main,.app,.work{height:auto;overflow:visible;display:block}}
 </style>
 </head>
 <body>
