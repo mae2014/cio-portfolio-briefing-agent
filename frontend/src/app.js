@@ -270,7 +270,7 @@ function renderOverview(){
         <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
       <div class="scroll-x"><table class="tbl tight">
         <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Current</th><th class="num">Drift</th><th style="width:170px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
-        <tbody>${DB.policy.map(p=>`<tr data-asset="${esc(p.asset)}">
+        <tbody>${DB.policy.map((p,k)=>`<tr data-asset="${esc(p.asset)}" style="--k:${k}">
           <td class="nw">${esc(p.asset)}</td>
           <td class="num mut3">${pct(p.target)}</td>
           <td class="num" data-k="current">${pct(p.current)}</td>
@@ -1012,6 +1012,7 @@ function resetState(){
 }
 function render(){
   document.body.classList.toggle('is-setup', MODE==='setup');
+  if(setupWaiting()){ setupShell(); $('#page').innerHTML = loadingHtml(); moScroll(); return; }
   if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); moAfterRender(); return; }
   validate();
   decisionsEnsure();

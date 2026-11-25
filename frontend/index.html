@@ -29,9 +29,9 @@
 
   --accent:#2313e6;
   --on-accent:#ffffff;
-  --on-accent-2:#d6d3ff;
+  --on-accent-2:#e0deff;
   --signal:#e2ff3b;
-  --glow:rgba(92,78,255,.6);
+  --glow:rgba(92,78,255,.5);
 
   --paper:#ffffff;
   --paper-ink:#0a0a0a;
@@ -58,7 +58,7 @@ a:hover{text-decoration-color:var(--ink-2)}
 button,input,select{font:inherit;color:inherit}
 button{background:none;border:none;cursor:pointer}
 :focus-visible{outline:1.5px solid var(--ivory);outline-offset:2px;border-radius:var(--r)}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:.92em}
 .serif{font-family:var(--display)}
@@ -77,7 +77,7 @@ button{background:none;border:none;cursor:pointer}
 .nav{padding:4px 12px;display:flex;flex-direction:column;gap:18px;overflow-y:auto}
 .nav-group{display:flex;flex-direction:column;gap:1px}
 .nav-label{font-size:11.5px;color:var(--ink-4);padding:0 8px 6px}
-.nav-item{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:var(--r);color:var(--ink-2);font-size:13.5px;text-align:left;width:100%;transition:background .12s,color .12s}
+.nav-item{display:flex;align-items:center;gap:10px;height:32px;padding:0 8px;border-radius:var(--r);color:var(--ink-2);font-size:13.5px;text-align:left;width:100%;}
 .nav-item svg{flex:none;opacity:.85}
 .nav-item:hover{background:var(--surface);color:var(--ink)}
 .nav-item.active{background:var(--raised);color:var(--ink)}
@@ -95,15 +95,15 @@ button{background:none;border:none;cursor:pointer}
 .crumbs{font-size:13px;color:var(--ink-3);display:flex;gap:8px;align-items:center;white-space:nowrap;overflow:hidden}
 .crumbs b{color:var(--ink);font-weight:500}
 .ctx-right{margin-left:auto;display:flex;align-items:center;gap:12px}
-.kbar{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px 0 12px;width:300px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink-3);font-size:13px;background:var(--surface);transition:border-color .12s}
+.kbar{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px 0 12px;width:300px;border:1px solid var(--line);border-radius:var(--r);color:var(--ink-3);font-size:13px;background:var(--surface);}
 .kbar:hover{border-color:var(--line-2);color:var(--ink-2)}
 .kbar kbd,.kbd{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--ink-3);border:1px solid var(--line-2);border-radius:3px;padding:0 5px;line-height:18px}
 .ro{font-size:12px;color:var(--ink-2);display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r)}
 .clock{font-family:var(--mono);font-size:12px;color:var(--ink-3);min-width:64px;text-align:right}
 
 .main{overflow-y:auto;min-width:0;scroll-behavior:smooth}
-.page{max-width:1320px;margin:0 auto;padding:36px 40px 72px;animation:pagein .2s ease}
-@keyframes pagein{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.page{max-width:1320px;margin:0 auto;padding:36px 40px 72px;}
+
 
 /* ---------- page head ---------- */
 .head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px}
@@ -112,7 +112,7 @@ button{background:none;border:none;cursor:pointer}
 .lede{font-size:14px;color:var(--ink-2);margin-top:10px;max-width:68ch}
 .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 
-.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r);font-size:13px;font-weight:500;color:var(--ink);background:transparent;transition:background .12s,border-color .12s;white-space:nowrap;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border:1px solid var(--line-2);border-radius:var(--r);font-size:13px;font-weight:500;color:var(--ink);background:transparent;white-space:nowrap;text-decoration:none}
 .btn:hover{background:var(--surface);border-color:rgba(10,10,10,.22)}
 .btn.primary{background:var(--ivory);color:#ffffff;border-color:var(--ivory)}
 .btn.primary:hover{background:#2e2e2e;border-color:#2e2e2e}
@@ -151,7 +151,7 @@ button{background:none;border:none;cursor:pointer}
 
 /* ---------- stats strip ---------- */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;margin-bottom:20px}
-.stat{background:var(--surface);padding:16px 18px 15px;text-align:left;display:flex;flex-direction:column;gap:2px;transition:background .12s;min-width:0}
+.stat{background:var(--surface);padding:16px 18px 15px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0}
 .stat:hover{background:var(--raised)}
 .stat .l{font-size:12.5px;color:var(--ink-3);display:flex;align-items:center;gap:7px}
 .stat .v{font-family:var(--display);font-size:34px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;margin-top:6px}
@@ -163,7 +163,7 @@ button{background:none;border:none;cursor:pointer}
 .tbl th{text-align:left;font-weight:400;font-size:12px;color:var(--ink-3);padding:10px 20px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
 .tbl td{padding:11px 20px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tbl tr:last-child td{border-bottom:none}
-.tbl tbody tr.link{cursor:pointer;transition:background .1s}
+.tbl tbody tr.link{cursor:pointer;}
 .tbl tbody tr.link:hover{background:var(--raised)}
 .tbl .nw{white-space:nowrap}
 .tbl.tight td,.tbl.tight th{padding-left:14px;padding-right:14px}
@@ -214,14 +214,14 @@ button{background:none;border:none;cursor:pointer}
 .search input::placeholder{color:var(--ink-4)}
 .frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px}
-.seg button{height:24px;padding:0 9px;border-radius:3px;font-size:12px;color:var(--ink-3);transition:background .1s,color .1s}
+.seg button{height:24px;padding:0 9px;border-radius:3px;font-size:12px;color:var(--ink-3);}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--raised);color:var(--ink)}
 .sel{height:30px;padding:0 26px 0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--canvas) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23545454' fill='none' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 9px center;-webkit-appearance:none;appearance:none;font-size:12.5px;color:var(--ink-2);cursor:pointer}
 .sel:hover{border-color:var(--line-2)}
 .reg-meta{display:flex;justify-content:space-between;padding:9px 16px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
 .reg-list{max-height:calc(100vh - 330px);overflow-y:auto}
-.ri{display:block;width:100%;text-align:left;padding:13px 16px 13px 18px;border-bottom:1px solid var(--line);border-left:2px solid transparent;transition:background .1s}
+.ri{display:block;width:100%;text-align:left;padding:13px 16px 13px 18px;border-bottom:1px solid var(--line);border-left:2px solid transparent;}
 .ri:last-child{border-bottom:none}
 .ri:hover{background:var(--raised)}
 .ri.on{background:var(--raised);border-left-color:var(--ivory)}
@@ -383,7 +383,7 @@ button{background:none;border:none;cursor:pointer}
 .vstate .a{font-family:var(--mono);font-size:11px;letter-spacing:.03em}
 .vstate .b{font-size:12px;color:var(--ink-2);line-height:1.45}
 .main:focus{outline:none}
-.drop{display:block;cursor:pointer;border:1px dashed var(--line-2);border-radius:var(--r);padding:18px;text-align:center;font-size:13px;color:var(--ink-3);transition:border-color .12s,background .12s}
+.drop{display:block;cursor:pointer;border:1px dashed var(--line-2);border-radius:var(--r);padding:18px;text-align:center;font-size:13px;color:var(--ink-3);}
 .drop.over{border-color:var(--ivory);background:var(--raised);color:var(--ink)}
 .res{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11.5px}
 .err-row{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
@@ -405,18 +405,18 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .sm .sm-file .sm-ft{fill:#fff}
 .sm .sm-grid{stroke:rgba(28,28,28,.09);stroke-width:.8}
 .sm .sm-route{fill:none;stroke:rgba(35,19,230,.35);stroke-width:1.1}
-.sm .sm-flow{fill:none;stroke:var(--sm-acc);stroke-width:1.6;stroke-dasharray:3 9;animation:smDash 1.6s linear infinite}
+.sm .sm-flow{fill:none;stroke:var(--sm-acc);stroke-width:1.6;stroke-dasharray:3 9}
 .sm .sm-pipe{stroke:rgba(35,19,230,.45);stroke-width:1;stroke-dasharray:2 4}
 .sm .sm-pk{fill:var(--sm-acc)}
 .sm .sm-pk-up{fill:var(--sm-acc);opacity:.85}
-.sm .sm-chk{fill:#fff;stroke:var(--sm-ink);stroke-width:.8;animation:smChk 2.4s ease-in-out infinite}
+.sm .sm-chk{fill:#fff;stroke:var(--sm-ink);stroke-width:.8;animation:smChk 2.4s ease-in-out 2}
 .sm .sm-node .sm-ft{fill:#fff}
 .sm .sm-node.crit .sm-ft{fill:#f6ddd6}
-.sm .sm-ring{fill:none;stroke:var(--sm-crit);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:smRing 2.2s ease-out infinite}
+.sm .sm-ring{fill:none;stroke:var(--sm-crit);stroke-width:1.4;transform-box:fill-box;transform-origin:center;animation:smRing 2.2s ease-out 3 both}
 .sm .sm-txt{stroke:rgba(28,28,28,.45);stroke-width:1.1;stroke-linecap:round}
 .sm .sm-edge{stroke:rgba(28,28,28,.6);stroke-width:.8}
 .sm .sm-pt{fill:#fff;stroke:var(--sm-ink);stroke-width:.9}
-.sm .sm-panel{animation:smFloat 6s ease-in-out infinite}
+.sm .sm-panel{animation:smFloat 6s ease-in-out 2}
 .sm .sm-lbl{font:600 9px var(--mono);letter-spacing:.08em;fill:var(--sm-ink)}
 .sm .sm-lbl-s{font-size:8.5px}
 .sm .sm-pill rect{fill:#fff;stroke:rgba(28,28,28,.35)}
@@ -437,8 +437,8 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .sm .sm-dot.ok{fill:var(--sm-ok)} .sm .sm-dot.crit{fill:var(--sm-crit)}
 .sm [data-goto],.sm [data-goto-exc]{cursor:pointer}
 .sm .sm-node:hover .sm-ft,.sm .sm-panel:hover .sm-pt,.sm .sm-card:hover rect{fill:#eef0fc}
-@keyframes smDash{to{stroke-dashoffset:-24}}
-@keyframes smChk{0%,70%,100%{fill:#fff}20%{fill:var(--sm-acc)}}
+
+@keyframes smChk{0%,70%,100%{opacity:1}20%{opacity:.25}}
 @keyframes smRing{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
 @keyframes smFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){.sm *{animation:none!important}.sm .sm-pk{display:none}}
@@ -463,7 +463,7 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .tour-link{font-size:13.5px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-2);align-self:flex-start;margin:-6px 0 20px}
 .tour-link:hover{border-color:var(--ink)}
 .tour-dots{display:flex;gap:6px;margin-top:auto;margin-bottom:18px}
-.tour-dots button{width:22px;height:4px;border-radius:2px;border:0;background:var(--line-2);cursor:pointer;padding:0;transition:background .2s,width .2s}
+.tour-dots button{width:22px;height:4px;border-radius:2px;border:0;background:var(--line-2);cursor:pointer;padding:0;}
 .tour-dots button.on{background:var(--ink);width:34px}
 .tour-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 @media(max-width:760px){#tour{grid-template-columns:1fr;top:auto;bottom:0;transform:translate(-50%,0);border-radius:12px 12px 0 0;max-height:92vh;overflow:auto}
@@ -473,10 +473,10 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .prep{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);margin-bottom:20px;overflow:hidden}
 .prep-h{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:16px 20px 12px}
 .prep-bar{width:160px;height:4px;border-radius:2px;background:var(--line-2);overflow:hidden;flex:none}
-.prep-bar i{display:block;height:100%;background:var(--ok);transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.prep-bar i{display:block;width:100%;transform-origin:0 50%;height:100%;background:var(--ok);}
 .prep-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line)}
 .prep-steps li+li{border-left:1px solid var(--line)}
-.prep-s{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;column-gap:10px;row-gap:3px;width:100%;padding:14px 18px 16px;cursor:pointer;transition:background .15s}
+.prep-s{all:unset;box-sizing:border-box;display:grid;grid-template-columns:28px 1fr;column-gap:10px;row-gap:3px;width:100%;padding:14px 18px 16px;cursor:pointer;}
 .prep-s:hover{background:var(--hover)} .prep-s:focus-visible{outline:2px solid var(--ink-2);outline-offset:-2px}
 .prep-n{grid-row:span 2;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 11px var(--mono);color:var(--ink-3)}
 .prep-s.done .prep-n{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
@@ -501,25 +501,25 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .lc-floor{stroke:var(--crit);stroke-width:1.2;stroke-dasharray:4 4}
 .lc-fl{font:500 10.5px var(--mono);fill:var(--crit)}
 .lc-below{fill:var(--crit-soft)}
-.lc-l{fill:none;stroke-width:1.6;stroke-dasharray:1;stroke-dashoffset:1;animation:lcDraw 1.1s cubic-bezier(.3,.6,.2,1) forwards}
+.lc-l{fill:none;stroke-width:1.6}
 .lc-l.base{stroke:var(--ink);stroke-width:2.2}
-.lc-l.stress,.lc-l.worst{stroke-dasharray:.014 .012;stroke-dashoffset:0;animation:lcFade .6s ease both}
+.lc-l.stress,.lc-l.worst{stroke-dasharray:5 4}
 .lc-l.stress{stroke:var(--ink-3)}
 .lc-l.worst{stroke:var(--crit)}
-.lc-d{fill:var(--canvas);stroke-width:1.6;animation:lcFade .4s ease .9s both}
+.lc-d{fill:var(--canvas);stroke-width:1.6}
 .lc-d.base{stroke:var(--ink)} .lc-d.stress{stroke:var(--ink-3)} .lc-d.worst{stroke:var(--crit)}
-.lc-end{font:500 11px var(--sans);animation:lcFade .4s ease 1s both}
+.lc-end{font:500 11px var(--sans);animation:lcFade .4s ease 1.3s both}
 .lc-end.base{fill:var(--ink)} .lc-end.stress{fill:var(--ink-3)} .lc-end.worst{fill:var(--crit)}
-@keyframes lcDraw{to{stroke-dashoffset:0}}
+
 @keyframes lcFade{from{opacity:0}to{opacity:1}}
-.lc.flash{animation:lcFlash 1.4s ease}
-@keyframes lcFlash{0%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 6px rgba(27,98,56,.18)}}
-@media (prefers-reduced-motion:reduce){.lc-l{stroke-dashoffset:0}#tour.open{animation:none;opacity:1;transform:translate(-50%,-50%)}}
+.lc.flash{animation:lcFade .9s ease}
+
+@media (prefers-reduced-motion:reduce){#tour.open{animation:none;opacity:1;transform:translate(-50%,-50%)}}
 /* ---------- empty workspace / setup ---------- */
 .su{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start}
 .su-main .title{margin-bottom:10px}
-.su-step{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:20px 22px;margin-top:18px;animation:suIn .5s cubic-bezier(.2,.7,.2,1) both}
-.su-step:nth-of-type(2){animation-delay:.06s}.su-step:nth-of-type(3){animation-delay:.12s}
+.su-step{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:20px 22px;margin-top:18px;}
+.page.first .su-step{animation:suIn .5s var(--ease) calc(0s - var(--el,0s)) both}.page.first .su-step:nth-of-type(2){animation-delay:calc(.08s - var(--el,0s))}.page.first .su-step:nth-of-type(3){animation-delay:calc(.16s - var(--el,0s))}
 @keyframes suIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .su-sh{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
 .su-n{width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font:500 12px var(--mono);color:var(--ink-2);flex:none}
@@ -532,10 +532,10 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .su-more{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--ink-2)}
 .su-more summary{cursor:pointer}
 .su-check{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-2)}
-.su-drop-zone{border:1px dashed var(--line-2);border-radius:var(--r-l);padding:22px;text-align:center;color:var(--ink-2);font-size:14px;cursor:pointer;transition:background .15s,border-color .15s;margin-bottom:12px}
+.su-drop-zone{border:1px dashed var(--line-2);border-radius:var(--r-l);padding:22px;text-align:center;color:var(--ink-2);font-size:14px;cursor:pointer;margin-bottom:12px}
 .su-drop-zone:hover,.su-drop-zone.over{background:var(--hover);border-color:var(--ink-3)}
 .su-drop-zone:focus-visible{outline:2px solid var(--ink-2);outline-offset:2px}
-.su-file{border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px;margin-top:10px;transition:border-color .2s}
+.su-file{border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px;margin-top:10px;}
 .su-file.ok{border-color:rgba(27,98,56,.35)} .su-file.bad{border-color:rgba(179,38,30,.45)}
 .su-fh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .su-ft{font-size:14px;color:var(--ink);font-weight:500}
@@ -584,8 +584,8 @@ svg.sm{display:block;width:100%;height:auto;--sm-ink:#1c1c1c;--sm-acc:#2313e6;--
 .sm .su-slot{fill:none;stroke:rgba(28,28,28,.45);stroke-width:1;stroke-dasharray:3 3}
 .sm .su-lbl{font-size:7.5px;fill:#545454}
 .sm .su-sheet .sm-pt{fill:#fff}
-.su-drop{animation:suDrop 2.6s cubic-bezier(.5,0,.6,1) infinite}
-@keyframes suDrop{0%{transform:translateY(0);opacity:0}15%{opacity:1}70%{transform:translateY(var(--dy));opacity:1}85%,100%{transform:translateY(var(--dy));opacity:0}}
+
+
 .su-what,.su-alt{border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);padding:16px 18px}
 .su-what ol{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.55;color:var(--ink-2)}
 .su-what li+li{margin-top:6px}
@@ -639,7 +639,7 @@ body{background:linear-gradient(180deg,#ededec 0%,var(--canvas) 45%,#dcdcdb 100%
 .summary.alarm .dot{background:var(--signal)} .summary.alarm .btn{background:#fff;border-color:#fff;color:var(--ink);justify-content:space-between} .summary.alarm .btn::after{content:"\2197";font-size:15px} .summary.alarm .btn:hover{background:var(--signal);border-color:var(--signal)} .summary.alarm :focus-visible{outline-color:#fff}
 .summary .actions .btn{height:44px;border-radius:22px;padding:0 20px;max-width:100%}
 /* figures, straight on the canvas */
-.stats{background:none;border:0;border-radius:0;gap:0;margin:6px 0 30px;overflow:visible} .stat{background:none;padding:10px 22px;border-left:1px solid var(--line-2);border-radius:0} .stat:first-child{border-left:0;padding-left:8px} .stat:hover{background:none} .stat:hover .v{color:var(--accent)} .stat .v{font:400 60px/1 var(--display);letter-spacing:-.03em;margin:12px 0 8px;transition:color .15s} .stat .v .mut3{font-size:28px!important} .stat .l{font-size:13.5px;color:var(--ink-2)} .stat .x{font-size:12.5px}
+.stats{background:none;border:0;border-radius:0;gap:0;margin:6px 0 30px;overflow:visible} .stat{background:none;padding:10px 22px;border-left:1px solid var(--line-2);border-radius:0} .stat:first-child{border-left:0;padding-left:8px} .stat:hover{background:none} .stat:hover .v{color:var(--accent)} .stat .v{font:400 60px/1 var(--display);letter-spacing:-.03em;margin:12px 0 8px;} .stat .v .mut3{font-size:28px!important} .stat .l{font-size:13.5px;color:var(--ink-2)} .stat .x{font-size:12.5px}
 /* preparation: black band, signal progress */
 .prep{border:0;background:var(--ink);color:#fff;margin-bottom:26px} .prep-h{padding:24px 28px 18px} .prep .card-t{color:#fff} .prep .card-s,.prep-x{color:#c9c9c9} .prep-bar{width:220px;height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 1px,transparent 1px 7px)} .prep-bar i{background:var(--signal);border-radius:7px} .prep-steps{border-top-color:rgba(255,255,255,.16)} .prep-steps li+li{border-color:rgba(255,255,255,.16)!important} .prep-s{padding:20px 24px 22px} .prep-s:hover{background:#1f1f1f} .prep-s:focus-visible{outline-color:var(--signal)} .prep-t{color:#fff;font-size:14.5px} .prep-n{width:26px;height:26px;border-color:rgba(255,255,255,.4);color:#fff;font-family:var(--sans)} .prep-s.done .prep-n{background:var(--signal);border-color:var(--signal);color:var(--ink)}
 /* tick scales */
@@ -674,7 +674,7 @@ body .lc-tip{top:calc(100% + 6px)} .tbl th.num{font-size:12.5px} .card .liq-wrap
    MOTION AND FIT
    ============================================================ */
 :root{--ease:cubic-bezier(.2,.8,.2,1);--t1:.16s;--t2:.26s;--t3:.42s}
-html,body{overflow:hidden;overscroll-behavior:none} .app{height:100vh;height:100dvh}
+html,body{overflow:hidden;overscroll-behavior:none} .app{height:100vh;height:100dvh;overflow:clip} #main{position:relative}
 .work{position:relative;display:block;height:100%;min-width:0}
 .ctx{position:absolute;inset:0 0 auto 0;height:72px;z-index:50} .ctx::before{content:"";position:absolute;inset:0;z-index:-1;background-color:rgba(232,232,231,.78);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);opacity:0;transition:opacity var(--t2) var(--ease)} .ctx::after{content:"";position:absolute;inset:auto 0 0 0;height:1px;background:var(--line);opacity:0;transition:opacity var(--t2)}
 .scrolled .ctx::before,.scrolled .ctx::after{opacity:1}
@@ -688,24 +688,24 @@ button,a,summary,.drop,.su-drop-zone{-webkit-tap-highlight-color:transparent;tou
 .attn{flex:none;height:40px;padding:0 18px;border-radius:20px;background:var(--accent);color:#fff;font-size:13.5px;font-weight:500;white-space:nowrap;opacity:0;visibility:hidden;transform:translateY(14px) scale(.94);transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease),visibility 0s var(--t2)} .attn.on{opacity:1;visibility:visible;transform:none;transition-delay:0s} .attn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--signal);margin-right:9px;vertical-align:1px}
 .totop{position:fixed;right:28px;bottom:calc(24px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;z-index:45;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease),visibility 0s var(--t2)} .totop.on{opacity:1;visibility:visible;transform:none;transition-delay:0s}
 /* arrival: one sequence, then nothing */
-.page.first .head{animation:moUp .5s var(--ease) both} .page.first .summary{animation:moWipe .7s var(--ease) .08s both} .page.first .summary .actions .btn{animation:moUp .45s var(--ease) .45s both} .page.first .prep{animation:moUp .5s var(--ease) .3s both}
-.page.enter-down{animation:moDown .46s var(--ease) both} .page.enter-up{animation:moUpIn .46s var(--ease) both} .page.enter .title{animation:moTitle .56s var(--ease) both}
-@keyframes moDown{from{opacity:.35;transform:translateY(38px)}to{opacity:1;transform:none}} @keyframes moUpIn{from{opacity:.35;transform:translateY(-38px)}to{opacity:1;transform:none}} @keyframes moTitle{from{clip-path:inset(0 0 100% 0);transform:translateY(22px)}to{clip-path:inset(-12% 0 -22% 0);transform:none}}
+.page.first .head{animation:moUp .5s var(--ease) calc(0s - var(--el,0s)) both} .page.first .summary{animation:moWipe .7s var(--ease) calc(.08s - var(--el,0s)) both} .page.first .summary .actions .btn{animation:moUp .45s var(--ease) calc(.45s - var(--el,0s)) both} .page.first .prep{animation:moUp .5s var(--ease) calc(.3s - var(--el,0s)) both}
+.page.enter-down{animation:moDown .26s var(--ease) both} .page.enter-up{animation:moUpIn .26s var(--ease) both}
+@keyframes moDown{from{opacity:.5;transform:translateY(30px)}to{opacity:1;transform:none}} @keyframes moUpIn{from{opacity:.5;transform:translateY(-30px)}to{opacity:1;transform:none}}
 .rv-wait{opacity:0;transform:translateY(44px) scale(.975)} .rv-in{animation:moCard .7s var(--ease) var(--rv,0ms) both} @keyframes moCard{from{opacity:0;transform:translateY(44px) scale(.975)}to{opacity:1;transform:none}}
 .page{transition:transform var(--t3) var(--ease);transform-origin:50% 30vh} .locked .page{transform:scale(.982)}
-.summary.alarm{position:relative;isolation:isolate;overflow:hidden;transform-origin:50% 100%} .summary.alarm::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(380px circle at var(--mx,18%) var(--my,10%),var(--glow),transparent 72%);opacity:.55;transition:opacity var(--t3) var(--ease)} .summary.alarm:hover::before{opacity:1}
+.summary.alarm{position:relative;isolation:isolate;overflow:hidden;transform-origin:50% 100%} .summary.alarm::before{content:"";position:absolute;left:-420px;top:-420px;width:840px;height:840px;z-index:-1;background:radial-gradient(closest-side,var(--glow),transparent);transform:translate(var(--mx,160px),var(--my,60px));opacity:.55;transition:opacity var(--t3) var(--ease)} .summary.alarm:hover::before{opacity:1}
 .tbl tbody tr.link td:first-child{transition:translate var(--t2) var(--ease)} @media(hover:hover){.tbl tbody tr.link:hover td:first-child{translate:6px 0}.stat::after{content:"";position:absolute;left:22px;right:22px;bottom:0;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform var(--t3) var(--ease)}.stat{position:relative}.stat:first-child::after{left:8px}.stat:hover::after{transform:none}}
-.page.first .stat{animation:moUp .5s var(--ease) both} .page.first .stat:nth-child(2){animation-delay:.06s}.page.first .stat:nth-child(3){animation-delay:.12s}.page.first .stat:nth-child(4){animation-delay:.18s}.page.first .stat:nth-child(5){animation-delay:.24s}
-@keyframes moUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} @keyframes moIn{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}} @keyframes moWipe{from{clip-path:inset(0 0 26% 0 round 28px);transform:translateY(18px)}to{clip-path:inset(0 0 0 0 round 28px);transform:none}}
+
+@keyframes moUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}} @keyframes moIn{from{opacity:.4;transform:translateY(8px)}to{opacity:1;transform:none}} @keyframes moWipe{from{transform:translateY(34px)}to{transform:none}}
 /* answers to a gesture */
-.btn,.nav-item,.tag,.kbar,.stat,.ri,.seg button,.lc-leg button{transition:background-color var(--t1),border-color var(--t1),color var(--t1),transform var(--t1) var(--ease)} .btn:active,.nav-item:active,.kbar:active,.attn:active,.totop:active,.seg button:active,.lc-leg button:active{transform:scale(.97)} .ri:active{transform:scale(.992)}
+.btn,.nav-item,.tag,.kbar,.stat,.ri,.seg button,.lc-leg button{transition:transform var(--t1) var(--ease)} .btn:active,.nav-item:active,.kbar:active,.attn:active,.totop:active,.seg button:active,.lc-leg button:active{transform:scale(.97)} .ri:active{transform:scale(.992)}
 .summary.alarm .btn::after{transition:transform var(--t1) var(--ease)} .summary.alarm .btn:hover::after{transform:translate(2px,-2px)}
 @media(hover:none){.btn:hover,.tbl tbody tr.link:hover,.ri:hover,.nav-item:not(.active):hover{background-color:revert-layer}}
 /* opening and closing */
 .scrim,.palette,.sheet,#tour,.help-menu{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--t2) var(--ease),transform var(--t2) var(--ease),visibility 0s var(--t2)} #tour{display:grid;animation:none!important;transform:translate(-50%,-46%) scale(.98)} .palette,.sheet{transform:translate(-50%,10px) scale(.985)} .sheet.details{transform:translateX(48px);transition-duration:var(--t2),var(--t3),0s}
 .scrim.open,.palette.open,.sheet.open,#tour.open,.help-menu:not([hidden]){opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s} .palette.open,.sheet.open{transform:translate(-50%,0)} .sheet.details.open{transform:none} #tour.open{transform:translate(-50%,-50%)} .help-menu{transform:translateY(-6px)} .help-menu:not([hidden]){transform:none} .help-menu[hidden]{display:block}
 /* the chart waits until it is reached */
-.lc:not(.in) .lc-l,.lc:not(.in) .lc-d,.lc:not(.in) .lc-end{animation-play-state:paused} .lc.still .lc-l,.lc.still .lc-d,.lc.still .lc-end{animation:none} .lc.still .lc-l.base{stroke-dashoffset:0}
+.lc:not(.in) .lc-end{animation-play-state:paused} .lc.still .lc-end,.lc.still .lc-veil,.lc.still .lc-pulse{animation:none} .lc.still .lc-veil{display:none}
 /* fit */
 .ctx .crumbs{overflow:hidden} .crumbs b{overflow:hidden;text-overflow:ellipsis}
 @media(min-width:861px) and (max-width:1180px){.crumbs span{display:none}.kbar{width:44px;padding:0;justify-content:center}.kbar .lbl,.kbar kbd{display:none}}
@@ -724,7 +724,27 @@ button,a,summary,.drop,.su-drop-zone{-webkit-tap-highlight-color:transparent;tou
 @media(max-height:440px){#page>.head>.actions{display:none}.summary .s{font-size:21px}.page{padding-top:66px}.ctx{height:60px}}
 @media(max-width:860px){.side{visibility:hidden;transition:transform var(--t3) var(--ease),visibility 0s var(--t3)}.side.open{visibility:visible;transition-delay:0s}.lede{display:none}.title{font-size:38px}.head{margin-bottom:16px;gap:12px}.head>div:first-child{flex-basis:100%}.head [data-tour-open]{display:none}.attn{position:fixed;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));height:48px;border-radius:24px;box-shadow:0 12px 30px -8px rgba(35,19,230,.5);z-index:45}.totop{right:16px;bottom:calc(20px + env(safe-area-inset-bottom))}.page{padding-bottom:110px}.summary .s{font-size:27px}}
 @media(max-width:400px) and (max-height:700px){.eyebrow{display:none}.title{font-size:32px}.summary .s{font-size:23px}}
-@media print{.rv-wait,.rv-in{animation:none!important;opacity:1!important;transform:none!important}html,body{overflow:visible}.side,.ctx,.totop,.attn{display:none!important}.main,.app,.work{height:auto;overflow:visible;display:block}}
+
+/* ---------- alive ---------- */
+.summary.alarm::after{content:"";position:absolute;inset:-60%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,#fff,transparent);opacity:.08;animation:alertLight 28s ease-in-out infinite alternate}
+@keyframes alertLight{from{transform:translate(-26%,-10%)}to{transform:translate(26%,12%)}}
+.page.first .stat,.stats.rv-in .stat{animation:statIn .5s var(--ease) calc(0s - var(--el,0s)) both} .stats.rv-in{animation:none} .stat:nth-child(2){animation-delay:calc(80ms - var(--el,0s))!important}.stat:nth-child(3){animation-delay:calc(160ms - var(--el,0s))!important}.stat:nth-child(4){animation-delay:calc(240ms - var(--el,0s))!important}.stat:nth-child(5){animation-delay:calc(320ms - var(--el,0s))!important}
+@keyframes statIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.page.first .rb .band,.rv-in .rb .band{transform-origin:0 50%;animation:rbFill .6s var(--ease) calc(.15s + var(--k,0)*.08s - var(--el,0s)) both} .page.first .rb .cur,.rv-in .rb .cur{animation:rbLand .45s cubic-bezier(.3,1.4,.5,1) calc(.4s + var(--k,0)*.08s - var(--el,0s)) both} .page.first .rb .tgt,.rv-in .rb .tgt{animation:lcFade .3s ease calc(.45s + var(--k,0)*.08s - var(--el,0s)) both}
+@keyframes rbFill{from{transform:scaleX(0)}to{transform:scaleX(1)}} @keyframes rbLand{from{opacity:0;transform:translate(-50%,-260%)}to{opacity:1;transform:translate(-50%,-50%)}}
+.tbl tr[data-asset],.tbl tr[data-asset] .rb{transition:transform var(--t2) var(--ease)} @media(hover:hover){.tbl tr[data-asset]:hover{transform:translateY(-4px)}.tbl tr[data-asset]:hover .rb{transform:scaleY(1.35)}}
+.lc-veil{position:absolute;background:var(--surface);transform-origin:100% 50%;pointer-events:none} .lc.in .lc-veil{animation:lcUnveil 1.3s cubic-bezier(.45,.05,.3,1) .1s both} @keyframes lcUnveil{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.lc-pulse{fill:var(--crit);opacity:0} .lc.in .lc-pulse{animation:lcPulse .9s ease-in-out var(--p,.6s) 1 both} @keyframes lcPulse{0%,100%{opacity:0}45%{opacity:.2}}
+.lc-guide{position:absolute;left:0;width:1px;background:var(--ink-3);opacity:0;pointer-events:none} .lc-guide.on{opacity:.45}
+.loading{display:grid;gap:18px;padding-top:40px} .loading span{height:120px;border-radius:var(--r-l);background:rgba(255,255,255,.5)} .loading span:first-child{height:54px;width:46%;border-radius:20px} .loading p{font-size:14px;color:var(--ink-3)}
+.fall{animation:artFall .62s cubic-bezier(.3,1.25,.5,1) var(--d,0s) both} @keyframes artFall{from{opacity:0;transform:translateY(-150px)}to{opacity:1;transform:none}}
+.art-t{font:500 12px var(--sans);fill:var(--sm-ink)} .art-chk{fill:#fff;stroke:var(--sm-ink);stroke-width:.8} .art-link{fill:none;stroke:var(--sm-acc);stroke-width:2}
+.run-box{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;margin-bottom:18px;padding:18px 24px;border-radius:22px;background:var(--raised)} .run-box svg{flex:1 1 300px;max-width:430px;min-width:0} .run-box p{flex:1 1 220px;min-width:200px;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.run-file{opacity:0;animation:runFile 2.2s cubic-bezier(.45,.05,.4,1) var(--d,0s) infinite} @keyframes runFile{0%{opacity:0;transform:none}14%{opacity:1;transform:none}84%{opacity:1;transform:translateY(var(--up))}100%{opacity:0;transform:translateY(var(--up))}}
+svg.dec-art{width:220px;max-width:100%;margin-top:14px} .dec-art.go .block-new{animation:artFall .62s cubic-bezier(.3,1.25,.5,1) .1s both} .dec-art.go .chain{animation:lcFade .4s ease .75s both}
+@media(min-width:861px) and (max-width:1439px){.card.c6 .tbl td,.card.c6 .tbl th{padding-left:10px;padding-right:10px}.card.c6 .tbl td:first-child,.card.c6 .tbl th:first-child{padding-left:24px}.card.c6 .tbl td:last-child,.card.c6 .tbl th:last-child{padding-right:20px}}
+@media (prefers-reduced-motion:reduce){.run-file{opacity:1}.lc-veil{display:none}}
+@media print{.lc-veil{display:none}.rv-wait,.rv-in{animation:none!important;opacity:1!important;transform:none!important}html,body{overflow:visible}.side,.ctx,.totop,.attn{display:none!important}.main,.app,.work{height:auto;overflow:visible;display:block}}
 </style>
 </head>
 <body>
@@ -802,7 +822,7 @@ button,a,summary,.drop,.su-drop-zone{-webkit-tap-highlight-color:transparent;tou
 
 <script>
 /* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */
-const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261125T103940Z-622a14ce08b0","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options. The system does not authorise any trade.","timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261125T103940Z-622a14ce08b0."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T103940Z-622a14ce08b0."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T103940Z-622a14ce08b0."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261125T103940Z-622a14ce08b0."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261125T103940Z-622a14ce08b0."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-25 10:39 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261125T103940Z-622a14ce08b0"},"status":"OPEN","detected":"2026-11-25 10:39 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 10:39 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261125T103940Z-622a14ce08b0."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options. The system does not authorise any trade.","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-25 10:39 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261125T103940Z-622a14ce08b0","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-25 10:39 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261125T103926Z-444fc1851d6c","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T103926Z-444fc1851d6c.json","started":"2026-11-25 10:39 UTC","errors":0},{"id":"20261125T103700Z-1f4a72f84969","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T103700Z-1f4a72f84969.json","started":"2026-11-25 10:37 UTC","errors":0},{"id":"20261125T100719Z-f12d18221582","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100719Z-f12d18221582.json","started":"2026-11-25 10:07 UTC","errors":0},{"id":"20261125T100559Z-e088938f8cf1","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100559Z-e088938f8cf1.json","started":"2026-11-25 10:05 UTC","errors":0},{"id":"20261125T100513Z-1e02e9dbbcec","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100513Z-1e02e9dbbcec.json","started":"2026-11-25 10:05 UTC","errors":0},{"id":"20261125T092212Z-8e93c512ba68","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T092212Z-8e93c512ba68.json","started":"2026-11-25 09:22 UTC","errors":0},{"id":"20261125T090811Z-75bd7c542bdb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T090811Z-75bd7c542bdb.json","started":"2026-11-25 09:08 UTC","errors":0},{"id":"20261125T045707Z-ac9d5360881a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T045707Z-ac9d5360881a.json","started":"2026-11-25 04:57 UTC","errors":0},{"id":"20261125T044808Z-d9647a3c63d4","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T044808Z-d9647a3c63d4.json","started":"2026-11-25 04:48 UTC","errors":0},{"id":"20261125T044523Z-963a52495ba0","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T044523Z-963a52495ba0.json","started":"2026-11-25 04:45 UTC","errors":0},{"id":"20261124T224234Z-2e0bdfc39cfb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T224234Z-2e0bdfc39cfb.json","started":"2026-11-24 22:42 UTC","errors":0},{"id":"20261124T223733Z-050874619aef","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223733Z-050874619aef.json","started":"2026-11-24 22:37 UTC","errors":0},{"id":"20261124T223359Z-e6e2601dad9f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223359Z-e6e2601dad9f.json","started":"2026-11-24 22:33 UTC","errors":0},{"id":"20261124T223321Z-80b345396e7b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223321Z-80b345396e7b.json","started":"2026-11-24 22:33 UTC","errors":0},{"id":"20261124T223239Z-70ec51816653","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223239Z-70ec51816653.json","started":"2026-11-24 22:32 UTC","errors":0},{"id":"20261124T223140Z-20672b14c380","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223140Z-20672b14c380.json","started":"2026-11-24 22:31 UTC","errors":0},{"id":"20261124T221821Z-f300556bbbe6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221821Z-f300556bbbe6.json","started":"2026-11-24 22:18 UTC","errors":0},{"id":"20261124T221611Z-33d3a17b0f05","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221611Z-33d3a17b0f05.json","started":"2026-11-24 22:16 UTC","errors":0},{"id":"20261124T221523Z-d5f9a9374142","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221523Z-d5f9a9374142.json","started":"2026-11-24 22:15 UTC","errors":0},{"id":"20261124T221141Z-ec96ad5681fa","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221141Z-ec96ad5681fa.json","started":"2026-11-24 22:11 UTC","errors":0},{"id":"20261124T212143Z-c8869892d824","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212143Z-c8869892d824.json","started":"2026-11-24 21:21 UTC","errors":0},{"id":"20261124T212044Z-e84e20826f1b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212044Z-e84e20826f1b.json","started":"2026-11-24 21:20 UTC","errors":0},{"id":"20261124T200344Z-7a46a36479bc","status":"VALIDATED_ONLY","engine":"v0.2.1","findings":0,"approval":"NOT_APPLICABLE","briefingHash":"—","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200344Z-7a46a36479bc.json","started":"2026-11-24 20:03 UTC","errors":0},{"id":"20261124T200138Z-8d4f3b8361ed","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200138Z-8d4f3b8361ed.json","started":"2026-11-24 20:01 UTC","errors":0},{"id":"20261124T195915Z-e73ec49934cf","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195915Z-e73ec49934cf.json","started":"2026-11-24 19:59 UTC","errors":0},{"id":"20261124T195755Z-35198b1faef3","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195755Z-35198b1faef3.json","started":"2026-11-24 19:57 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","audit":"audit/20261125T103940Z-622a14ce08b0.json"}};
+const BUNDLED = {"contractVersion":"2.1.0","reporting":{"institution":"Illustrative Investment Office (synthetic)","period":"2026-11-09 to 2026-11-13","asOf":"2026-11-13","cutoff":"2026-11-13 14:00 UTC","cutoffLocal":"2026-11-13T17:00:00+03:00","committeeDate":"2026-11-17","currency":"USD","engineVersion":"cio-portfolio-briefing-agent v0.2.1","runId":"20261125T131132Z-336e9c4b65ed","datasetId":"DEMO-WEEK-2026-11-13","datasetType":"synthetic_demo","policyVersion":"DEMO-IPS-001","sourceVerifiedClaim":false,"totalMarketValue":120000000.0},"validationPolicy":{"freshnessMaxH":168,"freshnessAppliesTo":"all","freshnessSource":"config monitoring.max_valuation_age_days","allocationWatchBufferPp":1.0,"liquidityFloor":5000000.0,"concentrationCapPct":45.0,"engineChecks":["Configuration: required fields, timezone-aware cutoff, trading_enabled must be false","Manifest: exactly the six input files, SHA-256 of each file matches its declaration","Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days","Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)","CSV: required columns present, files not empty, typed Pydantic row models","Numbers finite; market values, policy weights and flows non-negative","Portfolio and policy asset classes match one-to-one, no duplicates; cash class present","Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100","Valuation dates not future-dated and not older than max_valuation_age_days","Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"]},"policy":[{"asset":"Private Equity","target":20.0,"current":25.0,"min":10.0,"max":22.0,"drift":5.0,"status":"BREACH","concentrationStatus":"OK","marketValue":30000000.0},{"asset":"Fixed Income","target":25.0,"current":20.0,"min":20.0,"max":30.0,"drift":-5.0,"status":"WATCH","concentrationStatus":"OK","marketValue":24000000.0},{"asset":"Public Equity","target":40.0,"current":40.0,"min":35.0,"max":45.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":48000000.0},{"asset":"Real Assets","target":10.0,"current":10.0,"min":5.0,"max":15.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":12000000.0},{"asset":"Cash","target":5.0,"current":5.0,"min":3.0,"max":10.0,"drift":0.0,"status":"OK","concentrationStatus":"OK","marketValue":6000000.0}],"concentration":[{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":25.0,"limitPct":45.0,"status":"within","holder":"Private Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":20.0,"limitPct":45.0,"status":"within","holder":"Fixed Income"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":40.0,"limitPct":45.0,"status":"within","holder":"Public Equity"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":10.0,"limitPct":45.0,"status":"within","holder":"Real Assets"},{"limit":"Asset-class concentration cap","rule":"concentration_cap","observed":5.0,"limitPct":45.0,"status":"within","holder":"Cash"}],"liquidity":[{"period":"2026-11-17","inflows":200000.0,"outflows":4000000.0,"netFlow":-3800000.0,"projectedCash":2200000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Expected capital call"},{"period":"2026-12-01","inflows":1000000.0,"outflows":500000.0,"netFlow":500000.0,"projectedCash":2700000.0,"floor":5000000.0,"status":"CONSTRAINT","note":"Projected distribution and fees"}],"liquidityStress":[{"name":"Capital calls +50%","description":"Every expected outflow is 50% larger than forecast.","outflowMultiplier":1.5,"inflowHaircutPct":0.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":200000.0,"outflows":6000000.0,"netFlow":-5800000.0,"projectedCash":200000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":1000000.0,"outflows":750000.0,"netFlow":250000.0,"projectedCash":450000.0,"status":"CONSTRAINT"}],"lowestCash":200000.0,"lowestPeriod":"2026-11-17","firstBreach":"2026-11-17","fundingGap":4800000.0},{"name":"Distributions withheld","description":"No expected inflow arrives within the horizon.","outflowMultiplier":1.0,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":4000000.0,"netFlow":-4000000.0,"projectedCash":2000000.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":500000.0,"netFlow":-500000.0,"projectedCash":1500000.0,"status":"CONSTRAINT"}],"lowestCash":1500000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":3500000.0},{"name":"Combined","description":"Both shocks at once.","outflowMultiplier":1.5,"inflowHaircutPct":100.0,"startingCash":6000000.0,"path":[{"period":"2026-11-17","inflows":0.0,"outflows":6000000.0,"netFlow":-6000000.0,"projectedCash":0.0,"status":"CONSTRAINT"},{"period":"2026-12-01","inflows":0.0,"outflows":750000.0,"netFlow":-750000.0,"projectedCash":-750000.0,"status":"CONSTRAINT"}],"lowestCash":-750000.0,"lowestPeriod":"2026-12-01","firstBreach":"2026-11-17","fundingGap":5750000.0}],"exceptions":[{"id":"ALLOC-PRIVATE-EQUITY","title":"Private Equity allocation outside permitted range","category":"Allocation","severity":null,"materiality":null,"owner":"Investment Committee","rule":"allocation_band","ruleRef":"BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)","observed":"25.00%","permitted":"10.00% – 22.00%","deviation":"3.00 pp above max 22.00% · +5.00 pp vs target 20.00%","source":"portfolio.csv / policy.csv","risk":"25.00% against 10.00–22.00% range","action":"Assess options. The system does not authorise any trade.","timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.allocations","input_rows":"asset_class = Private Equity","weight_pct":25.0,"min_pct":10.0,"max_pct":22.0,"target_pct":20.0,"drift_pp":5.0,"run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.allocations in run 20261125T131132Z-336e9c4b65ed."}]},{"id":"LIQ-2026-11-17","title":"Projected cash below floor on 2026-11-17","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,200,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,800,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,200,000 USD below floor 5,000,000 USD","action":"Validate forecast and develop funding options; no movement instructed","timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-11-17","projected_cash":2200000.0,"floor":5000000.0,"net_flow":-3800000.0,"run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T131132Z-336e9c4b65ed."}]},{"id":"LIQ-2026-12-01","title":"Projected cash below floor on 2026-12-01","category":"Liquidity","severity":null,"materiality":null,"owner":"Treasury / CIO","rule":"liquidity_floor","ruleRef":"CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor","observed":"2,700,000 USD","permitted":"≥ 5,000,000 USD","deviation":"-2,300,000 USD vs floor","source":"liquidity.csv / portfolio.csv","risk":"Projected cash 2,700,000 USD below floor 5,000,000 USD","action":null,"timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":null},"facts":{"evaluated_by":"cio_agent.rules.liquidity_outlook","input_rows":"period = 2026-12-01","projected_cash":2700000.0,"floor":5000000.0,"net_flow":500000.0,"run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T131132Z-336e9c4b65ed."}]},{"id":"CMP-002","title":"Unreconciled fee invoice","category":"Compliance","severity":"HIGH","materiality":"HIGH","owner":"Finance","rule":"compliance_register","ruleRef":"Source register entry invoice-002 (Fees)","observed":"Review pending","permitted":"Invoice approved before payment","deviation":"—","source":"compliance.csv","risk":"Unreconciled fee invoice","action":"Review and assign remediation; no automatic waiver","timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":"2026-11-17"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-002","category":"Fees","source_ref":"invoice-002","materiality_provided":"High","run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261125T131132Z-336e9c4b65ed."}]},{"id":"CMP-001","title":"Delayed manager reporting","category":"Compliance","severity":"MEDIUM","materiality":"MEDIUM","owner":"Compliance","rule":"compliance_register","ruleRef":"Source register entry manager-letter-001 (Operations)","observed":"10 days late","permitted":"Manager reporting on time","deviation":"—","source":"compliance.csv","risk":"Delayed manager reporting","action":null,"timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":"2026-11-18"},"facts":{"evaluated_by":"cio_agent.rules.open_exceptions","input_rows":"exception_id = CMP-001","category":"Operations","source_ref":"manager-letter-001","materiality_provided":"Medium","run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.open_exceptions in run 20261125T131132Z-336e9c4b65ed."}]},{"id":"MGR-CREDIT-FUND-ALPHA","title":"Credit Fund Alpha on manager watch list","category":"Manager Oversight","severity":null,"materiality":null,"owner":"Investment Operations","rule":"manager_watchlist","ruleRef":"managers.csv watchlist = yes","observed":"Watch list · Active","permitted":"Not on watch list","deviation":"—","source":"managers.csv","risk":"Reporting delay and operational controls under review","action":"Request remediation evidence","timeline":{"detected":"2026-11-25 13:11 UTC","reviewDue":"2026-11-20"},"facts":{"evaluated_by":"cio_agent.rules.manager_watchlist","input_rows":"manager = Credit Fund Alpha","asset_class":"Fixed Income","run":"20261125T131132Z-336e9c4b65ed"},"status":"OPEN","detected":"2026-11-25 13:11 UTC","trail":[{"state":"DETECTED","ts":"2026-11-25 13:11 UTC","note":"Evaluated by cio_agent.rules.manager_watchlist in run 20261125T131132Z-336e9c4b65ed."}]}],"reviewQueue":[{"id":"RE-01","item":"Review policy breach: Private Equity","nextStep":"Assess options. The system does not authorise any trade.","owner":"Investment Committee","authority":"Check IPS / IC authority","due":"2026-11-17","rationale":"25.00% against 10.00–22.00% range","linked":"ALLOC-PRIVATE-EQUITY","state":"PROPOSED"},{"id":"RE-02","item":"Liquidity shortfall review","nextStep":"Validate forecast and develop funding options; no movement instructed","owner":"Treasury / CIO","authority":"Human approval per local policy","due":"2026-11-17","rationale":"Projected cash 2,200,000 USD below floor 5,000,000 USD","linked":"LIQ-2026-11-17","state":"PROPOSED"},{"id":"RE-03","item":"Manager watch: Credit Fund Alpha","nextStep":"Request remediation evidence","owner":"Investment Operations","authority":"Human review","due":"2026-11-20","rationale":"Reporting delay and operational controls under review","linked":"MGR-CREDIT-FUND-ALPHA","state":"PROPOSED"},{"id":"RE-04","item":"Compliance escalation: CMP-002","nextStep":"Review and assign remediation; no automatic waiver","owner":"Finance","authority":"Confirm authority with Compliance","due":"2026-11-17","rationale":"Unreconciled fee invoice","linked":"CMP-002","state":"PROPOSED"}],"inputs":[{"file":"portfolio.csv","kind":"portfolio","source":"synthetic sample portfolio export","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"7de2ead9f78b6807d2cff051855996fab0ca32c82f3862f668140dce44f39c12","sha256Verified":true},{"file":"policy.csv","kind":"policy","source":"synthetic example investment policy statement","owner":"Demo Investment Committee","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5","sha256Verified":true},{"file":"liquidity.csv","kind":"liquidity","source":"synthetic treasury forecast","owner":"Demo Treasury","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"58a7162d5da4a50793a782a79600550c45ba2148413fcbe1cd66a00c7a6c05f5","sha256Verified":true},{"file":"managers.csv","kind":"managers","source":"synthetic manager monitoring list","owner":"Demo Investment Team","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"0f1553626f9cce2cfa7d2251b00aa3e7db6e87089d69a6e4036fc07a463da04b","sha256Verified":true},{"file":"compliance.csv","kind":"compliance","source":"synthetic compliance exception register","owner":"Demo Compliance","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"97b865f7661c721166740d08adafb962ba98680e0d21d7f80e00c08668aa0676","sha256Verified":true},{"file":"meta.json","kind":"meta","source":"synthetic sample dataset metadata","owner":"Demo Investment Operations","asOf":"2026-11-13 14:00 UTC","freshness":"0h","classification":"SYNTHETIC","schema":"VALID","status":"VERIFIED","sha256":"6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720","sha256Verified":true}],"manifest":{"fullHash":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","inputsHashed":6,"verified":6,"generated":"2026-11-25 13:11 UTC","datasetId":"DEMO-WEEK-2026-11-13"},"runs":[{"id":"20261125T131132Z-336e9c4b65ed","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"briefing.md","started":"2026-11-25 13:11 UTC","errors":0,"period":"2026-11-09 to 2026-11-13","dataset":"DEMO-WEEK-2026-11-13","reviewItems":4},{"id":"20261125T130436Z-3aef5b0e77fc","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T130436Z-3aef5b0e77fc.json","started":"2026-11-25 13:04 UTC","errors":0},{"id":"20261125T130315Z-8107e28c24aa","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T130315Z-8107e28c24aa.json","started":"2026-11-25 13:03 UTC","errors":0},{"id":"20261125T130025Z-d120532a3db2","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T130025Z-d120532a3db2.json","started":"2026-11-25 13:00 UTC","errors":0},{"id":"20261125T125602Z-8f9fcaa831fa","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T125602Z-8f9fcaa831fa.json","started":"2026-11-25 12:56 UTC","errors":0},{"id":"20261125T125414Z-4bedb94ae8e6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T125414Z-4bedb94ae8e6.json","started":"2026-11-25 12:54 UTC","errors":0},{"id":"20261125T125210Z-43037ffeefe0","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T125210Z-43037ffeefe0.json","started":"2026-11-25 12:52 UTC","errors":0},{"id":"20261125T103940Z-622a14ce08b0","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T103940Z-622a14ce08b0.json","started":"2026-11-25 10:39 UTC","errors":0},{"id":"20261125T103926Z-444fc1851d6c","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T103926Z-444fc1851d6c.json","started":"2026-11-25 10:39 UTC","errors":0},{"id":"20261125T103700Z-1f4a72f84969","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T103700Z-1f4a72f84969.json","started":"2026-11-25 10:37 UTC","errors":0},{"id":"20261125T100719Z-f12d18221582","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100719Z-f12d18221582.json","started":"2026-11-25 10:07 UTC","errors":0},{"id":"20261125T100559Z-e088938f8cf1","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100559Z-e088938f8cf1.json","started":"2026-11-25 10:05 UTC","errors":0},{"id":"20261125T100513Z-1e02e9dbbcec","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T100513Z-1e02e9dbbcec.json","started":"2026-11-25 10:05 UTC","errors":0},{"id":"20261125T092212Z-8e93c512ba68","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T092212Z-8e93c512ba68.json","started":"2026-11-25 09:22 UTC","errors":0},{"id":"20261125T090811Z-75bd7c542bdb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T090811Z-75bd7c542bdb.json","started":"2026-11-25 09:08 UTC","errors":0},{"id":"20261125T045707Z-ac9d5360881a","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T045707Z-ac9d5360881a.json","started":"2026-11-25 04:57 UTC","errors":0},{"id":"20261125T044808Z-d9647a3c63d4","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T044808Z-d9647a3c63d4.json","started":"2026-11-25 04:48 UTC","errors":0},{"id":"20261125T044523Z-963a52495ba0","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261125T044523Z-963a52495ba0.json","started":"2026-11-25 04:45 UTC","errors":0},{"id":"20261124T224234Z-2e0bdfc39cfb","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T224234Z-2e0bdfc39cfb.json","started":"2026-11-24 22:42 UTC","errors":0},{"id":"20261124T223733Z-050874619aef","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223733Z-050874619aef.json","started":"2026-11-24 22:37 UTC","errors":0},{"id":"20261124T223359Z-e6e2601dad9f","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223359Z-e6e2601dad9f.json","started":"2026-11-24 22:33 UTC","errors":0},{"id":"20261124T223321Z-80b345396e7b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223321Z-80b345396e7b.json","started":"2026-11-24 22:33 UTC","errors":0},{"id":"20261124T223239Z-70ec51816653","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223239Z-70ec51816653.json","started":"2026-11-24 22:32 UTC","errors":0},{"id":"20261124T223140Z-20672b14c380","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T223140Z-20672b14c380.json","started":"2026-11-24 22:31 UTC","errors":0},{"id":"20261124T221821Z-f300556bbbe6","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221821Z-f300556bbbe6.json","started":"2026-11-24 22:18 UTC","errors":0},{"id":"20261124T221611Z-33d3a17b0f05","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221611Z-33d3a17b0f05.json","started":"2026-11-24 22:16 UTC","errors":0},{"id":"20261124T221523Z-d5f9a9374142","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221523Z-d5f9a9374142.json","started":"2026-11-24 22:15 UTC","errors":0},{"id":"20261124T221141Z-ec96ad5681fa","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T221141Z-ec96ad5681fa.json","started":"2026-11-24 22:11 UTC","errors":0},{"id":"20261124T212143Z-c8869892d824","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212143Z-c8869892d824.json","started":"2026-11-24 21:21 UTC","errors":0},{"id":"20261124T212044Z-e84e20826f1b","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T212044Z-e84e20826f1b.json","started":"2026-11-24 21:20 UTC","errors":0},{"id":"20261124T200344Z-7a46a36479bc","status":"VALIDATED_ONLY","engine":"v0.2.1","findings":0,"approval":"NOT_APPLICABLE","briefingHash":"—","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200344Z-7a46a36479bc.json","started":"2026-11-24 20:03 UTC","errors":0},{"id":"20261124T200138Z-8d4f3b8361ed","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T200138Z-8d4f3b8361ed.json","started":"2026-11-24 20:01 UTC","errors":0},{"id":"20261124T195915Z-e73ec49934cf","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195915Z-e73ec49934cf.json","started":"2026-11-24 19:59 UTC","errors":0},{"id":"20261124T195755Z-35198b1faef3","status":"DRAFT_CREATED","engine":"v0.2.1","findings":6,"approval":"DRAFT_UNAPPROVED","briefingHash":"c326293570b0f1a2621268bab3268321f2811a62e236f19be7d8442a4511cd7e","manifest":"fe8c37880b67d5d94aeb227dacb22057c55d1340ed901ba34218974707459693","artifact":"audit/20261124T195755Z-35198b1faef3.json","started":"2026-11-24 19:57 UTC","errors":0}],"artifacts":{"briefing":"briefing.md","briefingSha256":"dd561fee0fb6a0282e00a8d1dbf20f38876f08c51956a76ca684e7475cba8ac4","audit":"audit/20261125T131132Z-336e9c4b65ed.json"}};
 /* ============================================================
    CONTRACT RULES — pure functions, no DOM. Loaded by the page and by node (tests/test_rules_js_parity.py).
    Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
@@ -1120,7 +1140,7 @@ function renderSystemMapSVG() {
   [[-120, H - 6], [-20, H - 6], [H - 6, 60], [H - 6, -60]].forEach(([x, y], i) => {
     const a = smP(x, y, Z_IN + 14), b = smP(x, y, Z_ENG + 2);
     s += smLine(a, b, 'sm-pipe');
-    s += `<circle class="sm-pk" r="3" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(i * 0.9).toFixed(1)}s"/><animateMotion dur="3.6s" begin="${(i * 0.9).toFixed(1)}s" repeatCount="indefinite" path="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/></circle>`;
+    s += `<circle class="sm-pk" r="3" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(i * 0.9).toFixed(1)}s"/><set attributeName="visibility" to="hidden" begin="${(i * 0.9 + 7.2).toFixed(1)}s"/><animateMotion dur="3.6s" begin="${(i * 0.9).toFixed(1)}s" repeatCount="2" fill="remove" path="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/></circle>`;
   });
 
   /* --- layer 4: decision artefacts (drafts) + human approval --- */
@@ -1133,7 +1153,7 @@ function renderSystemMapSVG() {
   P.forEach((p, i) => {
     const top = smP(p.x, p.y + 36, Z_PAN), n = N[p.from], bot = smP(n.x, n.y, Z_ENG + (p.from === 'hub' ? 26 : 18));
     s += `<path class="sm-route" d="${smPath([bot, top])}"/>`;
-    s += `<circle class="sm-pk sm-pk-up" r="2.6" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(0.6 + i * 0.7).toFixed(1)}s"/><animateMotion dur="2.8s" begin="${(0.6 + i * 0.7).toFixed(1)}s" repeatCount="indefinite" path="${smPath([bot, top])}"/></circle>`;
+    s += `<circle class="sm-pk sm-pk-up" r="2.6" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(0.6 + i * 0.7).toFixed(1)}s"/><set attributeName="visibility" to="hidden" begin="${(6.2 + i * 0.7).toFixed(1)}s"/><animateMotion dur="2.8s" begin="${(0.6 + i * 0.7).toFixed(1)}s" repeatCount="2" fill="remove" path="${smPath([bot, top])}"/></circle>`;
   });
   P.forEach((p, i) => { s += smPanel(p.x, p.y, Z_PAN, 104, 72, p.lab, p.go, i * 0.8); });
 
@@ -1247,7 +1267,7 @@ function gPanel(P, x, y, z, w, d) {
   for (let i = 1; i <= 3; i++) { const yy = y - d / 2 + d * i / 4 + 2; l += smLine(P(x - w / 2 + 6, yy, z), P(x - w / 2 + 6 + (w - 12) * [0.8, 0.5, 0.65][i - 1], yy, z), 'sm-txt'); }
   return `<g class="sm-panel">${smPoly([P(x - w / 2, y - d / 2, z), P(x + w / 2, y - d / 2, z), P(x + w / 2, y + d / 2, z), P(x - w / 2, y + d / 2, z)], 'sm-pt')}${l}</g>`;
 }
-const gMove = (a, b, dur, begin, r = 2.6) => `<circle class="sm-pk" r="${r}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${begin}s"/><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${smPath([a, b])}"/></circle>`;
+const gMove = (a, b, dur, begin, r = 2.6) => `<circle class="sm-pk" r="${r}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${begin}s"/><set attributeName="visibility" to="hidden" begin="${begin + dur * 2}s"/><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="2" fill="remove" path="${smPath([a, b])}"/></circle>`;
 const gWrap = (inner, label) => `<svg class="sm sm-mini" viewBox="0 0 360 256" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 
 function tourArt(i) {
@@ -1385,7 +1405,7 @@ function renderPrep() {
   return `<section class="prep" id="prep" aria-label="Committee preparation">
     <div class="prep-h"><div><div class="card-t">Prepare the ${fmtDay(DB.reporting.committeeDate)} committee</div>
       <div class="card-s">Four steps, in the order a reviewer would take them · ${done} of ${steps.length} done on this device</div></div>
-      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${done / steps.length * 100}%"></i></div></div>
+      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="transform:scaleX(${done / steps.length})"></i></div></div>
     <ol class="prep-steps">${steps.map((s, i) => `<li><button class="prep-s ${seen[s.k] ? 'done' : ''}" ${s.attr}>
       <span class="prep-n">${seen[s.k] ? '✓' : i + 1}</span><span class="prep-t">${s.t}</span><span class="prep-x">${s.s}</span></button></li>`).join('')}</ol>
   </section>`;
@@ -1398,15 +1418,9 @@ document.addEventListener('click', e => {
   b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
 });
 
-/* ---------- figures settle in (CSS only: the text is always the true value) ---------- */
-function settleFigures() {
-  if (REDUCED() || store.get('cio.seen.figs') === DB.reporting.runId) return;
-  store.set('cio.seen.figs', DB.reporting.runId);
-  document.querySelectorAll('.stat').forEach((el, i) => { el.style.setProperty('--d', (i * 70) + 'ms'); el.classList.add('settle'); });
-}
 function guideAfterRender(route) {
   guideTrack(route);
-  if (route === 'overview') settleFigures();
+  
 }
 function guideBoot() {
   if (MODE !== 'app') return;
@@ -1454,7 +1468,6 @@ async function setupProbe() {
   if (!/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
   try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
-  SETUP.checked = true;
   if (SETUP.server) {
     await reviewsRefresh();
     const last = SETUP.reviews[0];
@@ -1462,11 +1475,16 @@ async function setupProbe() {
       const keep = ['institution', 'currency', 'liquidity_floor', 'max_asset_class_concentration_pct', 'allocation_watch_buffer_pp',
         'max_valuation_age_days', 'cash_asset_class', 'allocation_decision_owner', 'standard_stress'];
       keep.forEach(k => { if (last.settings && last.settings[k] != null) SETUP.s[k] = last.settings[k]; });
-      if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); return; }
+      if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); SETUP.checked = true; if (MODE === 'setup') render(); return; }
     }
   }
+  SETUP.checked = true;
   render();
+  if (MODE === 'setup') moEnter('first');
 }
+/* Until the list of reviews has answered, neither the setup nor a review is shown. */
+const setupWaiting = () => MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
+const loadingHtml = () => '<div class="loading" role="status"><span></span><span></span><span></span><p>Opening your workspace…</p></div>';
 async function reviewsRefresh() {
   try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
   catch (_) { SETUP.reviews = []; }
@@ -1500,7 +1518,7 @@ function setupArt() {
   let nextEmpty = -1;
   SETUP_FILES.forEach((x, i) => {
     const [sx, sy] = slots[i], ok = SETUP.files[x.f] && !SETUP.files[x.f].err, a = 34, q = a / 2;
-    if (ok) s += gBox(P, sx, sy, 0, a, 10, 'sm-file') + gBox(P, sx, sy, 10, a, 6, 'sm-file');
+    if (ok) { const k = (SETUP.fell || []).indexOf(x.f); s += `<g class="${k >= 0 && !REDUCED() ? 'fall' : ''}" style="--d:${Math.max(0, k) * .13}s">${gBox(P, sx, sy, 0, a, 10, 'sm-file')}${gBox(P, sx, sy, 10, a, 6, 'sm-file')}</g>`; }
     else {
       if (nextEmpty < 0) nextEmpty = i;
       s += `<polygon class="su-slot" points="${smPts([P(sx - q, sy - q, 0), P(sx + q, sy - q, 0), P(sx + q, sy + q, 0), P(sx - q, sy + q, 0)])}"/>`;
@@ -1574,7 +1592,7 @@ function renderSetup() {
       <section class="su-step">
         <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">Run</div><div class="card-s">Validation first; if one check fails, nothing is drafted and you are told what to fix</div></div></div>
         ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
-        ${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
+        ${SETUP.running ? runBox() : ''}${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
              <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? 'Runs on this computer.' : ''}</span></div>`
           : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
@@ -1613,6 +1631,7 @@ function setupHint(msg) {
 }
 
 function setupShell() {
+  if (setupWaiting()) { $('#nav').innerHTML = ''; $('#crumbs').innerHTML = ''; $('#ws-run').textContent = 'Opening…'; $('#ws-period').textContent = ''; return; }
   $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
     <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
   $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
@@ -1621,6 +1640,7 @@ function setupShell() {
 }
 
 async function setupAddFiles(list, forced) {
+  const fell = [];
   for (const file of list) {
     if (!file) continue;
     let target = forced;
@@ -1636,8 +1656,9 @@ async function setupAddFiles(list, forced) {
     const buf = new TextEncoder().encode(text);
     SETUP.files[target] = { name: file.name, text, rows, sha: await sha256Hex(buf), missing,
       err: missing.length ? `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` : rows ? null : 'The file has a header but no rows.' };
+    if (!SETUP.files[target].err) fell.push(target);
   }
-  SETUP.error = null; render();
+  SETUP.error = null; SETUP.fell = fell; render(); SETUP.fell = null;
 }
 function setupTemplate(f) {
   const spec = SETUP_FILES.find(x => x.f === f), s = SETUP.s;
@@ -1652,9 +1673,12 @@ async function setupRun() {
   const settings = { ...s, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
+  document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const shown = REDUCED() ? null : new Promise(r => setTimeout(r, 1400));   // long enough for a file to cross; the result is not altered
   try {
     const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings, files }) });
     const j = await r.json();
+    await shown;
     SETUP.running = false;
     if (!j.ok) { SETUP.error = j.error || 'The engine refused the inputs.'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
     DB = j.run;
@@ -1707,7 +1731,7 @@ document.addEventListener('click', e => {
    ============================================================ */
 const DECISION_LABEL = { APPROVE: 'Approve', REJECT: 'Reject', DEFER: 'Defer', ESCALATE: 'Escalate' };
 const DECISION_TONE = { APPROVE: 'ok', REJECT: 'crit', DEFER: 'warn', ESCALATE: 'info' };
-const DEC = { id: null, data: null, error: null, saving: false, drafts: {}, errors: {}, author: '', open: null };
+const DEC = { id: null, data: null, error: null, saving: false, drafts: {}, errors: {}, author: '', open: null, stacked: null };
 
 const decReview = () => MODE === 'app' && SOURCE.kind === 'local' && SOURCE.folder ? DB.reporting.runId : null;
 const decUrl = id => `/api/reviews/${encodeURIComponent(id)}/decisions`;
@@ -1715,7 +1739,7 @@ const decUrl = id => `/api/reviews/${encodeURIComponent(id)}/decisions`;
 function decisionsEnsure() {
   const id = decReview();
   if (id === DEC.id) return;
-  Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null });
+  Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null, stacked: null });
   if (id) decisionsLoad(id);
 }
 async function decisionsLoad(id) {
@@ -1780,7 +1804,7 @@ function decPanel(item) {
       ${DEC.errors[item] ? `<div class="su-err dec-wide" role="alert">${esc(DEC.errors[item])}</div>` : ''}
     </form>`;
   const head = decOk() && DEC.data.chain.count ? '<p class="note">Register checked. Its control code, to note in the minutes, is in Details.</p>' : '';
-  return `${form}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
+  return `${form}${decArt(item)}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
 }
 /* Detail of an exception: one panel per linked review item. */
 function decSections(excId) {
@@ -1791,6 +1815,12 @@ function decSections(excId) {
 const decToggle = item => decReview() ? `<button class="btn sm dec-toggle" data-dec-toggle="${esc(item)}" aria-expanded="${DEC.open === item}">Record decision</button>` : '';
 const decRow = (item, cols) => decReview() && DEC.open === item ? `<tr class="dec-row"><td colspan="${cols}"><div class="dec" data-dec-panel="${esc(item)}">${decPanel(item)}</div></td></tr>` : '';
 
+/* Bring the block that was just stacked into view, above the confirmation message. */
+function decReveal(item) {
+  const art = document.querySelector(`[data-dec-panel="${CSS.escape(item)}"] .dec-art`), main = $('#main');
+  const below = art ? art.getBoundingClientRect().bottom + 90 - main.getBoundingClientRect().bottom : 0;
+  if (below > 0) main.scrollBy({ top: below, behavior: moBehavior() });
+}
 async function decSubmit(item) {
   const id = DEC.id, d = DEC.drafts[item] || {};
   if (DEC.saving || !id) return;
@@ -1801,12 +1831,12 @@ async function decSubmit(item) {
     const r = await fetch(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (DEC.id !== id) return;
-    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
+    if (j.ok) { DEC.stacked = { item, before: j.chain.count - 1, fresh: true }; DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
     else error = j.error || 'The decision was not recorded.';
   } catch (_) { error = 'No confirmation from the local engine. Reload to check before trying again.'; }
   if (DEC.id !== id) return;
   DEC.saving = false;
-  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else decRefresh();
+  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else { decRefresh(); DEC.stacked.fresh = false; decReveal(item); }
 }
 document.addEventListener('submit', e => {
   const f = e.target.closest && e.target.closest('[data-dec-form]'); if (!f) return;
@@ -1970,6 +2000,42 @@ document.addEventListener('click', async e => {
   }
 });
 /* ============================================================
+   SMALL AXONOMETRIC DRAWINGS (same kit and style as the system map)
+   They show what is happening, never how far it is: no figure, no percentage. Only transform and opacity move.
+   ============================================================ */
+const artText = (p, t) => `<text class="art-t" x="${p[0].toFixed(1)}" y="${p[1].toFixed(1)}">${esc(t)}</text>`;
+
+/* While the engine runs: the files cross the checks and the engine up to the briefing. */
+function runArt() {
+  const P = isoK(160, 236, .92), z = [0, 62, 124], names = ['Your files', 'Checks', 'Engine'];
+  let s = '';
+  z.forEach((h, i) => {
+    s += gSlab(P, 78, h, 8) + artText([P(78, -78, h)[0] + 16, P(78, -78, h)[1] + 4], names[i]);
+    if (i === 1) for (let k = 0; k < 6; k++) { const q = P(-60 + k * 24, 66, h); s += `<ellipse class="art-chk" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" rx="3.6" ry="2.1"/>`; }
+    if (i === 2) s += gBox(P, 0, 0, h, 40, 20, 'sm-node');
+  });
+  const top = P(0, 0, 124)[1] - P(0, 0, 196)[1];
+  s += gPanel(P, 0, 0, 196, 112, 78) + artText([P(56, -39, 196)[0] + 18, P(56, -39, 196)[1] + 4], 'Briefing');
+  [[-42, 42], [0, 48], [42, 42], [-42, -6], [42, -6]].forEach(([x, y], i) => { s += `<g class="run-file" style="--d:${i * .42}s;--up:${(-(P(0, 0, 0)[1] - P(0, 0, 186)[1])).toFixed(1)}px">${gBox(P, x, y, 2, 22, 7, 'sm-file')}</g>`; });
+  return `<svg class="sm sm-mini run-art" viewBox="0 0 420 330" role="img" aria-label="Your files go through the checks and the engine, up to the briefing" data-top="${top.toFixed(0)}">${s}</svg>`;
+}
+const runBox = () => `<div class="run-box">${runArt()}<p role="status">Checking your files and preparing the draft. If one check fails, nothing is drafted and you are told why.</p></div>`;
+
+/* A recorded decision: a block joins the register, linked to the previous one. */
+function decArt(item) {
+  const d = DEC.stacked; if (!d || d.item !== item) return '';
+  const P = isoK(110, 138, .9), old = Math.min(4, Math.max(0, d.before)), h = 18;
+  let s = gSlab(P, 62, 0, 8);
+  for (let i = 0; i < old; i++) s += `<g>${gBox(P, 0, 0, i * (h + 6), 66, h, 'sm-node')}</g>` + (i ? decLink(P, i * (h + 6), '') : '');
+  const z = old * (h + 6);
+  s += (old ? decLink(P, z, 'chain') : `<g class="chain"></g>`) + `<g class="block-new">${gBox(P, 0, 0, z, 66, h, 'sm-node')}</g>`;
+  return `<svg class="sm sm-mini dec-art ${d.fresh && !REDUCED() ? 'go' : ''}" viewBox="0 0 220 220" aria-hidden="true">${s}</svg>`;
+}
+function decLink(P, z, cls) {
+  const a = P(33, 33, z - 3);
+  return `<g class="${cls}"><ellipse class="art-link" cx="${a[0].toFixed(1)}" cy="${(a[1] - 5).toFixed(1)}" rx="5" ry="8"/><ellipse class="art-link" cx="${a[0].toFixed(1)}" cy="${(a[1] + 5).toFixed(1)}" rx="5" ry="8"/></g>`;
+}
+/* ============================================================
    LIQUIDITY CHART (interactive, no library)
    Every figure is a value of the run; the gap is that value minus the floor of the same date. Nothing is interpolated:
    the pointer snaps to the dates of the run. The scale never moves and text is never animated; only opacity is.
@@ -1997,9 +2063,11 @@ function liqChart() {
   for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
   const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-  const endY = s => ends.find(e => e.s === s).y, reduced = REDUCED(), fl = y(vp.liquidityFloor);
+  const endY = s => ends.find(e => e.s === s).y , fl = y(vp.liquidityFloor);
+  /* where a curve first goes below the floor, as a share of the width: the zone pulses once when the drawing gets there */
+  const cross = series.reduce((best, s) => { for (let i = 1; i < n; i++) if (s.v[i - 1] >= LC.points[i - 1].floor && s.v[i] < LC.points[i].floor) { const at = (i - 1 + (s.v[i - 1] - vp.liquidityFloor) / ((s.v[i - 1] - s.v[i]) || 1)) / (n - 1); return best === null ? at : Math.min(best, at); } return best; }, null);
   const group = (s, k) => `<g class="lc-s ${LC.hidden.has(s.name) ? 'off' : ''}" data-series="${esc(s.name)}">
-      <path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
+      <path class="lc-l ${s.cls}" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
       ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"/>`).join('')}
       <text class="lc-end ${s.cls}" x="${W - R + 8}" y="${(endY(s) + 4).toFixed(1)}">${moneyM(s.v.at(-1))}</text>
       ${s.v.map((v, i) => { const p = LC.points[i]; return v < p.floor && lcFinding(p.period) ? `<circle class="lc-hit" data-lc-period="${esc(p.period)}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="9"/>` : ''; }).join('')}</g>`;
@@ -2012,9 +2080,10 @@ function liqChart() {
       <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${fl.toFixed(1)}" y2="${fl.toFixed(1)}"/>
       <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(fl - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
       ${LC.points.map((p, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(p.label)}</text>`).join('')}
+      ${cross === null ? '' : `<rect class="lc-pulse" style="--p:${(.2 + cross * 1.3).toFixed(2)}s" x="${L}" y="${fl.toFixed(1)}" width="${W - L - R}" height="${(H - B - fl).toFixed(1)}"/>`}
       <line class="lc-cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       ${series.map((s, k) => [s, k]).reverse().map(([s, k]) => group(s, k)).join('')}
-    </svg><div class="lc-tip"></div></div>
+    </svg><div class="lc-veil" style="left:${((L - 8) / W * 100).toFixed(2)}%;right:${((R - 8) / W * 100).toFixed(2)}%;top:${((T - 6) / H * 100).toFixed(2)}%;bottom:${(B / H * 100).toFixed(2)}%"></div><div class="lc-guide" style="top:${(T / H * 100).toFixed(2)}%;height:${((H - T - B) / H * 100).toFixed(2)}%"></div><div class="lc-tip"></div></div>
     <div class="lc-leg"><span class="base"><i></i>Forecast</span>${series.slice(1).map(s => `<button type="button" class="${s.cls}" data-lc-toggle="${esc(s.name)}" aria-pressed="${!LC.hidden.has(s.name)}"><i></i>${esc(s.name)}</button>`).join('')}<span class="floor"><i></i>Floor</span></div>
     <div class="sr-only" aria-live="polite"></div>
     <figcaption>Solid line: the cash forecast supplied with the review. Dashed: stress scenarios from the same starting cash; select one to hide or show it. Shaded: below the floor; select a point there to open its finding.</figcaption>
@@ -2031,7 +2100,7 @@ LC.show = i => {
   const w = tip.parentElement.clientWidth, at = px / LC.geo.W * w, tw = tip.offsetWidth;
   tip.style.left = Math.max(0, Math.min(w - tw, at + 12 + tw > w ? at - 12 - tw : at + 12)) + 'px';
 };
-LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); };
+LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); document.querySelector('.lc-guide')?.classList.remove('on'); };
 LC.say = () => { const l = document.querySelector('#liq-chart [aria-live]'), p = LC.points[LC.i]; if (l && p) l.textContent = `${p.full}. ` + LC.series.filter(s => !LC.hidden.has(s.name)).map(s => `${s.name}: ${money(s.v[LC.i])}, ${lcSigned(s.v[LC.i] - p.floor)} against the floor`).join('. '); };
 LC.open = i => { const p = LC.points[i], f = p && lcFinding(p.period); if (f && LC.series.some(s => !LC.hidden.has(s.name) && s.v[i] < p.floor)) goto('exceptions', f.id); };
 document.addEventListener('pointermove', e => {
@@ -2039,6 +2108,7 @@ document.addEventListener('pointermove', e => {
   if (!plot) { if (LC.i !== null && document.activeElement !== document.querySelector('.lc-plot')) LC.hide(); return; }
   const r = plot.querySelector('svg').getBoundingClientRect(), px = (e.clientX - r.left) / r.width * LC.geo.W;
   let best = 0; LC.points.forEach((_, i) => { if (Math.abs(LC.geo.x(i) - px) < Math.abs(LC.geo.x(best) - px)) best = i; });
+  const g = plot.querySelector('.lc-guide'); g.style.transform = `translateX(${(e.clientX - plot.getBoundingClientRect().left).toFixed(1)}px)`; g.classList.add('on');   // follows the hand; the reading stays on a date
   if (best !== LC.i) LC.show(best);
 });
 document.addEventListener('click', e => {
@@ -2147,8 +2217,8 @@ const MO_KINDS = ['first', 'enter', 'enter-down', 'enter-up'];
 function moEnter(kind) {
   const p = $('#page'); p.classList.remove(...MO_KINDS);
   if (REDUCED() || !kind) return;
-  void p.offsetWidth; p.classList.add(...kind.split(' '));
-  clearTimeout(p._mo); p._mo = setTimeout(() => p.classList.remove(...MO_KINDS), kind === 'first' ? 1400 : 560);
+  void p.offsetWidth; p.style.setProperty('--el', '0s'); MO.t0 = performance.now(); p.classList.add(...kind.split(' '));
+  clearTimeout(p._mo); p._mo = setTimeout(() => { p.classList.remove(...MO_KINDS); p.style.removeProperty('--el'); }, kind === 'first' ? 1700 : 300);
 }
 
 /* Pages travel the way the menu is laid out: further down enters from below. */
@@ -2162,7 +2232,7 @@ const moKey = (e, i) => `${DB.reporting.runId}/${currentRoute}/${i}`;
 function moReveal(e, delay = 0) {
   if (!e.classList.contains('rv-wait')) return;
   MO.seen.add(e._key); e.style.setProperty('--rv', `${delay}ms`); e.classList.remove('rv-wait'); e.classList.add('rv-in');
-  setTimeout(() => e.classList.remove('rv-in'), 900 + delay);
+  setTimeout(() => e.classList.remove('rv-in'), 1700 + delay);
 }
 function moCards() {
   moIO?.disconnect();
@@ -2213,7 +2283,7 @@ let moSeen = null;
 function moChart() {
   const c = $('#liq-chart'); moSeen?.disconnect(); if (!c) return;
   if (REDUCED() || MO.drawn === DB.reporting.runId || !('IntersectionObserver' in window)) { c.classList.add('in', 'still'); return; }
-  moSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { c.classList.add('in'); moSeen.disconnect(); setTimeout(() => { MO.drawn = DB.reporting.runId; }, 2400); } }, { root: moMain(), rootMargin: '-80px 0px -60px 0px', threshold: .3 });
+  moSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { c.classList.add('in'); moSeen.disconnect(); setTimeout(() => { MO.drawn = DB.reporting.runId; }, 3000); } }, { root: moMain(), rootMargin: '-80px 0px -60px 0px', threshold: .3 });
   moSeen.observe(c);
 }
 
@@ -2223,7 +2293,7 @@ function moNavAfter() {
   const a = document.querySelector('#nav .nav-item.active:not(.rv)'), from = MO.navRect; if (!a || !from || REDUCED() || !a.animate) return;
   const to = a.getBoundingClientRect(); if (Math.abs(to.top - from.top) < 2 || !to.height) return;
   const dy = from.top - to.top;
-  a.animate([{ clipPath: `inset(${Math.max(0, dy)}px 0 ${Math.max(0, -dy)}px 0 round 21px)`, transform: `translateY(${Math.max(-26, Math.min(26, dy))}px)` }, { clipPath: 'inset(0 0 0 0 round 21px)', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  a.animate([{ opacity: .5, transform: `translateY(${Math.max(-30, Math.min(30, dy))}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 /* ---------- a figure is as large as its box allows, never larger ---------- */
@@ -2236,7 +2306,8 @@ function fitFigure(v) {
 function moFigures() { document.querySelectorAll('#page .stat .v, #page .fig .v, #page .liq-row .v').forEach(fitFigure); }
 
 /* ---------- after every render ---------- */
-function moAfterRender() { moFigures(); moCards(); moEdges(); moChart(); moScroll(); }
+function moAfterRender() { const p = $('#page'); if (p.classList.contains('first')) p.style.setProperty('--el', `${((performance.now() - MO.t0) / 1000).toFixed(3)}s`);   // a load continues the arrival where it was
+  moFigures(); moCards(); moEdges(); moChart(); moScroll(); }
 
 /* ---------- places: each history entry remembers its page, its finding and its scroll ---------- */
 const moState = () => ({ route: currentRoute, sel: currentRoute === 'exceptions' ? EXC_STATE.sel : null, y: moMain().scrollTop });
@@ -2546,7 +2617,7 @@ function renderOverview(){
         <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
       <div class="scroll-x"><table class="tbl tight">
         <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Current</th><th class="num">Drift</th><th style="width:170px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
-        <tbody>${DB.policy.map(p=>`<tr data-asset="${esc(p.asset)}">
+        <tbody>${DB.policy.map((p,k)=>`<tr data-asset="${esc(p.asset)}" style="--k:${k}">
           <td class="nw">${esc(p.asset)}</td>
           <td class="num mut3">${pct(p.target)}</td>
           <td class="num" data-k="current">${pct(p.current)}</td>
@@ -3288,6 +3359,7 @@ function resetState(){
 }
 function render(){
   document.body.classList.toggle('is-setup', MODE==='setup');
+  if(setupWaiting()){ setupShell(); $('#page').innerHTML = loadingHtml(); moScroll(); return; }
   if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); moAfterRender(); return; }
   validate();
   decisionsEnsure();

@@ -28,7 +28,7 @@ function gPanel(P, x, y, z, w, d) {
   for (let i = 1; i <= 3; i++) { const yy = y - d / 2 + d * i / 4 + 2; l += smLine(P(x - w / 2 + 6, yy, z), P(x - w / 2 + 6 + (w - 12) * [0.8, 0.5, 0.65][i - 1], yy, z), 'sm-txt'); }
   return `<g class="sm-panel">${smPoly([P(x - w / 2, y - d / 2, z), P(x + w / 2, y - d / 2, z), P(x + w / 2, y + d / 2, z), P(x - w / 2, y + d / 2, z)], 'sm-pt')}${l}</g>`;
 }
-const gMove = (a, b, dur, begin, r = 2.6) => `<circle class="sm-pk" r="${r}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${begin}s"/><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${smPath([a, b])}"/></circle>`;
+const gMove = (a, b, dur, begin, r = 2.6) => `<circle class="sm-pk" r="${r}" visibility="hidden"><set attributeName="visibility" to="visible" begin="${begin}s"/><set attributeName="visibility" to="hidden" begin="${begin + dur * 2}s"/><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="2" fill="remove" path="${smPath([a, b])}"/></circle>`;
 const gWrap = (inner, label) => `<svg class="sm sm-mini" viewBox="0 0 360 256" role="img" aria-label="${esc(label)}">${inner}</svg>`;
 
 function tourArt(i) {
@@ -166,7 +166,7 @@ function renderPrep() {
   return `<section class="prep" id="prep" aria-label="Committee preparation">
     <div class="prep-h"><div><div class="card-t">Prepare the ${fmtDay(DB.reporting.committeeDate)} committee</div>
       <div class="card-s">Four steps, in the order a reviewer would take them · ${done} of ${steps.length} done on this device</div></div>
-      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="width:${done / steps.length * 100}%"></i></div></div>
+      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="transform:scaleX(${done / steps.length})"></i></div></div>
     <ol class="prep-steps">${steps.map((s, i) => `<li><button class="prep-s ${seen[s.k] ? 'done' : ''}" ${s.attr}>
       <span class="prep-n">${seen[s.k] ? '✓' : i + 1}</span><span class="prep-t">${s.t}</span><span class="prep-x">${s.s}</span></button></li>`).join('')}</ol>
   </section>`;
@@ -179,15 +179,9 @@ document.addEventListener('click', e => {
   b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
 });
 
-/* ---------- figures settle in (CSS only: the text is always the true value) ---------- */
-function settleFigures() {
-  if (REDUCED() || store.get('cio.seen.figs') === DB.reporting.runId) return;
-  store.set('cio.seen.figs', DB.reporting.runId);
-  document.querySelectorAll('.stat').forEach((el, i) => { el.style.setProperty('--d', (i * 70) + 'ms'); el.classList.add('settle'); });
-}
 function guideAfterRender(route) {
   guideTrack(route);
-  if (route === 'overview') settleFigures();
+  
 }
 function guideBoot() {
   if (MODE !== 'app') return;

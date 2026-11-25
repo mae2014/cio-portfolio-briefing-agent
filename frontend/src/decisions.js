@@ -5,7 +5,7 @@
    ============================================================ */
 const DECISION_LABEL = { APPROVE: 'Approve', REJECT: 'Reject', DEFER: 'Defer', ESCALATE: 'Escalate' };
 const DECISION_TONE = { APPROVE: 'ok', REJECT: 'crit', DEFER: 'warn', ESCALATE: 'info' };
-const DEC = { id: null, data: null, error: null, saving: false, drafts: {}, errors: {}, author: '', open: null };
+const DEC = { id: null, data: null, error: null, saving: false, drafts: {}, errors: {}, author: '', open: null, stacked: null };
 
 const decReview = () => MODE === 'app' && SOURCE.kind === 'local' && SOURCE.folder ? DB.reporting.runId : null;
 const decUrl = id => `/api/reviews/${encodeURIComponent(id)}/decisions`;
@@ -13,7 +13,7 @@ const decUrl = id => `/api/reviews/${encodeURIComponent(id)}/decisions`;
 function decisionsEnsure() {
   const id = decReview();
   if (id === DEC.id) return;
-  Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null });
+  Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null, stacked: null });
   if (id) decisionsLoad(id);
 }
 async function decisionsLoad(id) {
@@ -78,7 +78,7 @@ function decPanel(item) {
       ${DEC.errors[item] ? `<div class="su-err dec-wide" role="alert">${esc(DEC.errors[item])}</div>` : ''}
     </form>`;
   const head = decOk() && DEC.data.chain.count ? '<p class="note">Register checked. Its control code, to note in the minutes, is in Details.</p>' : '';
-  return `${form}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
+  return `${form}${decArt(item)}<div class="dec-h">Decision history</div>${decHistoryHtml(item)}${head}`;
 }
 /* Detail of an exception: one panel per linked review item. */
 function decSections(excId) {
@@ -89,6 +89,12 @@ function decSections(excId) {
 const decToggle = item => decReview() ? `<button class="btn sm dec-toggle" data-dec-toggle="${esc(item)}" aria-expanded="${DEC.open === item}">Record decision</button>` : '';
 const decRow = (item, cols) => decReview() && DEC.open === item ? `<tr class="dec-row"><td colspan="${cols}"><div class="dec" data-dec-panel="${esc(item)}">${decPanel(item)}</div></td></tr>` : '';
 
+/* Bring the block that was just stacked into view, above the confirmation message. */
+function decReveal(item) {
+  const art = document.querySelector(`[data-dec-panel="${CSS.escape(item)}"] .dec-art`), main = $('#main');
+  const below = art ? art.getBoundingClientRect().bottom + 90 - main.getBoundingClientRect().bottom : 0;
+  if (below > 0) main.scrollBy({ top: below, behavior: moBehavior() });
+}
 async function decSubmit(item) {
   const id = DEC.id, d = DEC.drafts[item] || {};
   if (DEC.saving || !id) return;
@@ -99,12 +105,12 @@ async function decSubmit(item) {
     const r = await fetch(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (DEC.id !== id) return;
-    if (j.ok) { DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
+    if (j.ok) { DEC.stacked = { item, before: j.chain.count - 1, fresh: true }; DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(`${DECISION_LABEL[body.decision]} recorded`); }
     else error = j.error || 'The decision was not recorded.';
   } catch (_) { error = 'No confirmation from the local engine. Reload to check before trying again.'; }
   if (DEC.id !== id) return;
   DEC.saving = false;
-  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else decRefresh();
+  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else { decRefresh(); DEC.stacked.fresh = false; decReveal(item); }
 }
 document.addEventListener('submit', e => {
   const f = e.target.closest && e.target.closest('[data-dec-form]'); if (!f) return;

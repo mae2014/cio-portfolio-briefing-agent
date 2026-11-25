@@ -115,7 +115,7 @@ function renderSystemMapSVG() {
   [[-120, H - 6], [-20, H - 6], [H - 6, 60], [H - 6, -60]].forEach(([x, y], i) => {
     const a = smP(x, y, Z_IN + 14), b = smP(x, y, Z_ENG + 2);
     s += smLine(a, b, 'sm-pipe');
-    s += `<circle class="sm-pk" r="3" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(i * 0.9).toFixed(1)}s"/><animateMotion dur="3.6s" begin="${(i * 0.9).toFixed(1)}s" repeatCount="indefinite" path="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/></circle>`;
+    s += `<circle class="sm-pk" r="3" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(i * 0.9).toFixed(1)}s"/><set attributeName="visibility" to="hidden" begin="${(i * 0.9 + 7.2).toFixed(1)}s"/><animateMotion dur="3.6s" begin="${(i * 0.9).toFixed(1)}s" repeatCount="2" fill="remove" path="M${a[0].toFixed(1)} ${a[1].toFixed(1)} L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/></circle>`;
   });
 
   /* --- layer 4: decision artefacts (drafts) + human approval --- */
@@ -128,7 +128,7 @@ function renderSystemMapSVG() {
   P.forEach((p, i) => {
     const top = smP(p.x, p.y + 36, Z_PAN), n = N[p.from], bot = smP(n.x, n.y, Z_ENG + (p.from === 'hub' ? 26 : 18));
     s += `<path class="sm-route" d="${smPath([bot, top])}"/>`;
-    s += `<circle class="sm-pk sm-pk-up" r="2.6" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(0.6 + i * 0.7).toFixed(1)}s"/><animateMotion dur="2.8s" begin="${(0.6 + i * 0.7).toFixed(1)}s" repeatCount="indefinite" path="${smPath([bot, top])}"/></circle>`;
+    s += `<circle class="sm-pk sm-pk-up" r="2.6" visibility="hidden"><set attributeName="visibility" to="visible" begin="${(0.6 + i * 0.7).toFixed(1)}s"/><set attributeName="visibility" to="hidden" begin="${(6.2 + i * 0.7).toFixed(1)}s"/><animateMotion dur="2.8s" begin="${(0.6 + i * 0.7).toFixed(1)}s" repeatCount="2" fill="remove" path="${smPath([bot, top])}"/></circle>`;
   });
   P.forEach((p, i) => { s += smPanel(p.x, p.y, Z_PAN, 104, 72, p.lab, p.go, i * 0.8); });
 

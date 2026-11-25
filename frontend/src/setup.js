@@ -40,7 +40,6 @@ async function setupProbe() {
   if (!/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
   try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
-  SETUP.checked = true;
   if (SETUP.server) {
     await reviewsRefresh();
     const last = SETUP.reviews[0];
@@ -48,11 +47,16 @@ async function setupProbe() {
       const keep = ['institution', 'currency', 'liquidity_floor', 'max_asset_class_concentration_pct', 'allocation_watch_buffer_pp',
         'max_valuation_age_days', 'cash_asset_class', 'allocation_decision_owner', 'standard_stress'];
       keep.forEach(k => { if (last.settings && last.settings[k] != null) SETUP.s[k] = last.settings[k]; });
-      if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); return; }
+      if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); SETUP.checked = true; if (MODE === 'setup') render(); return; }
     }
   }
+  SETUP.checked = true;
   render();
+  if (MODE === 'setup') moEnter('first');
 }
+/* Until the list of reviews has answered, neither the setup nor a review is shown. */
+const setupWaiting = () => MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
+const loadingHtml = () => '<div class="loading" role="status"><span></span><span></span><span></span><p>Opening your workspace…</p></div>';
 async function reviewsRefresh() {
   try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
   catch (_) { SETUP.reviews = []; }
@@ -86,7 +90,7 @@ function setupArt() {
   let nextEmpty = -1;
   SETUP_FILES.forEach((x, i) => {
     const [sx, sy] = slots[i], ok = SETUP.files[x.f] && !SETUP.files[x.f].err, a = 34, q = a / 2;
-    if (ok) s += gBox(P, sx, sy, 0, a, 10, 'sm-file') + gBox(P, sx, sy, 10, a, 6, 'sm-file');
+    if (ok) { const k = (SETUP.fell || []).indexOf(x.f); s += `<g class="${k >= 0 && !REDUCED() ? 'fall' : ''}" style="--d:${Math.max(0, k) * .13}s">${gBox(P, sx, sy, 0, a, 10, 'sm-file')}${gBox(P, sx, sy, 10, a, 6, 'sm-file')}</g>`; }
     else {
       if (nextEmpty < 0) nextEmpty = i;
       s += `<polygon class="su-slot" points="${smPts([P(sx - q, sy - q, 0), P(sx + q, sy - q, 0), P(sx + q, sy + q, 0), P(sx - q, sy + q, 0)])}"/>`;
@@ -160,7 +164,7 @@ function renderSetup() {
       <section class="su-step">
         <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">Run</div><div class="card-s">Validation first; if one check fails, nothing is drafted and you are told what to fix</div></div></div>
         ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
-        ${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
+        ${SETUP.running ? runBox() : ''}${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
              <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? 'Runs on this computer.' : ''}</span></div>`
           : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
@@ -199,6 +203,7 @@ function setupHint(msg) {
 }
 
 function setupShell() {
+  if (setupWaiting()) { $('#nav').innerHTML = ''; $('#crumbs').innerHTML = ''; $('#ws-run').textContent = 'Opening…'; $('#ws-period').textContent = ''; return; }
   $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
     <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
   $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
@@ -207,6 +212,7 @@ function setupShell() {
 }
 
 async function setupAddFiles(list, forced) {
+  const fell = [];
   for (const file of list) {
     if (!file) continue;
     let target = forced;
@@ -222,8 +228,9 @@ async function setupAddFiles(list, forced) {
     const buf = new TextEncoder().encode(text);
     SETUP.files[target] = { name: file.name, text, rows, sha: await sha256Hex(buf), missing,
       err: missing.length ? `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` : rows ? null : 'The file has a header but no rows.' };
+    if (!SETUP.files[target].err) fell.push(target);
   }
-  SETUP.error = null; render();
+  SETUP.error = null; SETUP.fell = fell; render(); SETUP.fell = null;
 }
 function setupTemplate(f) {
   const spec = SETUP_FILES.find(x => x.f === f), s = SETUP.s;
@@ -238,9 +245,12 @@ async function setupRun() {
   const settings = { ...s, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
+  document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
+  const shown = REDUCED() ? null : new Promise(r => setTimeout(r, 1400));   // long enough for a file to cross; the result is not altered
   try {
     const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings, files }) });
     const j = await r.json();
+    await shown;
     SETUP.running = false;
     if (!j.ok) { SETUP.error = j.error || 'The engine refused the inputs.'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
     DB = j.run;

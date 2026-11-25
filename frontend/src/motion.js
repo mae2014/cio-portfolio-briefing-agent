@@ -14,8 +14,8 @@ const MO_KINDS = ['first', 'enter', 'enter-down', 'enter-up'];
 function moEnter(kind) {
   const p = $('#page'); p.classList.remove(...MO_KINDS);
   if (REDUCED() || !kind) return;
-  void p.offsetWidth; p.classList.add(...kind.split(' '));
-  clearTimeout(p._mo); p._mo = setTimeout(() => p.classList.remove(...MO_KINDS), kind === 'first' ? 1400 : 560);
+  void p.offsetWidth; p.style.setProperty('--el', '0s'); MO.t0 = performance.now(); p.classList.add(...kind.split(' '));
+  clearTimeout(p._mo); p._mo = setTimeout(() => { p.classList.remove(...MO_KINDS); p.style.removeProperty('--el'); }, kind === 'first' ? 1700 : 300);
 }
 
 /* Pages travel the way the menu is laid out: further down enters from below. */
@@ -29,7 +29,7 @@ const moKey = (e, i) => `${DB.reporting.runId}/${currentRoute}/${i}`;
 function moReveal(e, delay = 0) {
   if (!e.classList.contains('rv-wait')) return;
   MO.seen.add(e._key); e.style.setProperty('--rv', `${delay}ms`); e.classList.remove('rv-wait'); e.classList.add('rv-in');
-  setTimeout(() => e.classList.remove('rv-in'), 900 + delay);
+  setTimeout(() => e.classList.remove('rv-in'), 1700 + delay);
 }
 function moCards() {
   moIO?.disconnect();
@@ -80,7 +80,7 @@ let moSeen = null;
 function moChart() {
   const c = $('#liq-chart'); moSeen?.disconnect(); if (!c) return;
   if (REDUCED() || MO.drawn === DB.reporting.runId || !('IntersectionObserver' in window)) { c.classList.add('in', 'still'); return; }
-  moSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { c.classList.add('in'); moSeen.disconnect(); setTimeout(() => { MO.drawn = DB.reporting.runId; }, 2400); } }, { root: moMain(), rootMargin: '-80px 0px -60px 0px', threshold: .3 });
+  moSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { c.classList.add('in'); moSeen.disconnect(); setTimeout(() => { MO.drawn = DB.reporting.runId; }, 3000); } }, { root: moMain(), rootMargin: '-80px 0px -60px 0px', threshold: .3 });
   moSeen.observe(c);
 }
 
@@ -90,7 +90,7 @@ function moNavAfter() {
   const a = document.querySelector('#nav .nav-item.active:not(.rv)'), from = MO.navRect; if (!a || !from || REDUCED() || !a.animate) return;
   const to = a.getBoundingClientRect(); if (Math.abs(to.top - from.top) < 2 || !to.height) return;
   const dy = from.top - to.top;
-  a.animate([{ clipPath: `inset(${Math.max(0, dy)}px 0 ${Math.max(0, -dy)}px 0 round 21px)`, transform: `translateY(${Math.max(-26, Math.min(26, dy))}px)` }, { clipPath: 'inset(0 0 0 0 round 21px)', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  a.animate([{ opacity: .5, transform: `translateY(${Math.max(-30, Math.min(30, dy))}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
 /* ---------- a figure is as large as its box allows, never larger ---------- */
@@ -103,7 +103,8 @@ function fitFigure(v) {
 function moFigures() { document.querySelectorAll('#page .stat .v, #page .fig .v, #page .liq-row .v').forEach(fitFigure); }
 
 /* ---------- after every render ---------- */
-function moAfterRender() { moFigures(); moCards(); moEdges(); moChart(); moScroll(); }
+function moAfterRender() { const p = $('#page'); if (p.classList.contains('first')) p.style.setProperty('--el', `${((performance.now() - MO.t0) / 1000).toFixed(3)}s`);   // a load continues the arrival where it was
+  moFigures(); moCards(); moEdges(); moChart(); moScroll(); }
 
 /* ---------- places: each history entry remembers its page, its finding and its scroll ---------- */
 const moState = () => ({ route: currentRoute, sel: currentRoute === 'exceptions' ? EXC_STATE.sel : null, y: moMain().scrollTop });

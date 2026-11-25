@@ -26,9 +26,11 @@ function liqChart() {
   for (let v = Math.ceil((lo - pad) / step) * step; v <= hi + pad; v += step) ticks.push(v);
   const ends = series.map(s => ({ s, y: y(s.v[s.v.length - 1]) })).sort((a, b) => a.y - b.y);
   for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
-  const endY = s => ends.find(e => e.s === s).y, reduced = REDUCED(), fl = y(vp.liquidityFloor);
+  const endY = s => ends.find(e => e.s === s).y , fl = y(vp.liquidityFloor);
+  /* where a curve first goes below the floor, as a share of the width: the zone pulses once when the drawing gets there */
+  const cross = series.reduce((best, s) => { for (let i = 1; i < n; i++) if (s.v[i - 1] >= LC.points[i - 1].floor && s.v[i] < LC.points[i].floor) { const at = (i - 1 + (s.v[i - 1] - vp.liquidityFloor) / ((s.v[i - 1] - s.v[i]) || 1)) / (n - 1); return best === null ? at : Math.min(best, at); } return best; }, null);
   const group = (s, k) => `<g class="lc-s ${LC.hidden.has(s.name) ? 'off' : ''}" data-series="${esc(s.name)}">
-      <path class="lc-l ${s.cls}" pathLength="1" style="animation-delay:${reduced ? 0 : (series.length - 1 - k) * 0.18}s" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
+      <path class="lc-l ${s.cls}" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
       ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"/>`).join('')}
       <text class="lc-end ${s.cls}" x="${W - R + 8}" y="${(endY(s) + 4).toFixed(1)}">${moneyM(s.v.at(-1))}</text>
       ${s.v.map((v, i) => { const p = LC.points[i]; return v < p.floor && lcFinding(p.period) ? `<circle class="lc-hit" data-lc-period="${esc(p.period)}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="9"/>` : ''; }).join('')}</g>`;
@@ -41,9 +43,10 @@ function liqChart() {
       <line class="lc-floor" x1="${L}" x2="${W - R}" y1="${fl.toFixed(1)}" y2="${fl.toFixed(1)}"/>
       <text class="lc-fl" x="${W - R - 4}" text-anchor="end" y="${(fl - 6).toFixed(1)}">Floor ${moneyM(vp.liquidityFloor)}</text>
       ${LC.points.map((p, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(p.label)}</text>`).join('')}
+      ${cross === null ? '' : `<rect class="lc-pulse" style="--p:${(.2 + cross * 1.3).toFixed(2)}s" x="${L}" y="${fl.toFixed(1)}" width="${W - L - R}" height="${(H - B - fl).toFixed(1)}"/>`}
       <line class="lc-cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       ${series.map((s, k) => [s, k]).reverse().map(([s, k]) => group(s, k)).join('')}
-    </svg><div class="lc-tip"></div></div>
+    </svg><div class="lc-veil" style="left:${((L - 8) / W * 100).toFixed(2)}%;right:${((R - 8) / W * 100).toFixed(2)}%;top:${((T - 6) / H * 100).toFixed(2)}%;bottom:${(B / H * 100).toFixed(2)}%"></div><div class="lc-guide" style="top:${(T / H * 100).toFixed(2)}%;height:${((H - T - B) / H * 100).toFixed(2)}%"></div><div class="lc-tip"></div></div>
     <div class="lc-leg"><span class="base"><i></i>Forecast</span>${series.slice(1).map(s => `<button type="button" class="${s.cls}" data-lc-toggle="${esc(s.name)}" aria-pressed="${!LC.hidden.has(s.name)}"><i></i>${esc(s.name)}</button>`).join('')}<span class="floor"><i></i>Floor</span></div>
     <div class="sr-only" aria-live="polite"></div>
     <figcaption>Solid line: the cash forecast supplied with the review. Dashed: stress scenarios from the same starting cash; select one to hide or show it. Shaded: below the floor; select a point there to open its finding.</figcaption>
@@ -60,7 +63,7 @@ LC.show = i => {
   const w = tip.parentElement.clientWidth, at = px / LC.geo.W * w, tw = tip.offsetWidth;
   tip.style.left = Math.max(0, Math.min(w - tw, at + 12 + tw > w ? at - 12 - tw : at + 12)) + 'px';
 };
-LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); };
+LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); document.querySelector('.lc-guide')?.classList.remove('on'); };
 LC.say = () => { const l = document.querySelector('#liq-chart [aria-live]'), p = LC.points[LC.i]; if (l && p) l.textContent = `${p.full}. ` + LC.series.filter(s => !LC.hidden.has(s.name)).map(s => `${s.name}: ${money(s.v[LC.i])}, ${lcSigned(s.v[LC.i] - p.floor)} against the floor`).join('. '); };
 LC.open = i => { const p = LC.points[i], f = p && lcFinding(p.period); if (f && LC.series.some(s => !LC.hidden.has(s.name) && s.v[i] < p.floor)) goto('exceptions', f.id); };
 document.addEventListener('pointermove', e => {
@@ -68,6 +71,7 @@ document.addEventListener('pointermove', e => {
   if (!plot) { if (LC.i !== null && document.activeElement !== document.querySelector('.lc-plot')) LC.hide(); return; }
   const r = plot.querySelector('svg').getBoundingClientRect(), px = (e.clientX - r.left) / r.width * LC.geo.W;
   let best = 0; LC.points.forEach((_, i) => { if (Math.abs(LC.geo.x(i) - px) < Math.abs(LC.geo.x(best) - px)) best = i; });
+  const g = plot.querySelector('.lc-guide'); g.style.transform = `translateX(${(e.clientX - plot.getBoundingClientRect().left).toFixed(1)}px)`; g.classList.add('on');   // follows the hand; the reading stays on a date
   if (best !== LC.i) LC.show(best);
 });
 document.addEventListener('click', e => {
