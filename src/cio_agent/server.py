@@ -215,15 +215,15 @@ def list_reviews(workspace: Path) -> list[dict]:
 
 
 def content_security_policy(html: bytes) -> str:
-    """Allow exactly the page's own inline script (by hash), its fonts and same-origin calls; nothing else."""
+    """Allow exactly the page's own inline script (by hash), its embedded fonts and same-origin calls; nothing else."""
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(m.group(1)).digest()).decode() + "'"
         for m in re.finditer(rb"<script>(.*?)</script>", html, re.S)
     )
     return ("default-src 'none'; "
             f"script-src {hashes}; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src https://fonts.gstatic.com; "
+            "style-src 'self' 'unsafe-inline'; "
+            "font-src data:; "
             "img-src 'self' data: blob:; "
             "connect-src 'self'; "
             "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")

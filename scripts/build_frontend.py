@@ -11,6 +11,7 @@ self-contained HTML file that works from disk (file://), GitHub Pages or any sta
 from __future__ import annotations
 
 import argparse
+import base64
 import importlib.util
 import json
 import sys
@@ -19,6 +20,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "frontend" / "src"
 TARGET = ROOT / "frontend" / "index.html"
+FONTS = (("Urbanist", "Urbanist", "300 600"), ("Geist", "Geist", "400 600"), ("Geist Mono", "GeistMono", "400 500"))
+FONT_MARK = "/* fonts: embedded by scripts/build_frontend.py */"
+
+
+def font_faces() -> str:
+    """Fonts as data URIs (licences and origin: frontend/fonts): the page asks nobody for them."""
+    return "".join(
+        f'@font-face{{font-family:"{family}";font-style:normal;font-weight:{weights};font-display:block;'
+        f'src:url(data:font/woff2;base64,{base64.b64encode((ROOT / "frontend" / "fonts" / f"{name}.woff2").read_bytes()).decode()}) format("woff2")}}\n'
+        for family, name, weights in FONTS)
 
 
 def load_validator():
@@ -43,8 +54,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Refusing to bundle {args.run_output}: contract state is {report['state']}", file=sys.stderr)
         return 1
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    shell = (SRC / "shell.html").read_text(encoding="utf-8").rstrip()
+    if shell.count(FONT_MARK) != 1:
+        print("shell.html must hold the font mark exactly once", file=sys.stderr)
+        return 1
     html = "".join([
-        (SRC / "shell.html").read_text(encoding="utf-8").rstrip(),
+        shell.replace(FONT_MARK, font_faces()),
         "\n/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */\n",
         f"const BUNDLED = {payload};\n",
         (SRC / "contract_rules.js").read_text(encoding="utf-8"),
