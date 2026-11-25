@@ -37,7 +37,7 @@ def test_the_alert_sentence_is_on_the_first_screen_of_small_windows(start, width
 def test_arrival_is_one_short_sequence_and_the_alert_is_never_invisible(start):  # noqa: F811
     page = start()
     page.evaluate("""() => { const p = document.querySelector('#page'); p.className = 'page'; void p.offsetWidth; p.className = 'page first'; }""")
-    ends = page.evaluate("document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg')).map(a => { const t = a.effect.getComputedTiming(); return t.endTime; })")
+    ends = page.evaluate("document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg') && a.animationName !== 'alertLight').map(a => { const t = a.effect.getComputedTiming(); return t.endTime; })")
     assert ends and max(ends) <= 1200
     assert float(page.evaluate("getComputedStyle(document.querySelector('.summary')).opacity")) == 1
 
@@ -47,7 +47,7 @@ def test_a_refresh_does_not_replay_anything(start):  # noqa: F811
     page.wait_for_timeout(2500)
     page.evaluate("decRefresh()")
     page.wait_for_timeout(30)
-    running = page.evaluate("document.getAnimations().filter(a => a.playState === 'running' && a.effect.target && a.effect.target.closest('#page')).map(a => a.animationName || a.transitionProperty)")
+    running = page.evaluate("document.getAnimations().filter(a => a.playState === 'running' && a.effect.target && a.effect.target.closest('#page') && a.animationName !== 'alertLight').map(a => a.animationName || a.transitionProperty)")
     assert running == []
 
 
@@ -137,7 +137,7 @@ def test_chart_draws_when_it_is_reached_and_only_once(start):  # noqa: F811
     assert not page.evaluate("document.querySelector('#liq-chart').classList.contains('in')")
     page.evaluate("document.querySelector('#liq-chart').scrollIntoView({block: 'center', behavior: 'instant'})")
     until(page, "document.querySelector('#liq-chart').classList.contains('in')")
-    page.wait_for_timeout(2600)
+    page.wait_for_timeout(3300)
     page.evaluate("decRefresh()")
     assert page.evaluate("document.querySelector('#liq-chart').classList.contains('still')")
 

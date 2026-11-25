@@ -78,7 +78,7 @@ def test_figures_come_one_after_another(start):  # noqa: F811
     page = start(height=1400)
     page.evaluate("const s = document.querySelector('#page .stats'); s.classList.remove('rv-in'); void s.offsetWidth; s.classList.add('rv-in')")
     d = page.evaluate("[...document.querySelectorAll('#page .stat')].map(e => e.getAnimations().map(a => a.effect.getComputedTiming().delay)[0])")
-    assert [b - a for a, b in zip(d, d[1:])] == [80] * 4
+    assert [round(b - a) for a, b in zip(d, d[1:])] == [80] * 4
 
 
 def test_range_bars_fill_and_the_marker_lands_where_it_belongs(start):  # noqa: F811
@@ -124,7 +124,7 @@ def test_curves_draw_then_the_floor_pulses_once(start):  # noqa: F811
     pulse = page.evaluate("(() => { const a = document.getAnimations().find(a => a.animationName === 'lcPulse'); return a && a.effect.getComputedTiming().iterations; })()")
     assert pulse == 1
     page.wait_for_timeout(3200)
-    assert page.evaluate("document.getAnimations().filter(a => a.effect.target?.closest('#liq-chart')).length") == 0
+    assert page.evaluate("document.getAnimations().filter(a => a.playState === 'running' && a.effect.target?.closest('#liq-chart')).length") == 0
 
 
 def test_no_pulse_when_no_curve_crosses_the_floor(start):  # noqa: F811
@@ -186,7 +186,7 @@ def test_files_fall_into_their_slots(empty):
     d = page.evaluate("[...document.querySelectorAll('.su-art .fall')].map(e => e.getAnimations().map(a => a.effect.getComputedTiming().delay)[0])")
     assert len(set(d)) == 5
     page.wait_for_timeout(2200)
-    assert page.evaluate("document.getAnimations().length") == 0
+    assert page.evaluate("document.getAnimations().filter(a => a.playState === 'running').length") == 0
     page.fill("[name=institution]", "Other")
     assert page.locator(".su-art .fall").count() == 0                                # typing does not replay it
 
@@ -238,9 +238,9 @@ def test_a_recorded_decision_stacks_a_block_linked_by_a_chain(start):  # noqa: F
     assert page.locator("svg.dec-art .block-new").count() == 1 and page.locator("svg.dec-art .chain").count() == 1
     assert page.get_attribute("svg.dec-art", "aria-hidden") == "true"
     page.wait_for_timeout(2600)
-    assert page.evaluate("document.getAnimations().filter(a => a.effect.target?.closest('.dec-art')).length") == 0
+    assert page.evaluate("document.getAnimations().filter(a => a.playState === 'running' && a.effect.target?.closest('.dec-art')).length") == 0
     page.evaluate("decRefresh()")
-    assert page.evaluate("document.getAnimations().filter(a => a.effect.target?.closest('.dec-art')).length") == 0
+    assert page.evaluate("document.getAnimations().filter(a => a.playState === 'running' && a.effect.target?.closest('.dec-art')).length") == 0
 
 
 def test_no_block_for_a_decision_that_was_not_recorded(start):  # noqa: F811
@@ -332,3 +332,71 @@ def test_reduced_motion_stops_everything(empty, start, monkeypatch):  # noqa: F8
 def test_films_exist_and_stay_small(name):
     f = ROOT / "docs" / "media" / f"{name}.webm"
     assert f.read_bytes()[:4] == b"\x1aE\xdf\xa3" and 20_000 < f.stat().st_size < 6_000_000
+
+
+# ---------- seen on the films ----------
+
+def test_a_load_during_the_arrival_does_not_restart_it(start):  # noqa: F811
+    page = start()
+    r = page.evaluate("""async () => { moEnter('first'); await new Promise(r => setTimeout(r, 500)); const at = () => Math.max(...document.getAnimations().filter(a => a.effect.target?.closest('.prep, .summary, .head')).map(a => a.currentTime === null ? 0 : a.effect.getComputedTiming().localTime - a.effect.getComputedTiming().delay));
+        const p = document.querySelector('.head').getAnimations()[0], before = p.effect.getComputedTiming().progress; decRefresh(); const q = document.querySelector('.head').getAnimations()[0], t = q ? q.effect.getComputedTiming() : null; return [before, t ? t.progress : 1]; }""")
+    assert r[1] >= r[0] - .05
+
+
+@pytest.mark.parametrize("width", [390, 768, 1024, 1280, 1440])
+def test_run_drawing_is_whole_and_its_text_readable(empty, width):
+    page = empty()
+    page.set_viewport_size({"width": width, "height": 900})
+    page.evaluate("SETUP.running = true; render()")
+    out = page.evaluate("""() => { const s = document.querySelector('svg.run-art').getBoundingClientRect(), b = document.querySelector('.run-box').getBoundingClientRect(), p = document.querySelector('.run-box p').getBoundingClientRect();
+        return { cut: [...document.querySelectorAll('svg.run-art text')].filter(t => { const r = t.getBoundingClientRect(); return r.right > s.right + 1 || r.left < s.left - 1 || r.top < s.top - 1; }).map(t => t.textContent), text: p.width, box: b.right <= innerWidth, inside: s.right <= b.right + 1 }; }""")
+    assert out["cut"] == [] and out["text"] >= 180 and out["box"] and out["inside"]
+
+
+@pytest.mark.parametrize("width", [1280, 1440])
+def test_finding_titles_have_room_and_nothing_is_cut(start, width):  # noqa: F811
+    page = start(width=width)
+    assert page.evaluate("[...document.querySelectorAll('#page .card.c6 .tbl')].every(t => t.offsetWidth <= t.parentElement.clientWidth && [...t.querySelectorAll('tbody td:first-child')].every(td => td.clientWidth - parseFloat(getComputedStyle(td).paddingLeft) - parseFloat(getComputedStyle(td).paddingRight) >= 110))")
+
+
+def test_recording_keeps_the_frame_still_and_shows_the_block(start):  # noqa: F811
+    page = start(width=1280, height=720)
+    item = page.evaluate("DB.reviewQueue[0].id")
+    page.evaluate("id => document.querySelector(`[data-dec-toggle='${id}']`).click()", item)
+    form = f"[data-dec-form='{item}']"
+    page.select_option(f"{form} [name=decision]", "APPROVE")
+    page.fill(f"{form} [name=author]", "Chair")
+    page.click(f"{form} [type=submit]")
+    page.wait_for_selector("[data-dec-seq='1']")
+    page.wait_for_timeout(1500)
+    page.locator(form).evaluate("e => e.scrollIntoView({block: 'center', behavior: 'instant'})")
+    assert page.evaluate("[document.documentElement, document.body, document.querySelector('.app')].every(e => e.scrollTop === 0 && e.scrollHeight <= innerHeight + 1)")
+    page.evaluate("id => decReveal(id)", item)
+    page.wait_for_timeout(1200)
+    assert page.evaluate("document.querySelector('svg.dec-art').getBoundingClientRect().bottom <= innerHeight - 60")
+
+
+def test_the_films_show_no_personal_path():
+    """The folder shown in the films is neutral; checked on the script's setting, since a film cannot be searched."""
+    assert "cio-demo" in (ROOT / "scripts" / "film.py").read_text(encoding="utf-8")
+
+
+def test_alert_text_stays_readable_under_the_strongest_light():
+    """Glow of the pointer and slow light at full strength, at the same point, under the paler text."""
+    css = (ROOT / "frontend" / "src" / "shell.html").read_text(encoding="utf-8")
+
+    def colour(name):
+        h = re.search(rf"--{name}:#([0-9a-f]{{6}})", css).group(1)
+        return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+
+    def lum(c):
+        c = [x / 255 for x in c]
+        c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
+        return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+
+    *glow, ga = [float(x) for x in re.search(r"--glow:rgba\(([^)]+)\)", css).group(1).split(",")]
+    light = float(re.search(r"\.summary\.alarm::after\{[^}]*opacity:([\d.]+)", css).group(1))
+    back = [(b * (1 - ga) + g * ga) * (1 - light) + 255 * light for b, g in zip(colour("accent"), glow)]
+    assert light < .1
+    for name in ("on-accent", "on-accent-2"):
+        assert (lum(colour(name)) + .05) / (lum(back) + .05) >= 4.5

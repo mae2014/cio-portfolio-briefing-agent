@@ -7,7 +7,7 @@ from test_motion import TOP, scroll
 from test_plain_ui import MAIN, browser, nav, start, until  # noqa: F401  (fixtures)
 
 ALPHA = "e => { let o = 1; for (let n = e; n; n = n.parentElement) o *= +getComputedStyle(n).opacity; return o; }"
-RUNNING = "document.getAnimations().filter(a => a.playState === 'running' && a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg')).length"
+RUNNING = "document.getAnimations().filter(a => a.playState === 'running' && a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg') && a.animationName !== 'alertLight').length"
 
 
 def test_pages_travel_in_the_direction_of_the_menu(start):  # noqa: F811
@@ -124,8 +124,8 @@ def test_movements_are_short_and_only_use_cheap_properties(start):  # noqa: F811
     page.wait_for_timeout(1500)
     page.evaluate("goto('policy'); goto('overview')")
     scroll(page, 900)
-    bad = page.evaluate("""() => document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg')).flatMap(a => { const k = new Set(a.effect.getKeyframes().flatMap(f => Object.keys(f)).filter(x => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))), out = [];
-        for (const p of k) if (!['opacity', 'transform', 'clipPath', 'backgroundColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'color', 'visibility', 'translate', 'width'].includes(p)) out.push(p); if (a.effect.getComputedTiming().endTime > 1300) out.push('long ' + a.effect.getComputedTiming().endTime); return out; })""")
+    bad = page.evaluate("""() => document.getAnimations().filter(a => a.effect.target && a.effect.target.closest('#page') && !a.effect.target.closest('svg') && a.animationName !== 'alertLight').flatMap(a => { const k = new Set(a.effect.getKeyframes().flatMap(f => Object.keys(f)).filter(x => !['offset', 'computedOffset', 'easing', 'composite'].includes(x))), out = [];
+        for (const p of k) if (!['opacity', 'transform', 'visibility', 'translate'].includes(p)) out.push(p); if (a.effect.getComputedTiming().endTime > 1300) out.push('long ' + a.effect.getComputedTiming().endTime); return out; })""")
     assert bad == []
 
 
