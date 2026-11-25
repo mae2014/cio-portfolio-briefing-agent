@@ -52,7 +52,7 @@ def start(browser, tmp_path, monkeypatch):
     yield go
     for srv, page, problems, hosts in opened:
         assert problems == [] and page.evaluate("window.__csp") == [] and KEY not in page.content()
-        assert {h for h in hosts if not h.startswith("127.0.0.1")} <= {"fonts.googleapis.com", "fonts.gstatic.com"}
+        assert {h for h in hosts if not h.startswith("127.0.0.1")} == set()
         page.close()
         srv.shutdown()
         srv.server_close()
