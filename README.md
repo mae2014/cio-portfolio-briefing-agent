@@ -6,7 +6,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
 
-**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer (the optional [Analyst](#the-analyst-optional), once consented to, sends listed fields of a run to a model provider): it listens on 127.0.0.1, refuses other origins, saves reviews only in a local folder you can see, and labels every result *client data, source values unverified*.
+**Data safety:** By default the CLI rejects non-synthetic data. The local workspace (`cio-control serve`) processes a user's own files only on their computer (the optional [Analyst](#the-analyst-optional), once consented to, sends listed fields of a run to a model provider): it listens on 127.0.0.1, refuses other origins, loads nothing from the internet (fonts are embedded), saves reviews only in a local folder you can see, and labels every result *client data, source values unverified*.
 
 ![CIO Control: portfolio overview of the sample run](docs/img/overview.png)
 
@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 813 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 120 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 826 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 125 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 ## Why this exists
@@ -259,4 +259,4 @@ For investment offices working across African markets, multi-currency valuation,
 
 ## License
 
-MIT © 2026 Maé Mpah. See [LICENSE](LICENSE). Contributions are welcome via pull requests that include tests and update the documentation for changed assumptions.
+MIT © 2026 Maé Mpah. See [LICENSE](LICENSE). The embedded fonts keep their own licence, the SIL Open Font License 1.1 (see [frontend/fonts](frontend/fonts/README.md)). Contributions are welcome via pull requests that include tests and update the documentation for changed assumptions.
