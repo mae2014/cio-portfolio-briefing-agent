@@ -72,7 +72,7 @@ def test_off_by_default_consent_shows_exactly_what_is_sent_then_draft(start):
     page.click("#analyst [data-an-consent-open]")
     page.wait_for_selector("#analyst [data-an-preview]")
     shown = page.locator("#analyst [data-an-preview]").text_content()
-    assert "anthropic" in page.inner_text("#analyst") and "claude-opus-5-5" in page.inner_text("#analyst")
+    assert "anthropic" in page.inner_text("#analyst") and "claude-haiku-5-5" in page.inner_text("#analyst")
     page.click("#analyst [data-an-consent-close]")
     consent(page)
     assert provider.requests == []                                # consent alone sends nothing

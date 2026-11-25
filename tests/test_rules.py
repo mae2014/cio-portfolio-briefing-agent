@@ -68,7 +68,7 @@ def test_compliance_materiality_is_sorted_high_first(inputs):
 def test_briefing_flags_synthetic_data_and_authority(inputs):
     report = generate_briefing(inputs)
     assert "SYNTHETIC DEMONSTRATION ONLY" in report
-    assert "NO trade authorization" in report
+    assert "Assess options. The system does not authorise any trade." in report and "Assess options; NO trade" not in report
     assert "never executes trades" in report
     assert "Not provided in the supplied data" in report
     assert "Private Equity" in report

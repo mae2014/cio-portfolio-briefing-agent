@@ -218,6 +218,14 @@ def test_consent_is_bound_to_provider_and_model(ws, cfg, change):
     assert p.requests == []
 
 
+def test_a_consent_given_for_the_previous_model_does_not_cover_the_new_one(tmp_path, cfg):
+    review, old = save(tmp_path), dataclasses.replace(cfg, model="claude-opus-5-5")
+    record_consent(tmp_path, "GRANT", "Ada", scope_of(old), old)
+    p = FakeProvider(good_summary())
+    fails("CONSENT_MISSING", (tmp_path, review), p, cfg)
+    assert p.requests == []
+
+
 def test_consent_is_bound_to_the_fields_sent(ws, cfg, monkeypatch):
     monkeypatch.setitem(analyst.SENT_FIELDS, "policy", analyst.SENT_FIELDS["policy"] + ["marketValue"])
     fails("CONSENT_MISSING", ws, FakeProvider(good_summary()), cfg)
@@ -419,5 +427,5 @@ def test_invalid_configuration_stops_the_analyst(tmp_path, change):
 
 
 def test_shipped_configuration(cfg):
-    assert load_config().model == "claude-opus-5-5" and load_config().provider == "anthropic" and cfg.max_words == 150
+    assert load_config().model == "claude-haiku-5-5" and load_config().provider == "anthropic" and cfg.max_words == 150
     assert "llm" in (ROOT / "pyproject.toml").read_text(encoding="utf-8")

@@ -61,6 +61,7 @@ def refused(text, review, code, **kw):
     ("{{count:/exceptions?category=Compliance&materiality=HIGH}} item", "1 item"),
     ("La trésorerie reste sous le plancher, à réexaminer.", "La trésorerie reste sous le plancher, à réexaminer."),
     ("The scenario {{text:/liquidityStress/0/name}} needs review.", "The scenario Capital calls +50% needs review."),
+    ("Assess options. The system does not authorise any trade.", "Assess options. The system does not authorise any trade."),
     ("Review on Investment Committee day; vendor and weight unchanged.", "Review on Investment Committee day; vendor and weight unchanged."),
 ])
 def test_sourced_text_is_displayed_as_the_tool_formats_it(review, text, shown):
