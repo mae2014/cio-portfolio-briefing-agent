@@ -18,7 +18,7 @@ function liqChart() {
     ...(DB.liquidityStress || []).map(s => ({ name: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }))];
   const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
-  const W = 440, H = 220, L = 46, R = 52, T = 14, B = 26, n = LC.points.length;
+  const W = 440, H = 220, L = 56, R = 58, T = 14, B = 26, n = LC.points.length;
   const x = i => L + i * (W - L - R) / (n - 1);
   const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
   LC.geo = { x, W };

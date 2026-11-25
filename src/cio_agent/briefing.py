@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .amounts import money as _money
 from .loader import Inputs
 from .rules import allocations, liquidity_outlook, manager_watchlist, open_exceptions
 from .stress import liquidity_stress
@@ -19,10 +20,6 @@ def _table(headers: list[str], rows: list[list[object]]) -> str:
     if not values:
         values = ["| " + " | ".join(["None reported"] + ["—"] * (len(headers) - 1)) + " |"]
     return "\n".join([top, separator, *values])
-
-
-def _money(amount: float, currency: str) -> str:
-    return f"{amount:,.0f} {currency}"
 
 
 def _stress_summary(stress: list, currency: str) -> list[str]:

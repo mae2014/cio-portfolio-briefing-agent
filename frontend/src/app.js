@@ -26,9 +26,13 @@ const sevTag = s => s==null ? '<span class="tag" title="The engine does not assi
 const stTag  = s => tag(s, ST_TONE[s] ?? '');
 const pp = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(2) + ' pp';
 const pct = v => `${(+v).toFixed(2)}%`;
-const money = n => `${Math.round(n).toLocaleString('en-US')} ${DB.reporting.currency}`;
-const moneyM = n => `${(n/1e6).toFixed(2)}M`;
-const amount = n => Math.round(n).toLocaleString('en-US');
+/* Amounts: same rule as src/cio_agent/amounts.py (tests compare them). From one billion, "1.50B XAF", with the exact amount when it differs. */
+const AMT_UNITS = [[1e6,'M'],[1e9,'B'],[1e12,'T']];
+const amtShort = n => { for(const [u,l] of AMT_UNITS){ const s = (Math.abs(n)/u).toFixed(2); if(+s < 1000 || l==='T') return { s, u, l }; } };
+const moneyM = n => { const { s, l } = amtShort(n); return (n<0?'-':'') + s + l; };
+const amtParts = n => { const w = Math.round(n).toLocaleString('en-US'); if(Math.floor(Math.abs(n)+.5) < 1e9) return [w,'']; const { s, u } = amtShort(n); return [moneyM(n), Math.abs(n) === Math.round(+s*100)*(u/100) ? '' : ` (${w})`]; };
+const money = n => { const [a,b] = amtParts(n); return `${a} ${DB.reporting.currency}${b}`; };
+const amount = n => amtParts(n).join('');
 const scenLabel = st => [st.outflowMultiplier!==1?`outflows ×${st.outflowMultiplier}`:null, st.inflowHaircutPct?`inflows −${st.inflowHaircutPct}%`:null].filter(Boolean).join(' · ') || 'flows unchanged';
 const short = h => h && h.length > 20 ? h.slice(0,8) + '…' + h.slice(-4) : h;
 const plural = (n, one, many) => `${n} ${n===1?one:(many||one+'s')}`;

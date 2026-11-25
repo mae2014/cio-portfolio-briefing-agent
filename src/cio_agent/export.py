@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .amounts import money as _money
+from .amounts import signed_money
 from .briefing import decision_items
 from .loader import Inputs
 from .rules import allocations, collect_exceptions, liquidity_outlook, manager_watchlist, open_exceptions
@@ -52,10 +54,6 @@ def utc_label(value: datetime) -> str:
 
 def _slug(text: str) -> str:
     return re.sub(r"[^A-Z0-9]+", "-", text.upper()).strip("-")
-
-
-def _money(amount: float, currency: str) -> str:
-    return f"{amount:,.0f} {currency}"
 
 
 def _decision_for(decisions: list[dict[str, Any]], ref: tuple[str, str]) -> dict[str, Any] | None:
@@ -187,7 +185,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
                 severity=None, materiality=None, owner=d["owner"] if d else "Treasury / CIO",
                 rule="liquidity_floor", ruleRef="CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
                 observed=_money(p.projected_cash, s.currency), permitted=f"≥ {_money(s.liquidity_floor, s.currency)}",
-                deviation=f"{p.projected_cash - s.liquidity_floor:+,.0f} {s.currency} vs floor",
+                deviation=f"{signed_money(p.projected_cash - s.liquidity_floor, s.currency)} vs floor",
                 source="liquidity.csv / portfolio.csv",
                 risk=d["rationale"] if d else
                 f"Projected cash {_money(p.projected_cash, s.currency)} below floor {_money(s.liquidity_floor, s.currency)}",

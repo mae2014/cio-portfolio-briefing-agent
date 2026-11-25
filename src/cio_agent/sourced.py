@@ -20,6 +20,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
+from .amounts import abbreviate, money
+
 REFERENCE = re.compile(r"\{\{([^{}]*)\}\}")
 FORMATS = ("pct", "pct.pp", "money", "money.m", "date", "date.day", "count", "text", "text.cap")
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -147,9 +149,10 @@ def render(run: dict, body: str, fields: dict[str, list[str]]) -> str:
         v = _number(value)
         return ("+" if v > 0 else "−" if v < 0 else "") + _fixed2(abs(v)) + " pp"
     if fmt == "money":
-        return f"{_whole(_number(value))} {_currency(run)}"
+        v = _number(value)
+        return money(v, _currency(run), _whole(v))
     if fmt == "money.m":
-        return f"{_fixed2(_number(value) / 1e6)}M"
+        return abbreviate(_number(value))
     if fmt == "date":
         return _iso(value).isoformat()
     if fmt == "date.day":

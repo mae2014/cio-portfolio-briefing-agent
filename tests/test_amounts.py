@@ -53,7 +53,6 @@ def test_screen_rule(start):  # noqa: F811
 
 def test_screen_engine_and_control_agree_on_many_amounts(start, tmp_path):  # noqa: F811
     from cio_agent.amounts import abbreviate, money
-
     from cio_agent.sourced import render
     rnd = random.Random(13)
     values = [rnd.randrange(-10**e, 10**e) for e in (5, 7, 9, 10, 12, 13) for _ in range(120)] + [10**e + d for e in (6, 9, 12) for d in (-5_000_001, -1, 0, 1, 5_000_000)] + [1_125_000_000 + k * 10_000_000 for k in range(40)]
