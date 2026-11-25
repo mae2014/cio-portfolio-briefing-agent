@@ -262,3 +262,29 @@ def test_reduced_motion_removes_movement_and_keeps_every_function(start):  # noq
     page.click("#details-btn")
     page.keyboard.press("Escape")
     assert not page.is_visible("#details")
+
+
+WORDS = """() => { const bad = []; const w = document.createTreeWalker(document.querySelector('#page'), NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (!e.getClientRects().length || e.closest('svg,.mono,[aria-hidden=true]')) continue;
+    for (const m of n.textContent.matchAll(/[A-Za-z]{3,14}/g)) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); if (new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1) bad.push(m[0] + ' in ' + e.className); } }
+  return bad.slice(0, 6); }"""
+
+
+@pytest.mark.parametrize("width", [360, 390, 700, 900, 1010, 1100, 1280, 1440])
+def test_no_ordinary_word_is_cut(start, width):  # noqa: F811
+    page = start(width=width)
+    for route in MAIN:
+        page.evaluate(f"goto('{route}')")
+        assert page.evaluate(WORDS) == [], route
+
+
+@pytest.mark.parametrize("width", [861, 1010, 1100, 1101, 1280, 1440])
+def test_header_parts_never_overlap_while_the_pill_is_shown(start, width):  # noqa: F811
+    page = start(width=width)
+    for route in MAIN:
+        page.evaluate(f"goto('{route}')")
+        scroll(page, 1400)
+        page.wait_for_timeout(300)
+        boxes = page.evaluate("[...document.querySelectorAll('.crumbs b, #attn, #open-palette, #details-btn, #help-btn')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.right])")
+        assert all(a[1] <= b[0] + 1 for a, b in zip(boxes, boxes[1:])), (route, boxes)
+        assert page.evaluate("(() => { const c = document.querySelector('.crumbs'); return !c.getClientRects().length || c.scrollWidth <= c.clientWidth + 1; })()"), route
