@@ -20,8 +20,10 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 919 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 190 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 961 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 225 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
+
+Short films, synthetic sample: [Overview](docs/media/overview.webm) · [a run](docs/media/run.webm) · [a decision](docs/media/decision.webm). Recorded by `scripts/film.py`.
 
 ## Why this exists
 

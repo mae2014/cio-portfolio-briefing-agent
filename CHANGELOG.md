@@ -5,6 +5,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Added
+- **Living interface**: key figures arrive one after another, policy bars fill and the current weight lands at its place, liquidity curves are drawn and a line follows the pointer, the zone below the floor pulses once. Three original drawings (files falling into place, files crossing the layers during a run, a block stacked and chained when a decision is recorded). Short directional page transitions. Only transform and opacity move, no displayed figure changes, everything stops with reduced motion; only the alert's slow light and the run drawing loop.
+- `scripts/film.py` records the films of `docs/media/` (synthetic sample, neutral folder).
 - **Analyst** (optional extra `[llm]`, off by default): weekly summary (150 words at most) and explanation of each finding. The model only chooses and orders controlled templates (`config/analyst.yaml`); every text goes through the Control before display. Consent per workspace, recorded and revocable; button only; caps per review and per day; journal of calls without client data. No free questions.
 - `providers.py`: provider interface and Anthropic adapter. The key is read from `ANTHROPIC_API_KEY` on the server only.
 - `control_text(..., journal_excerpts=False)`: verdicts journaled with codes and positions only.
@@ -53,6 +55,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [0.2.1] — 2026-11-17
 
 ### Fixed
+- Reopening no longer flashes the empty setup before the saved review: a neutral loading state is shown until the saved reviews are known.
+- The whole frame could shift after a decision was recorded; finding titles were squeezed at 1280 px; reduced motion did not stop pseudo-elements.
 - The briefing no longer says stress tests are "not provided" when the cash-flow stress of section 4 was computed; it now names what is missing (market or multi-asset portfolio stress). Same correction in the interface and README. Unchanged when no scenario is configured.
 - GitHub Pages deploys only on manual trigger; nothing is published on push.
 
