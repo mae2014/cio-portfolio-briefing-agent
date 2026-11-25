@@ -117,12 +117,12 @@ function tourRender() {
 function tourOpen(i = 0) {
   if (!$('#tour')) { const el = document.createElement('div'); el.id = 'tour'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'tour-t'); document.body.appendChild(el); }
   TOUR.last = document.activeElement; TOUR.i = i; TOUR.open = true;
-  $('#scrim').classList.add('open'); $('#tour').classList.add('open'); tourRender();
+  $('#scrim').classList.add('open'); $('#tour').classList.add('open'); document.body.classList.add('locked'); tourRender();
 }
 function tourClose() {
   if (!TOUR.open) return;
   TOUR.open = false; store.set('cio.tour.v1', 'done');
-  $('#tour')?.classList.remove('open'); $('#scrim').classList.remove('open');
+  $('#tour')?.classList.remove('open'); $('#scrim').classList.remove('open'); document.body.classList.remove('locked');
   TOUR.last?.focus?.();
 }
 document.addEventListener('click', e => {

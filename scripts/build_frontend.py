@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         (SRC / "analyst.js").read_text(encoding="utf-8"),
         (SRC / "liqchart.js").read_text(encoding="utf-8"),
         (SRC / "details.js").read_text(encoding="utf-8"),
+        (SRC / "motion.js").read_text(encoding="utf-8"),
         (SRC / "app.js").read_text(encoding="utf-8"),
         "</script>\n</body>\n</html>\n",
     ])

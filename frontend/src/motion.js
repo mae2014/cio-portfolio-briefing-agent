@@ -1,0 +1,98 @@
+/* ============================================================
+   MOTION AND SCROLL
+   One sequence on arrival; after that, movement only answers a gesture. Nothing animates a figure or delays reading:
+   text is true at every frame, and the alert is never invisible. Reduced motion removes movement, not functions.
+   ============================================================ */
+const MO = { y: 0, up: false, arrived: false, drawn: null, places: {}, popping: false, navRect: null };
+const moBehavior = () => REDUCED() ? 'instant' : 'smooth';
+const moMain = () => $('#main');
+const moTop = () => moMain().scrollTo({ top: 0, behavior: moBehavior() });
+const moAlarm = () => { if (MODE !== 'app') return false; const F = facts(); return !!(F.allocBreaches.length || F.concBreaches.length || F.constraints.length || F.highCompliance.length); };
+
+/* ---------- arrival and page change; a refresh moves nothing ---------- */
+function moEnter(kind) {
+  const p = $('#page'); p.classList.remove('first', 'enter');
+  if (REDUCED() || !kind) return;
+  void p.offsetWidth; p.classList.add(kind);
+  clearTimeout(p._mo); p._mo = setTimeout(() => p.classList.remove('first', 'enter'), 1400);
+}
+
+/* ---------- header, alert pill, back to top ---------- */
+function moScroll() {
+  const m = moMain(), y = m.scrollTop, max = m.scrollHeight - m.clientHeight;
+  document.body.classList.toggle('scrolled', y > 8);
+  const panel = document.querySelector('.summary.alarm'), gone = panel ? panel.getBoundingClientRect().bottom < 88 : true;
+  $('#attn').classList.toggle('on', moAlarm() && gone);
+  if (Math.abs(y - MO.y) > 6) { MO.up = y < MO.y; MO.y = y; }          // offered on the way up, never over what is being read
+  $('#totop').classList.toggle('on', MODE === 'app' && MO.up && y > m.clientHeight * 1.2);
+  $('#progress').style.transform = `scaleX(${max > 0 ? Math.min(1, y / max) : 0})`;
+}
+let moTick = false;
+function moOnScroll() { if (!moTick) { moTick = true; requestAnimationFrame(() => { moTick = false; moScroll(); }); } }
+
+/* ---------- wide tables say that they continue ---------- */
+function moEdges() {
+  document.querySelectorAll('.scroll-x').forEach(x => {
+    const set = () => { const r = x.scrollWidth - x.clientWidth - x.scrollLeft; x.classList.toggle('more-r', r > 2); x.classList.toggle('more-l', x.scrollLeft > 2); };
+    if (!x._mo) { x._mo = true; x.addEventListener('scroll', set, { passive: true }); }
+    set();
+  });
+}
+
+/* ---------- the chart draws when it is reached, once per review ---------- */
+let moSeen = null;
+function moChart() {
+  const c = $('#liq-chart'); moSeen?.disconnect(); if (!c) return;
+  if (REDUCED() || MO.drawn === DB.reporting.runId || !('IntersectionObserver' in window)) { c.classList.add('in', 'still'); return; }
+  moSeen = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { c.classList.add('in'); moSeen.disconnect(); setTimeout(() => { MO.drawn = DB.reporting.runId; }, 2400); } }, { root: moMain(), rootMargin: '-80px 0px -60px 0px', threshold: .3 });
+  moSeen.observe(c);
+}
+
+/* ---------- the active page pill slides from the previous one ---------- */
+function moNavBefore() { const a = document.querySelector('#nav .nav-item.active:not(.rv)'); MO.navRect = a ? a.getBoundingClientRect() : null; }
+function moNavAfter() {
+  const a = document.querySelector('#nav .nav-item.active:not(.rv)'), from = MO.navRect; if (!a || !from || REDUCED() || !a.animate) return;
+  const to = a.getBoundingClientRect(); if (Math.abs(to.top - from.top) < 2 || !to.height) return;
+  const dy = from.top - to.top;
+  a.animate([{ clipPath: `inset(${Math.max(0, dy)}px 0 ${Math.max(0, -dy)}px 0 round 21px)`, transform: `translateY(${Math.max(-26, Math.min(26, dy))}px)` }, { clipPath: 'inset(0 0 0 0 round 21px)', transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+/* ---------- after every render ---------- */
+function moAfterRender() { moEdges(); moChart(); moScroll(); }
+
+/* ---------- places: each history entry remembers its page, its finding and its scroll ---------- */
+const moState = () => ({ route: currentRoute, sel: currentRoute === 'exceptions' ? EXC_STATE.sel : null, y: moMain().scrollTop });
+function moRemember() { try { history.replaceState(moState(), '', location.href); } catch (_) {} }
+function moPush(route) { try { history.pushState({ route, sel: null, y: 0 }, '', '#' + route); } catch (_) {} }
+try { history.scrollRestoration = 'manual'; } catch (_) {}
+window.addEventListener('popstate', e => {
+  const route = e.state?.route || location.hash.slice(1);
+  if (MODE !== 'app' || !ROUTES[route]) return;
+  MO.popping = true;
+  goto(route, route === 'exceptions' && e.state?.sel && DB.exceptions.some(x => x.id === e.state.sel) ? e.state.sel : undefined);
+  MO.popping = false;
+  moMain().scrollTo({ top: e.state?.y || 0, behavior: 'instant' }); moScroll();
+});
+let moSave = null;
+function moSaveSoon() { clearTimeout(moSave); moSave = setTimeout(() => { if (MODE === 'app') moRemember(); }, 160); }
+
+/* ---------- choosing a finding ---------- */
+function moDetail() {
+  const d = $('#exc-detail'), h = d?.querySelector('.dhead'); if (!h) return;
+  if (d.animate && !REDUCED()) d.animate([{ opacity: .35, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  const oneColumn = getComputedStyle(document.querySelector('.split')).gridTemplateColumns.split(' ').length === 1;
+  const top = h.getBoundingClientRect().top;
+  if (oneColumn || top < 80) moMain().scrollTo({ top: moMain().scrollTop + top - 92, behavior: moBehavior() });
+}
+
+document.addEventListener('click', e => {
+  const t = e.target; if (!t.closest) return;
+  if (t.closest('#attn')) { if (currentRoute === 'overview') moTop(); else goto('overview'); return; }
+  if (t.closest('#totop')) { moTop(); moMain().focus({ preventScroll: true }); return; }
+  if (t.closest('[data-to-list]')) { document.querySelector('.ri.on')?.scrollIntoView({ block: 'center', behavior: moBehavior() }); document.querySelector('.ri.on')?.focus({ preventScroll: true }); }
+});
+function moBoot() {
+  moMain().addEventListener('scroll', () => { moOnScroll(); moSaveSoon(); }, { passive: true });
+  window.addEventListener('resize', () => { moEdges(); moOnScroll(); });
+  document.fonts?.ready.then(() => { moEdges(); moScroll(); });
+}
