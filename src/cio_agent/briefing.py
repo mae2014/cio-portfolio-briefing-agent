@@ -75,7 +75,7 @@ def decision_items(inputs: Inputs) -> list[dict[str, object]]:
     for a in breaches:
         add(("allocation", a.asset_class),
             f"Review policy breach: {a.asset_class}",
-            "Assess options; NO trade authorization",
+            "Assess options. The system does not authorise any trade.",
             s.allocation_decision_owner,
             "Check IPS / IC authority",
             s.committee_date.isoformat(),

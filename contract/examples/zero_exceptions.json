@@ -9,7 +9,7 @@
     "committeeDate": "2026-11-17",
     "currency": "USD",
     "engineVersion": "cio-portfolio-briefing-agent v0.2.1",
-    "runId": "20261122T140808Z-211899246b04",
+    "runId": "20261125T100719Z-07f1401e927f",
     "datasetId": "DEMO-WEEK-2026-11-13",
     "datasetType": "synthetic_demo",
     "policyVersion": "DEMO-IPS-001",
@@ -332,12 +332,12 @@
     "fullHash": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
     "inputsHashed": 6,
     "verified": 6,
-    "generated": "2026-11-22 14:08 UTC",
+    "generated": "2026-11-25 10:07 UTC",
     "datasetId": "DEMO-WEEK-2026-11-13"
   },
   "runs": [
     {
-      "id": "20261122T140808Z-211899246b04",
+      "id": "20261125T100719Z-07f1401e927f",
       "status": "DRAFT_CREATED",
       "engine": "v0.2.1",
       "findings": 0,
@@ -345,7 +345,7 @@
       "briefingHash": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
       "manifest": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
       "artifact": "briefing.md",
-      "started": "2026-11-22 14:08 UTC",
+      "started": "2026-11-25 10:07 UTC",
       "errors": 0,
       "period": "2026-11-09 to 2026-11-13",
       "dataset": "DEMO-WEEK-2026-11-13",
@@ -355,6 +355,6 @@
   "artifacts": {
     "briefing": "briefing.md",
     "briefingSha256": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
-    "audit": "audit/20261122T140808Z-211899246b04.json"
+    "audit": "audit/20261125T100719Z-07f1401e927f.json"
   }
 }

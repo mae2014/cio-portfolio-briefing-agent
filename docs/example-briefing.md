@@ -74,7 +74,7 @@ Priority is based on the **provided** materiality labels (High → Medium → Lo
 ## 7. Decisions and human review required
 | Decision | Recommended next step | Owner | Authority | Deadline | Rationale |
 | --- | --- | --- | --- | --- | --- |
-| Review policy breach: Private Equity | Assess options; NO trade authorization | Investment Committee | Check IPS / IC authority | 2026-11-17 | 25.00% against 10.00–22.00% range |
+| Review policy breach: Private Equity | Assess options. The system does not authorise any trade. | Investment Committee | Check IPS / IC authority | 2026-11-17 | 25.00% against 10.00–22.00% range |
 | Liquidity shortfall review | Validate forecast and develop funding options; no movement instructed | Treasury / CIO | Human approval per local policy | 2026-11-17 | Projected cash 2,200,000 USD below floor 5,000,000 USD |
 | Manager watch: Credit Fund Alpha | Request remediation evidence | Investment Operations | Human review | 2026-11-20 | Reporting delay and operational controls under review |
 | Compliance escalation: CMP-002 | Review and assign remediation; no automatic waiver | Finance | Confirm authority with Compliance | 2026-11-17 | Unreconciled fee invoice |
