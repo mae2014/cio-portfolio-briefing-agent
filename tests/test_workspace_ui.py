@@ -59,13 +59,13 @@ def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"http://127.0.0.1:{port}/")
     page.wait_for_selector(".su")
-    assert "No review yet" in page.inner_text(".ws")
+    assert "No review" in page.inner_text(".ws")
     assert "sample" not in page.inner_text("body").lower()
     assert not page.is_visible("#tour.open")          # no guide before there is anything to show
     fill_and_add(page, ROOT / "data" / "sample")
     page.click("#su-run")
     page.wait_for_selector("#prep", timeout=20000)
-    assert "Test Foundation · review 9–13 Nov 2026" in page.inner_text(".ws")
+    assert "Test Foundation · 9–13\u00a0Nov\u00a02026" in page.inner_text(".ws")
     assert "Test Foundation" in page.inner_text("#page")
     # The review is kept: reopening the workspace lands on it, and it is listed in the left bar.
     page.goto(f"http://127.0.0.1:{port}/")

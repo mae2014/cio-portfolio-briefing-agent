@@ -50,17 +50,17 @@ def refused(text, review, code, **kw):
 # ---------- accepted ----------
 
 @pytest.mark.parametrize("text, shown", [
-    (f"{{{{text:/policy/{PE}/asset}}}} is at {CURRENT}.", "Private Equity is at 25.00%."),
-    (f"{{{{pct:/policy/{PE}/min}}}} – {{{{pct:/policy/{PE}/max}}}}", "10.00% – 22.00%"),
-    (f"Drift {{{{pct.pp:/policy/{PE}/drift}}}}", "Drift +5.00 pp"),
-    ("Cash: {{money:/liquidity/0/projectedCash}}", "Cash: 2,200,000 USD"),
-    ("Floor: {{money.m:/validationPolicy/liquidityFloor}}", "Floor: 5.00M"),
-    ("Net {{money:/liquidity/0/netFlow}}", "Net -3,800,000 USD"),
-    ("On {{date:/liquidity/0/period}} ({{date.day:/liquidity/0/period}})", "On 2026-11-17 (17 Nov)"),
+    (f"{{{{text:/policy/{PE}/asset}}}} is at {CURRENT}.", "Private Equity is at 25.0\u00a0%."),
+    (f"{{{{pct:/policy/{PE}/min}}}} – {{{{pct:/policy/{PE}/max}}}}", "10.0\u00a0% – 22.0\u00a0%"),
+    (f"Drift {{{{pct.pp:/policy/{PE}/drift}}}}", "Drift +5.00\u00a0pp"),
+    ("Cash: {{money:/liquidity/0/projectedCash}}", "Cash: 2.20\u00a0m\u00a0USD"),
+    ("Floor: {{money.m:/validationPolicy/liquidityFloor}}", "Floor: 5.00\u00a0m"),
+    ("Net {{money:/liquidity/0/netFlow}}", "Net −3.80\u00a0m\u00a0USD"),
+    ("On {{date:/liquidity/0/period}} ({{date.day:/liquidity/0/period}})", "On 17\u00a0Nov\u00a02026 (17\u00a0Nov)"),
     ("{{count:/reviewQueue}} items", f"{len(BASE['reviewQueue'])} items"),
     ("{{count:/exceptions?category=Compliance&materiality=HIGH}} item", "1 item"),
     ("La trésorerie reste sous le plancher, à réexaminer.", "La trésorerie reste sous le plancher, à réexaminer."),
-    ("The scenario {{text:/liquidityStress/0/name}} needs review.", "The scenario Capital calls +50% needs review."),
+    ("The scenario {{text:/liquidityStress/0/name}} needs review.", "The scenario Capital calls +50 % needs review."),
     ("Assess options. The system does not authorise any trade.", "Assess options. The system does not authorise any trade."),
     ("Review on Investment Committee day; vendor and weight unchanged.", "Review on Investment Committee day; vendor and weight unchanged."),
 ])

@@ -69,7 +69,7 @@ def test_the_alert_condenses_into_the_header_and_brings_back(start):  # noqa: F8
     assert not page.is_visible("#attn")
     scroll(page, 1400)
     page.wait_for_selector("#attn", state="visible")
-    assert "Requires Committee review" in page.inner_text("#attn")
+    assert "Committee decision required" in page.inner_text("#attn")
     page.click("#attn")
     until(page, f"{TOP} < 5")
     page.wait_for_selector("#attn", state="hidden")

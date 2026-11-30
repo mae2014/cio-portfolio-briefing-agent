@@ -61,8 +61,8 @@ def finding(**match):
 def test_accepted_summary_is_sourced_and_controlled(ws, cfg):
     r = run_it(ws, FakeProvider(good_summary()), cfg)
     assert r["status"] == "ACCEPTED" and r["attempts"] == 1
-    assert "Private Equity stands at 25.00%, outside the permitted range of 10.00% – 22.00%." in r["text"]
-    assert "2,200,000 USD" in r["text"] and len(r["text"].split()) <= 150
+    assert "Private Equity: 25.0\u00a0%, outside the range of 10.0\u00a0% – 22.0\u00a0%." in r["text"]
+    assert "2.20\u00a0m\u00a0USD" in r["text"] and len(r["text"].split()) <= 150
     journal = verify_journal(ws[1])
     assert journal["ok"] and [x["verdict"] for x in journal["records"]] == ["ACCEPTED"] and journal["records"][0]["agent"] == "analyst"
     start, end = calls(ws)
@@ -72,7 +72,7 @@ def test_accepted_summary_is_sourced_and_controlled(ws, cfg):
 
 
 @pytest.mark.parametrize("target, reply, expected", [
-    (finding(category="Allocation"), blocks(("allocation_breach", f"/policy/{PE}"), ("allocation_drift", f"/policy/{PE}")), "+5.00 pp"),
+    (finding(category="Allocation"), blocks(("allocation_breach", f"/policy/{PE}"), ("allocation_drift", f"/policy/{PE}")), "+5.00\u00a0pp"),
     (finding(category="Liquidity"), blocks(("liquidity_constraint", "/liquidity/0"), ("stress_gap", "/liquidityStress/2")), "Combined"),
     (finding(materiality="HIGH"), blocks(("compliance_high", f"/exceptions/{index(BASE, 'exceptions', materiality='HIGH')}")), "Unreconciled fee invoice"),
     (finding(category="Manager Oversight"), blocks(("manager_watch", f"/exceptions/{index(BASE, 'exceptions', category='Manager Oversight')}")), "watch list"),

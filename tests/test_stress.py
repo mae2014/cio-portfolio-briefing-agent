@@ -78,10 +78,10 @@ def test_no_stress_block_leaves_the_briefing_byte_identical(tmp_path):
 
 
 def test_stress_section_appears_only_when_configured(tmp_path, inputs):
-    assert "### Liquidity stress" in generate_briefing(inputs)
-    assert "below zero" in generate_briefing(inputs)
+    assert "| Stress scenario |" in generate_briefing(inputs)
+    assert "| −0.75 |" in generate_briefing(inputs)
     plain = replace(inputs, settings=replace(inputs.settings, stress_scenarios=()))
-    assert "Liquidity stress" not in generate_briefing(plain)
+    assert "Stress scenario" not in generate_briefing(plain)
 
 
 @pytest.mark.parametrize("scenario, message", [
@@ -112,11 +112,11 @@ def test_duplicate_scenario_names_fail_closed(tmp_path):
 
 def test_briefing_never_denies_the_stress_it_computed(inputs):
     report = generate_briefing(inputs)
-    section3 = report.split("## 3. Performance and risk")[1].split("## 4.")[0]
-    assert "only the deterministic cash-flow stress in section 4 is computed" in section3
-    assert "not independently reconciled:** stress tests" not in section3
+    section8 = report.split("## 8. Scope and limits")[1]
+    assert "Only the cash-flow stress scenarios are calculated; market stress is not." in section8
+    assert "No stress scenario is calculated." not in section8
 
 
 def test_without_stress_the_briefing_still_lists_stress_tests_as_missing(tmp_path):
     report = generate_briefing(load_inputs(config_without_stress(tmp_path), SAMPLE))
-    assert "not independently reconciled:** stress tests," in report
+    assert "No stress scenario is calculated." in report

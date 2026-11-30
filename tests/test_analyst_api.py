@@ -62,7 +62,7 @@ def test_disabled_by_default_then_consent_generate_revoke(start):
     status, s = consent(port)
     assert status == 201 and s["active"] and s["history"][0]["author"] == "Ada"
     status, r = call(port, "POST", GEN, {"kind": "summary"})
-    assert status == 200 and r["status"] == "ACCEPTED" and r["label"] == "Drafted by AI · checked by Control · not approved"
+    assert status == 200 and r["status"] == "ACCEPTED" and r["label"] == "Drafted from fixed sentences; every figure checked against the review."
     assert (provider.requests[0].system, provider.requests[0].user) == (p["system"], p["user"])
     assert consent(port, "REVOKE")[1]["active"] is False
     assert call(port, "POST", GEN, {"kind": "summary"})[0] == 403 and len(provider.requests) == 1

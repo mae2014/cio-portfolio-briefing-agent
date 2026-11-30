@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 from pathlib import Path
 
@@ -81,7 +82,7 @@ def test_record_reload_find_again_and_correct(page, workspace):
     total = len(run["reviewQueue"])
     before = {n: (folder / n).read_bytes() for n in ("run_output.json", "briefing.md")}
     open_overview(page, port)
-    assert f"0 of {total} decided" in page.inner_text("#dec-progress")
+    assert f"0 of {total} recorded" in page.inner_text("#dec-progress")
 
     # From the review queue
     page.click('[data-dec-toggle="RE-01"]')
@@ -92,16 +93,16 @@ def test_record_reload_find_again_and_correct(page, workspace):
     assert not (folder / "decisions.jsonl").exists()
     fill(page, "RE-01", "DEFER", "Wait for the valuation\n<img src=x onerror=alert(1)>")
     page.wait_for_selector(f"{panel} [data-dec-seq='1']")
-    assert f"1 of {total} decided" in page.inner_text("#dec-progress")
+    assert f"1 of {total} recorded" in page.inner_text("#dec-progress")
 
     # Reload: still there, in the detail of the exception too, and shown as text
     open_overview(page, port)
-    assert f"1 of {total} decided" in page.inner_text("#dec-progress")
+    assert f"1 of {total} recorded" in page.inner_text("#dec-progress")
     assert "Defer" in page.inner_text('[data-dec-state="RE-01"]')
     page.click(f'tr[data-goto-exc="{run["reviewQueue"][0]["linked"]}"] .sub >> nth=0')
     page.wait_for_selector(f"#exc-detail {panel}")
     text = page.inner_text(f"#exc-detail {panel}")
-    assert "Ada <b>Chair</b>" in text and "self-declared" in text and "<img src=x" in text and "UTC" in text
+    assert "Ada <b>Chair</b>" in text and "name given by the person" in text and "<img src=x" in text and re.search(r"\d{1,2}\u00a0\w{3}\u00a0\d{4}, \d{2}:\d{2}", text)
     assert page.locator(f"#exc-detail {panel} .dec-trail img, #exc-detail {panel} .dec-trail .w b").count() == 0
 
     # A correction from the detail replaces it without erasing it

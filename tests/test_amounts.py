@@ -14,16 +14,18 @@ from cio_agent.control import control_text
 from cio_agent.server import CSV_FILES, run_engine
 
 BIG = 1_234_567_890_123                         # 13 digits
-CASES = [(0, "0 XAF", "0.00M"), (450_000, "450,000 XAF", "0.45M"), (5_000_000, "5,000,000 XAF", "5.00M"), (999_994_999, "999,994,999 XAF", "999.99M"),
-         (999_999_999, "999,999,999 XAF", "1.00B"), (1_000_000_000, "1.00B XAF", "1.00B"), (1_500_000_000, "1.50B XAF", "1.50B"),
-         (1_504_999_999, "1.50B XAF (1,504,999,999)", "1.50B"), (1_125_000_000, "1.13B XAF (1,125,000,000)", "1.13B"),
-         (-1_500_000_000, "-1.50B XAF", "-1.50B"), (25_000_000_000, "25.00B XAF", "25.00B"), (999_999_999_999, "1.00T XAF (999,999,999,999)", "1.00T"),
-         (BIG, "1.23T XAF (1,234,567,890,123)", "1.23T")]
+CASES = [(v, a.replace(" ", "\u00a0"), b.replace(" ", "\u00a0")) for v, a, b in [
+    (0, "0 XAF", "0"), (450_000, "450,000 XAF", "450,000"), (5_000_000, "5.00 m XAF", "5.00 m"), (999_994_999, "1.00 bn XAF", "1.00 bn"),
+    (999_999_999, "1.00 bn XAF", "1.00 bn"), (1_000_000_000, "1.00 bn XAF", "1.00 bn"), (1_500_000_000, "1.50 bn XAF", "1.50 bn"),
+    (1_504_999_999, "1.50 bn XAF", "1.50 bn"), (1_125_000_000, "1.13 bn XAF", "1.13 bn"),
+    (-1_500_000_000, "−1.50 bn XAF", "−1.50 bn"), (25_000_000_000, "25.0 bn XAF", "25.0 bn"), (999_999_999_999, "1.00 tn XAF", "1.00 tn"),
+    (BIG, "1.23 tn XAF", "1.23 tn")]]
 
 
 @pytest.mark.parametrize("value, full, short", CASES)
 def test_engine_rule(value, full, short):
-    from cio_agent.amounts import abbreviate, money
+    from cio_agent.formats import money
+    from cio_agent.formats import short as abbreviate
     assert money(value, "XAF") == full and abbreviate(value) == short
 
 
@@ -48,20 +50,20 @@ def test_screen_rule(start):  # noqa: F811
     page = start()
     page.evaluate("DB.reporting.currency = 'XAF'")
     for value, full, short in CASES:
-        assert page.evaluate("v => [money(v), moneyM(v), amount(v)]", value) == [full, short, full.replace(" XAF", "")], value
+        assert page.evaluate("v => [money(v), moneyM(v), FMT.short(v, null)]", value) == [full, short, full.replace("\u00a0XAF", "")], value
 
 
 def test_screen_engine_and_control_agree_on_many_amounts(start, tmp_path):  # noqa: F811
-    from cio_agent.amounts import abbreviate, money
+    from cio_agent.formats import money, short
     from cio_agent.sourced import render
     rnd = random.Random(13)
     values = [rnd.randrange(-10**e, 10**e) for e in (5, 7, 9, 10, 12, 13) for _ in range(120)] + [10**e + d for e in (6, 9, 12) for d in (-5_000_001, -1, 0, 1, 5_000_000)] + [1_125_000_000 + k * 10_000_000 for k in range(40)]
     page = start()
     shown = page.evaluate("vs => { DB.reporting.currency = 'XAF'; return vs.map(v => [money(v), moneyM(v)]); }", values)
     fields = {"money": ["/v"], "money.m": ["/v"]}
-    for v, (full, short) in zip(values, shown):
-        run = {"reporting": {"currency": "XAF"}, "v": v}
-        assert (money(v, "XAF"), abbreviate(v)) == (full, short) == (render(run, "money:/v", fields), render(run, "money.m:/v", fields)), v
+    for v, (full, short_) in zip(values, shown):
+        run = {"reporting": {"currency": "XAF"}, "validationPolicy": {"liquidityFloor": 5_000_000}, "v": v}
+        assert (money(v, "XAF", limit=5_000_000), short(v, limit=5_000_000)) == (full, short_) == (render(run, "money:/v", fields), render(run, "money.m:/v", fields)), v
 
 
 def scaled_run(tmp_path, factor):
@@ -90,24 +92,27 @@ def test_one_run_reads_the_same_in_the_briefing_the_control_and_on_screen(start,
     review = tmp_path / "ws" / "reviews" / run["reporting"]["runId"]
     page = start()
     page.evaluate("r => { DB = r; render(); }", run)
+    from cio_agent.formats import Column, full
+    column = Column([v for r in run["liquidity"] for v in (r["inflows"], r["outflows"], r["netFlow"], r["projectedCash"])], "XAF", limit=run["validationPolicy"]["liquidityFloor"])
+    assert column.header == "XAF bn" and "(XAF bn)" in briefing
     for i, item in enumerate(run["liquidity"]):
         text = control_text(f"{{{{money:/liquidity/{i}/projectedCash}}}}", review, "amounts-test").text
-        assert text.endswith("B XAF") and text in briefing and page.evaluate("v => money(v)", item["projectedCash"]) == text
+        assert text.endswith("bn\u00a0XAF") and f"| {column.cell(item['projectedCash'])} |" in briefing and page.evaluate("v => money(v)", item["projectedCash"]) == text
         page.evaluate("goto('briefing')")
-        assert text.replace(" XAF", "") in page.inner_text("#doc")
+        assert column.cell(item["projectedCash"]) in page.inner_text("#doc")
     floor = control_text("{{money:/validationPolicy/liquidityFloor}}", review, "amounts-test").text
-    assert floor == "5.00B XAF" and floor in briefing and floor in page.inner_text("#doc")
-    assert any(floor in e["permitted"] for e in run["exceptions"])
+    assert floor == "5.00\u00a0bn\u00a0XAF" and floor in briefing and floor in page.inner_text("#doc")
+    assert any(full(5_000_000_000, "XAF") in e["permitted"] for e in run["exceptions"])
 
 
 @pytest.mark.parametrize("route", ["overview", "exceptions", "policy", "briefing", "data"])
 def test_never_thousands_of_millions(start, tmp_path, route):  # noqa: F811
     import re
     body = scaled_run(tmp_path, 1000)
-    assert not re.search(r"\d{4,}\.\d\d[MB]", body["briefing"] + json.dumps(body["run"]))
+    assert not re.search(r"\d{4,}\.\d\d\s?(?:m|bn|tn)\b|\d,\d{3}\.\d\d", body["briefing"] + json.dumps(body["run"]))
     page = start()
     page.evaluate("([r, t]) => { DB = r; resetState(); goto(t); }", [body["run"], route])
-    assert not re.search(r"\d{4,}\.\d\d[MB]", page.inner_text("body")) and "NaN" not in page.inner_text("body")
+    assert not re.search(r"\d{4,}\.\d\d\s?(?:m|bn|tn)\b|\d,\d{3}\.\d\d", page.inner_text("body")) and "NaN" not in page.inner_text("body")
 
 
 # ---------- boxes ----------

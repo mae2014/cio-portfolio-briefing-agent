@@ -72,8 +72,8 @@ def accepted_headline(run, tmp_path):
 
 def test_sample_headline_text(tmp_path):
     assert accepted_headline(CASES["sample"], tmp_path) == (
-        "Requires Investment Committee review\nPrivate Equity outside its permitted range; projected cash below the 5.00M floor "
-        "from 17 Nov; 1 high-materiality compliance item.")
+        "Committee decision required\nOne asset class is outside its range. Cash falls below the 5.00\u00a0m\u00a0USD floor "
+        "from 17\u00a0Nov. One compliance item is rated high.")
 
 
 @pytest.mark.parametrize("name", [n for n in CASES])

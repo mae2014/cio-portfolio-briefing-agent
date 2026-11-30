@@ -28,7 +28,7 @@ _spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "cont
 contract = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(contract)
 
-STATUS_LABEL = {"BREACH": "Breach", "WATCH": "Watch", "OK": "Within"}
+STATUS_LABEL = {"BREACH": "Breach", "WATCH": "Watch", "OK": "Within range"}
 
 
 @pytest.fixture(scope="module")
@@ -77,8 +77,14 @@ def import_file(page, path: Path) -> bool:
     return page.is_visible("#err-sheet.open")
 
 
-def money_m(n: float) -> str:
-    return f"{n / 1e6:.2f}M"
+def money_m(n: float, floor: float = 5_000_000) -> str:
+    from cio_agent.formats import short
+    return short(n, limit=floor)
+
+
+def column(values, n: float, floor: float = 5_000_000) -> str:
+    from cio_agent.formats import Column
+    return Column(values, "USD", limit=floor).cell(n)
 
 
 def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
@@ -90,7 +96,7 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
     page.click('[data-nav="overview"]')
     for p in data["policy"]:
         row = page.locator(f'tr[data-asset="{p["asset"]}"]')
-        assert row.locator('[data-k="current"]').inner_text() == f"{p['current']:.2f}%"
+        assert row.locator('[data-k="current"]').inner_text() == f"{p['current']:.2f}\u00a0%"
         assert row.locator('[data-k="status"]').inner_text().strip() == STATUS_LABEL[p["status"]]
     for r in data["liquidity"]:
         shown = page.locator(f'.liq-row[data-period="{r["period"]}"] [data-k="projectedCash"]').inner_text()
@@ -98,8 +104,9 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
     assert data["liquidityStress"], "sample config defines stress scenarios"
     for st in data["liquidityStress"]:
         row = page.locator(f'tr[data-scenario="{st["name"]}"]')
-        assert row.locator('[data-k="lowestCash"]').inner_text() == money_m(st["lowestCash"])
-        assert row.locator('[data-k="fundingGap"]').inner_text() == money_m(st["fundingGap"])
+        stress = [v for s in data["liquidityStress"] for v in (s["lowestCash"], s["fundingGap"])]
+        assert row.locator('[data-k="lowestCash"]').inner_text() == column(stress, st["lowestCash"])
+        assert row.locator('[data-k="fundingGap"]').inner_text() == column(stress, st["fundingGap"])
     stats = page.locator(".stat .v").all_inner_texts()
     assert stats[0] == str(len(data["exceptions"]))
     assert stats[1] == str(sum(p["status"] == "BREACH" for p in data["policy"]))
@@ -135,7 +142,7 @@ def test_browser_and_python_reach_the_same_verdict(browser, name):
         page.click('#details [data-goto="checks"]')
         py_warnings = sorted(c["id"] for c in report["invariants"] if c["level"] == "warning" and c["violations"])
         ui_rows = page.locator("tr[data-rule]").evaluate_all(
-            "els => els.filter(e => e.innerText.includes('warning')).map(e => e.dataset.rule)")
+            "els => els.filter(e => e.innerText.includes('notice')).map(e => e.dataset.rule)")
         assert sorted(ui_rows) == py_warnings
     assert errors == []
     page.close()

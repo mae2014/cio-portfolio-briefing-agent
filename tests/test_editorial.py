@@ -88,7 +88,8 @@ def test_catalogues_are_complete_and_equal():
 
 def test_every_key_used_exists_and_every_key_is_used():
     code = "\n".join(p.read_text(encoding="utf-8") for p in [*(ROOT / "frontend" / "src").iterdir(), *(ROOT / "src" / "cio_agent").glob("*.py")])
-    used = set(re.findall(r"['\"]((?:ui|head|brief|limits|rule|engine|fmt|md)\.[a-z_0-9A-Z]+)['\"]", code))
+    used = set(re.findall(r"['\"]((?:ui|head|brief|limits|rule|engine|fmt|md|setup|date)\.[a-z_0-9A-Z]+)['\"]", code))
+    used -= {"date.day"}   # a format of the sourced text (sourced.FORMATS), not a key
     assert used <= set(EN), used - set(EN)
     english = {v: k for k, v in EN.items()}
     from_engine = {english[x] for x in re.findall(r'"([^"\n]+)"', code) if x in english}
@@ -112,6 +113,7 @@ def test_no_visible_text_outside_the_catalogue(start, lang):  # noqa: F811
                 if cut == rest:
                     break
                 rest = cut
+            rest = re.sub(r"⟦[^⟦⟧]*…$", " ", rest)   # a label cut short to fit its drawing
             for d in data:
                 rest = rest.replace(d, " ")
             rest = re.sub(r"\b(?:bn|tn|Md|pp|pts|MAX|e\.g|[mM])\b", " ", rest)
@@ -253,7 +255,7 @@ def test_client_texts_are_quoted_in_labelled_fields(start, lang, label):  # noqa
             continue
         page.evaluate("id => goto('exceptions', id)", e["id"])
         quotes = page.evaluate("[...document.querySelectorAll('#exc-detail .quotes > div')].map(d => [d.querySelector('.k').textContent, d.querySelector('.v').textContent])")
-        assert any(e["risk"] in v and v.startswith("“") for _, v in quotes) and any(label in k.lower() for k, _ in quotes), quotes
+        assert any(e["risk"] in v and v.startswith("“" if lang == "en" else "«") for _, v in quotes) and any(label in k.lower() for k, _ in quotes), quotes
         heading = page.inner_text("#exc-detail h2")
         assert e["risk"] not in heading and e["title"] not in heading
         assert not [t for t in page.evaluate("[...document.querySelectorAll('#exc-detail .prose')].map(p => p.textContent)") if e["risk"] in t]
@@ -404,3 +406,74 @@ def test_control_refuses_an_unknown_language(tmp_path):
     from cio_agent.control import ControlUnavailable, control_text
     with pytest.raises(ControlUnavailable):
         control_text("Text", save(tmp_path, json.loads(json.dumps(BASE))), "editorial-test", lang="de")
+
+
+# ---------- seen on a real review: cash floor and committee date ----------
+
+def test_cash_floor_is_typed_with_its_unit_and_an_odd_one_is_confirmed(browser, tmp_path):  # noqa: F811
+    """A floor of 9 typed for a portfolio of 30 bn was taken as 9 units: the unit is now chosen, said in full, and checked."""
+    import threading
+
+    from cio_agent.server import make_server
+    server = make_server(0, tmp_path / "ws", provider=FakeProvider())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.wait_for_selector(".su")
+    portfolio = "asset_class,market_value,period_return_pct,benchmark_return_pct,valuation_asof\nCash,3000000000,0,0,2026-11-20\nBonds,27000000000,0,0,2026-11-20\n"
+    page.evaluate("t => setupAddFiles([new File([t], 'portfolio.csv')])", portfolio)
+    page.fill("[name=institution]", "Fondation")
+    page.select_option("[name=currency]", "EUR")
+    page.select_option("[name=floor_unit]", "1")
+    page.fill("[name=liquidity_floor]", "9")
+    line = page.inner_text("#su-floor").replace(" ", " ")
+    assert "9 EUR" in line and "30.0 bn EUR" in line and "0.1 %" in line and "In EUR" in line and page.locator("[name=floor_ok]").count() == 1
+    assert page.evaluate("floorOdd()") and "Confirm the cash floor." in page.inner_text(".su-run")
+    page.select_option("[name=floor_unit]", "1000000000")
+    assert page.evaluate("[floorOdd(), floorAmount()]") == [False, 9e9] and "9.00 bn EUR" in page.inner_text("#su-floor").replace(" ", " ")
+    page.select_option("[name=floor_unit]", "1000000")
+    assert page.evaluate("floorAmount()") == 9e6 and page.evaluate("floorOdd()")     # 9 m: below 0.1 % of 30 bn
+    page.fill("[name=liquidity_floor]", "29")
+    assert page.evaluate("floorOdd()")
+    page.fill("[name=liquidity_floor]", "30")
+    assert not page.evaluate("floorOdd()")                                            # 30 m: exactly 0.1 %
+    page.fill("[name=liquidity_floor]", "9")
+    page.select_option("[name=floor_unit]", "1")
+    page.check("[name=floor_ok]")
+    assert page.evaluate("[SETUP.s.floor_ok, floorOdd()]") == [True, True] and "Confirm the cash floor." not in page.inner_text(".su-run")
+    page.fill("[name=liquidity_floor]", "8")
+    assert page.evaluate("SETUP.s.floor_ok") is False   # a new amount is confirmed again
+    page.context.close()
+    server.shutdown()
+
+
+def test_saved_floor_reopens_with_its_unit(tmp_path):
+    files = {n: (ROOT / "data" / "sample" / n).read_text(encoding="utf-8") for n in CSV_FILES}
+    _, body = run_engine({**SETTINGS, "liquidity_floor": 9e9, "floor_unit": 1e9}, files, tmp_path / "ws")
+    saved = json.loads((tmp_path / "ws" / "reviews" / body["run"]["reporting"]["runId"] / "settings.json").read_text(encoding="utf-8"))
+    assert body["run"]["validationPolicy"]["liquidityFloor"] == 9e9 and saved["floor_unit"] == 1e9
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_committee_date_has_one_source_everywhere(start, tmp_path, lang):  # noqa: F811
+    """The committee date is the setting of the review, on every screen and in the briefing; the data cutoff is never shown as it."""
+    from cio_agent import formats as f
+    files = {n: (ROOT / "data" / "sample" / n).read_text(encoding="utf-8") for n in CSV_FILES}
+    settings = {**SETTINGS, "data_cutoff": "2026-11-25T00:00:00+03:00", "reporting_period_start": "2026-11-16", "reporting_period_end": "2026-11-20",
+                "committee_date": "2026-11-28", "language": lang}
+    files = {n: v.replace("2026-11-17", "2026-11-27").replace("2026-11-13", "2026-11-20") for n, v in files.items()}
+    status, body = run_engine(settings, files, tmp_path / "ws")
+    assert status == 200, body
+    run, brief = body["run"], body["briefing"].replace("**", "")
+    assert run["reporting"]["committeeDate"] == "2026-11-28"
+    committee = (EN if lang == "en" else FR)["ui.committee_of_date"].replace("{date}", f.day_year("2026-11-28", lang))
+    assert committee in brief and f.day_year("2026-11-25", lang) not in brief.split("\n## ")[0].replace(
+        (EN if lang == "en" else FR)["ui.data_cutoff_date"].replace("{date}", f"{f.day_year('2026-11-25', lang)}, 00:00"), "")
+    page = opened(start, lang)
+    page.evaluate("r => { DB = r; SOURCE = { kind: 'local', name: 'x' }; resetState(); goto('overview'); }", run)
+    said = []
+    for route in ("overview", "briefing"):
+        page.evaluate("r => goto(r)", route)
+        said += page.evaluate("[...document.querySelectorAll('#page *')].filter(e => !e.children.length).map(e => e.textContent)")
+    committee_texts = [t.replace(" ", " ") for t in said if re.search(r"Committee ·|Comité ·", t)]
+    assert committee_texts and all(committee.replace(" ", " ") in t for t in committee_texts), committee_texts

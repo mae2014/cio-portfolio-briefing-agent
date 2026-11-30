@@ -67,10 +67,10 @@ def test_compliance_materiality_is_sorted_high_first(inputs):
 
 def test_briefing_flags_synthetic_data_and_authority(inputs):
     report = generate_briefing(inputs)
-    assert "SYNTHETIC DEMONSTRATION ONLY" in report
-    assert "Assess options. The system does not authorise any trade." in report and "Assess options; NO trade" not in report
-    assert "never executes trades" in report
-    assert "Not provided in the supplied data" in report
+    assert "Sample data: invented figures, for demonstration." in report
+    assert "Assess the options." in report and "Assess options; NO trade" not in report
+    assert "the system records decisions and executes nothing" in report
+    assert "Matters left open in the previous week are not in the files; this does not mean there are none." in report
     assert "Private Equity" in report
     assert "Credit Fund Alpha" in report
 
@@ -132,7 +132,7 @@ def test_unverified_source_is_not_promoted_to_verified(mutable_data):
     path.write_text(json.dumps(meta))
     rehash(mutable_data, "meta.json")
     report = generate_briefing(load_inputs(CONFIG, mutable_data))
-    assert "not** independently verified" in report
+    assert "The files declare that they are verified; this was not checked." in report
 
 
 def test_markdown_table_delimiters_are_escaped(mutable_data):
@@ -192,5 +192,5 @@ def test_concentration_cap_is_a_separate_rule(inputs):
 
 def test_briefing_always_requires_approval(inputs):
     report = generate_briefing(inputs)
-    assert "STATUS: DRAFT" in report
-    assert "DRAFT_UNAPPROVED" in report
+    assert "**Status:** Draft" in report
+    assert "Formal decisions follow the institution's own workflow." in report

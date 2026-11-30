@@ -14,7 +14,7 @@ playwright_api = pytest.importorskip("playwright.sync_api")
 from cio_agent.server import make_server  # noqa: E402
 
 OFFLINE = "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"
-LABEL = "Drafted by AI · checked by Control · not approved"
+LABEL = "Drafted from fixed sentences; every figure checked against the review."
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +79,7 @@ def test_off_by_default_consent_shows_exactly_what_is_sent_then_draft(start):
     page.click("#analyst [data-an-generate]")
     page.wait_for_selector("#analyst [data-an-text]")
     text = page.inner_text("#analyst")
-    assert LABEL in text and "25.00%" in text and "{{" not in text
+    assert LABEL in text and "25.0\u00a0%" in text and "{{" not in text
     assert provider.requests[0].user in shown and provider.requests[0].system in shown and len(provider.requests) == 1
     page.click('[data-nav="data"]')
     page.click('[data-nav="overview"]')
@@ -93,7 +93,7 @@ def test_finding_explanation_and_revocation(start):
     page.click('[data-nav="exceptions"]')
     page.click("#exc-detail [data-an-generate]")
     page.wait_for_selector("#exc-detail [data-an-text]")
-    assert LABEL in page.inner_text("#exc-detail") and "25.00%" in page.inner_text("#exc-detail [data-an-text]")
+    assert LABEL in page.inner_text("#exc-detail") and "25.0\u00a0%" in page.inner_text("#exc-detail [data-an-text]")
     page.click('[data-nav="overview"]')
     page.fill("#analyst [name=an-author]", "Ada")
     page.click("#analyst [data-an-revoke]")

@@ -154,11 +154,11 @@ def test_bars_are_light_and_the_review_is_named(start):
     for gone in ("#src-chip", ".ro", "#clock"):
         assert page.locator(gone).count() == 0
     box = page.inner_text(".ws")
-    assert BASE["reporting"]["institution"] in box and "review 9–13 Nov 2026" in box
+    assert BASE["reporting"]["institution"] in box and "9–13\u00a0Nov\u00a02026" in box
     side = page.inner_text("#side")
     for words in ("How it works", "Runs & audit", "Saved on this computer", "processed on this computer", "Active run"):
         assert words not in side
-    assert "View: Private Equity outside its range" in page.inner_text("section.summary")
+    assert "Private Equity: outside range" in page.inner_text("section.summary")
 
 
 def test_details_keeps_everything_and_is_keyboard_friendly(start):
@@ -192,7 +192,7 @@ def test_details_of_a_finding(start):
     assert page.locator("#details [data-copy-json]").count() == 1
 
 
-@pytest.mark.parametrize("route, words", [("runs", "Runs and audit"), ("system", "How it works"), ("checks", "Contract and consistency checks")])
+@pytest.mark.parametrize("route, words", [("runs", "Runs and audit"), ("system", "How it works"), ("checks", "Contract and consistency")])
 def test_technical_pages_are_reached_from_details(start, route, words):
     page = start()
     page.click("#details-btn")
@@ -227,7 +227,7 @@ def test_honest_status_stays_visible(start):
     page = start()
     for route in MAIN:
         nav(page, route)
-        assert "not independently checked" in page.inner_text(".foot") and "not approved" in page.inner_text(".foot")
+        assert "Figures come from your files" in page.inner_text(".foot") and "executes nothing" in page.inner_text(".foot")
 
 
 def test_sample_is_marked_on_every_screen(start):
@@ -250,11 +250,13 @@ def test_failed_checks_are_announced_in_plain_words_on_every_screen(start):
 # ---------- interactive chart ----------
 
 def money(n):
-    return f"{round(n):,} {BASE['reporting']['currency']}"
+    from cio_agent.formats import money as written
+    return written(n, BASE["reporting"]["currency"], limit=BASE["validationPolicy"]["liquidityFloor"])
 
 
 def signed(n):
-    return ("+" if n > 0 else "−" if n < 0 else "") + f"{abs(round(n)):,} {BASE['reporting']['currency']}"
+    from cio_agent.formats import money as written
+    return written(n, BASE["reporting"]["currency"], plus=True)
 
 
 def hover(page, i):
@@ -270,7 +272,7 @@ def test_tooltip_equals_the_run(start, i):
     page = start()
     hover(page, i)
     tip, item = page.inner_text(".lc-tip"), BASE["liquidity"][i - 1]
-    day = {"2026-11-17": "17 Nov 2026", "2026-12-01": "1 Dec 2026"}[item["period"]]
+    day = {"2026-11-17": "17\u00a0Nov\u00a02026", "2026-12-01": "1\u00a0Dec\u00a02026"}[item["period"]]
     assert day in tip and money(item["projectedCash"]) in tip and signed(item["projectedCash"] - item["floor"]) in tip
     for st in BASE["liquidityStress"]:
         v = st["path"][i - 1]["projectedCash"]
@@ -347,9 +349,9 @@ def test_keyboard(start):
     page.keyboard.press("ArrowRight")
     assert "Start" in page.inner_text(".lc-tip")
     page.keyboard.press("ArrowRight")
-    assert "17 Nov 2026" in page.inner_text(".lc-tip") and "17 Nov 2026" in page.locator("#liq-chart [aria-live]").text_content()
+    assert "17\u00a0Nov\u00a02026" in page.inner_text(".lc-tip") and "17\u00a0Nov\u00a02026" in page.locator("#liq-chart [aria-live]").text_content()
     page.keyboard.press("End")
-    assert "1 Dec 2026" in page.inner_text(".lc-tip")
+    assert "1\u00a0Dec\u00a02026" in page.inner_text(".lc-tip")
     page.keyboard.press("Escape")
     assert page.locator(".lc-tip.on").count() == 0
     page.keyboard.press("ArrowLeft")

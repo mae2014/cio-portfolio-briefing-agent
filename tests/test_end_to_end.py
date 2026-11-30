@@ -104,8 +104,10 @@ def test_review_queue_is_the_briefing_decision_table(completed):
     assert [(r["item"], r["owner"], r["authority"], r["due"]) for r in export["reviewQueue"]] == \
         [(d["decision"], d["owner"], d["authority"], d["deadline"]) for d in items]
     briefing = (out / "briefing.md").read_text(encoding="utf-8")
+    shown = {"Review policy breach: Private Equity": "Policy breach: Private Equity", "Liquidity shortfall review": "Cash shortfall to review",
+             "Manager watch: Credit Fund Alpha": "Manager on watch list", "Compliance escalation: CMP-002": "Compliance item, high materiality"}
     for r in export["reviewQueue"]:
-        assert r["item"] in briefing
+        assert shown[r["item"]] in briefing
 
 
 def test_blocked_run_writes_no_export_and_removes_a_previous_one(tmp_path):

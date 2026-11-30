@@ -204,7 +204,7 @@ def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch):
     page.click("#su-run")
     page.wait_for_selector("svg.run-art")
     text = page.inner_text(".run-box")
-    for word in ("Your files", "Checks", "Engine", "Briefing"):
+    for word in ("Files", "Checks", "Engine", "Briefing"):
         assert word in page.evaluate("document.querySelector('svg.run-art').textContent")
     assert not re.search(r"\d|%", text) and page.locator(".run-box [role=status], .run-box[role=status]").count() == 1
     assert page.evaluate("document.querySelectorAll('svg.run-art .run-file').length") == 5

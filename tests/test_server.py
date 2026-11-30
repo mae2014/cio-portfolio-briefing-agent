@@ -37,8 +37,8 @@ def test_client_files_run_end_to_end_and_match_the_sample_figures():
     assert run["reporting"]["datasetType"] == "client_unverified"
     assert run["reporting"]["sourceVerifiedClaim"] is False
     assert [e["id"] for e in run["exceptions"]][:2] == ["ALLOC-PRIVATE-EQUITY", "LIQ-2026-11-17"]
-    assert "SYNTHETIC DEMONSTRATION" not in body["briefing"]
-    assert "UNVERIFIED INPUTS" in body["briefing"]
+    assert "Sample data: invented figures" not in body["briefing"]
+    assert "Values in the files are not verified against custodians." in body["briefing"]
 
 
 def test_engine_refusal_is_returned_not_raised():

@@ -14,7 +14,7 @@ def test_cli_writes_briefing(tmp_path):
     output = tmp_path / "reports" / "briefing.md"
     assert main(["--config", str(CONFIG), "--data-dir", str(DATA), "--output", str(output)]) == 0
     assert output.is_file()
-    assert output.read_text().startswith("# Weekly Portfolio Monitoring Briefing")
+    assert output.read_text().startswith("# Weekly committee briefing")
     audit_files = list((tmp_path / "reports" / "audit").glob("*.json"))
     assert len(audit_files) == 1
     record = json.loads(audit_files[0].read_text())

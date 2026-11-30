@@ -20,7 +20,7 @@ def test_every_report_is_draft_and_hashes_match(tmp_path):
     ]
     assert main(args) == 0
     report = output.read_text(encoding="utf-8")
-    assert "requires authorized human review" in report
+    assert "**Status:** Draft" in report
     audit = json.loads(next((tmp_path / "audit").glob("*.json")).read_text())
     assert audit["approval_status"] == "DRAFT_UNAPPROVED"
     assert audit["briefing_sha256"] == sha256_text(report)
