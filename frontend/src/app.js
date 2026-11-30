@@ -331,11 +331,11 @@ function renderOverview(){
           <div class="n">${bad?tr('ui.below_cash_floor'):tr('ui.above_cash_floor')}${l.note?` · ${tr('ui.note_from_file')} <span data-quote>${quoted(l.note)}</span>`:''}</div></div>`;}).join('')}
       </div>
       ${F.stress.length?`<div class="card-s" style="margin:20px 0 4px">${tr('ui.stress_scenarios_forecast_flows_scaled_sam')}</div>
-      <table class="tbl tight" style="margin:0"><thead><tr><th>${tr('ui.stress_scenario')}</th><th class="num">${tr('ui.lowest_cash')}<div class="sub">${esc(liqCol.header)}</div></th><th class="num">${tr('ui.gap_to_cash_floor')}<div class="sub">${esc(liqCol.header)}</div></th></tr></thead><tbody>
+      <div class="scroll-x"><table class="tbl tight" style="margin:0"><thead><tr><th>${tr('ui.stress_scenario')}</th><th class="num">${tr('ui.lowest_cash')}<div class="sub">${esc(liqCol.header)}</div></th><th class="num">${tr('ui.gap_to_cash_floor')}<div class="sub">${esc(liqCol.header)}</div></th></tr></thead><tbody>
       ${F.stress.map(st=>`<tr data-scenario="${esc(st.name)}"><td>${esc(scenName(st.name))}<div class="sub">${esc(scenLabel(st))}</div></td>
         <td class="num ${st.lowestCash<0?'t-crit':st.firstBreach?'t-warn':''}" data-k="lowestCash">${esc(liqCol.cell(st.lowestCash))}</td>
         <td class="num" data-k="fundingGap">${esc(liqCol.cell(st.fundingGap))}</td></tr>`).join('')}
-      </tbody></table>`:''}</div></div></div>
+      </tbody></table></div>`:''}</div></div></div>
     </section>
 
     <section class="card c6">
