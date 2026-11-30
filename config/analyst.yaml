@@ -14,62 +14,81 @@ max_calls_per_day: 40       # whole workspace, UTC day
 # "#" is the position of one object of the list "over". A template is offered only for objects matching "when"
 # (field: allowed values) and "positive" (field greater than zero). "covers" names the kind of finding it reports.
 # Changing a sentence is a governance decision; every template must pass the Control (tests/test_analyst.py).
-opening: 'This review records {{count:/exceptions}} findings and {{count:/reviewQueue}} review items.'
+# Each sentence exists in both languages; the model receives the English ones, without figures. A name from the files
+# is written only as a label before a colon or between quotation marks (docs/EDITORIAL.md, section 2).
+opening:
+  en: 'Findings: {{count:/exceptions}}. Decisions requested: {{count:/reviewQueue}}.'
+  fr: 'Constats : {{count:/exceptions}}. Décisions demandées : {{count:/reviewQueue}}.'
 templates:
   allocation_breach:
     over: policy
     when: {status: [BREACH]}
     covers: allocation
-    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, outside the permitted range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
+    text:
+      en: '{{text.cap:/policy/#/asset}}: {{pct:/policy/#/current}}, outside the range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
+      fr: '{{text.cap:/policy/#/asset}} : {{pct:/policy/#/current}}, hors de la fourchette de {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
   allocation_drift:
     over: policy
     when: {status: [BREACH, WATCH]}
-    text: 'The drift of {{text:/policy/#/asset}} from its {{pct:/policy/#/target}} target is {{pct.pp:/policy/#/drift}}.'
+    text:
+      en: '{{text.cap:/policy/#/asset}}: drift of {{pct.pp:/policy/#/drift}} from the target of {{pct:/policy/#/target}}.'
+      fr: '{{text.cap:/policy/#/asset}} : dérive de {{pct.pp:/policy/#/drift}} par rapport à la cible de {{pct:/policy/#/target}}.'
   allocation_watch:
     over: policy
     when: {status: [WATCH]}
-    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, inside its permitted range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}} and within the watch buffer.'
+    text:
+      en: '{{text.cap:/policy/#/asset}}: {{pct:/policy/#/current}}, on watch within the range of {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
+      fr: '{{text.cap:/policy/#/asset}} : {{pct:/policy/#/current}}, en vigilance dans la fourchette de {{pct:/policy/#/min}} – {{pct:/policy/#/max}}.'
   concentration_breach:
     over: policy
     when: {concentrationStatus: [BREACH]}
     covers: concentration
-    text: '{{text.cap:/policy/#/asset}} stands at {{pct:/policy/#/current}}, above the concentration cap of {{pct:/validationPolicy/concentrationCapPct}}.'
+    text:
+      en: '{{text.cap:/policy/#/asset}}: {{pct:/policy/#/current}}, above the concentration cap of {{pct:/validationPolicy/concentrationCapPct}}.'
+      fr: '{{text.cap:/policy/#/asset}} : {{pct:/policy/#/current}}, au-dessus du plafond de {{pct:/validationPolicy/concentrationCapPct}}.'
   liquidity_constraint:
     over: liquidity
     when: {status: [CONSTRAINT]}
     covers: liquidity
-    text: 'Projected cash falls to {{money:/liquidity/#/projectedCash}} on {{date:/liquidity/#/period}}, below the floor of {{money:/liquidity/#/floor}}.'
+    text:
+      en: 'Projected cash falls to {{money:/liquidity/#/projectedCash}} on {{date:/liquidity/#/period}}, below the cash floor of {{money:/liquidity/#/floor}}.'
+      fr: 'La trésorerie projetée descend à {{money:/liquidity/#/projectedCash}} le {{date:/liquidity/#/period}}, sous le plancher de trésorerie de {{money:/liquidity/#/floor}}.'
   liquidity_flows:
     over: liquidity
-    text: 'For {{date:/liquidity/#/period}}, the supplied forecast holds inflows of {{money:/liquidity/#/inflows}} and outflows of {{money:/liquidity/#/outflows}}.'
+    text:
+      en: 'On {{date:/liquidity/#/period}}, the forecast holds inflows of {{money:/liquidity/#/inflows}} and outflows of {{money:/liquidity/#/outflows}}.'
+      fr: 'Le {{date:/liquidity/#/period}}, la prévision comporte des entrées de {{money:/liquidity/#/inflows}} et des sorties de {{money:/liquidity/#/outflows}}.'
   stress_gap:
     over: liquidityStress
     positive: [fundingGap]
-    text: 'Under the scenario {{text:/liquidityStress/#/name}}, projected cash reaches {{money:/liquidityStress/#/lowestCash}} on {{date:/liquidityStress/#/lowestPeriod}}, a gap of {{money:/liquidityStress/#/fundingGap}} to the floor.'
+    text:
+      en: 'Stress scenario “{{text:/liquidityStress/#/name}}”: projected cash of {{money:/liquidityStress/#/lowestCash}} on {{date:/liquidityStress/#/lowestPeriod}}, a gap of {{money:/liquidityStress/#/fundingGap}} to the cash floor.'
+      fr: 'Scénario de stress « {{text:/liquidityStress/#/name}} » : trésorerie projetée de {{money:/liquidityStress/#/lowestCash}} le {{date:/liquidityStress/#/lowestPeriod}}, un écart de {{money:/liquidityStress/#/fundingGap}} au plancher de trésorerie.'
   compliance_high:
     over: exceptions
     when: {category: [Compliance], materiality: [HIGH]}
     covers: compliance
-    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a high materiality label, as supplied by the source register.'
+    text:
+      en: 'Compliance finding of high materiality, from file: “{{text:/exceptions/#/title}}”.'
+      fr: "Constat de conformité de matérialité élevée, d’après le fichier : « {{text:/exceptions/#/title}} »."
   compliance_medium:
     over: exceptions
     when: {category: [Compliance], materiality: [MEDIUM]}
     covers: compliance
-    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a medium materiality label, as supplied by the source register.'
+    text:
+      en: 'Compliance finding of medium materiality, from file: “{{text:/exceptions/#/title}}”.'
+      fr: "Constat de conformité de matérialité moyenne, d’après le fichier : « {{text:/exceptions/#/title}} »."
   compliance_low:
     over: exceptions
     when: {category: [Compliance], materiality: [LOW]}
     covers: compliance
-    text: 'The compliance item “{{text:/exceptions/#/title}}” carries a low materiality label, as supplied by the source register.'
+    text:
+      en: 'Compliance finding of low materiality, from file: “{{text:/exceptions/#/title}}”.'
+      fr: "Constat de conformité de matérialité faible, d’après le fichier : « {{text:/exceptions/#/title}} »."
   manager_watch:
     over: exceptions
     when: {category: [Manager Oversight]}
     covers: manager
-    text: 'Manager oversight: {{text:/exceptions/#/title}}.'
-  severity_pending:
-    over: exceptions
-    when: {severity: [null]}
-    text: 'The engine assigns no severity to “{{text:/exceptions/#/title}}”; that rating belongs to the committee.'
-  review_due:
-    over: exceptions
-    text: 'The review of “{{text:/exceptions/#/title}}” is due on {{date:/exceptions/#/timeline/reviewDue}}.'
+    text:
+      en: 'A manager is on the watch list; the decision is due on {{date:/exceptions/#/timeline/reviewDue}}.'
+      fr: 'Un gestionnaire est sur liste de surveillance ; la décision est attendue le {{date:/exceptions/#/timeline/reviewDue}}.'

@@ -19,7 +19,7 @@ function moEnter(kind) {
 }
 
 /* Pages travel the way the menu is laid out: further down enters from below. */
-const moRank = r => [...NAV, ['Details', DETAIL_PAGES]].flatMap(([, items]) => items.map(([k]) => k)).indexOf(r);
+const moRank = r => [...NAV(), ['', DETAIL_PAGES()]].flatMap(([, items]) => items.map(([k]) => k)).indexOf(r);
 const moWay = (from, to) => `enter ${moRank(to) >= moRank(from) ? 'enter-down' : 'enter-up'}`;
 
 /* ---------- cards below the first screen arrive when they are reached, once per review ---------- */

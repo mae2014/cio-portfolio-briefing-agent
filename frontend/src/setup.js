@@ -5,19 +5,19 @@
    and the local engine (cio-control serve) runs on this computer. The bundled sample is optional.
    ============================================================ */
 const SETUP_FILES = [
-  { f: 'portfolio.csv', t: 'Portfolio', d: 'Market value and period return per asset class, at its valuation date.',
+  { f: 'portfolio.csv', get t() { return tr('ui.portfolio'); }, get d() { return tr('ui.market_value_and_return_per_asset_class_at'); },
     cols: ['asset_class', 'market_value', 'period_return_pct', 'benchmark_return_pct', 'valuation_asof'],
     ex: ['Public Equity,48000000,0.80,0.70,{asof}', 'Fixed Income,24000000,0.10,0.15,{asof}', 'Private Equity,30000000,0.00,0.00,{asof}', 'Real Assets,12000000,0.20,0.25,{asof}', 'Cash,6000000,0.08,0.08,{asof}'] },
-  { f: 'policy.csv', t: 'Investment policy', d: 'Target, minimum and maximum weight per asset class. Targets add up to 100.',
+  { f: 'policy.csv', get t() { return tr('ui.investment_policy'); }, get d() { return tr('ui.target_minimum_and_maximum_weight_per_asse'); },
     cols: ['asset_class', 'target_pct', 'min_pct', 'max_pct'],
     ex: ['Public Equity,40,35,45', 'Fixed Income,25,20,30', 'Private Equity,20,10,22', 'Real Assets,10,5,15', 'Cash,5,3,10'] },
-  { f: 'liquidity.csv', t: 'Liquidity forecast', d: 'Expected inflows and outflows by future date (from the cutoff on).',
+  { f: 'liquidity.csv', get t() { return tr('ui.liquidity_forecast'); }, get d() { return tr('ui.expected_inflows_and_outflows_by_date_from'); },
     cols: ['period', 'expected_inflows', 'expected_outflows', 'notes'],
     ex: ['{p1},200000,4000000,Expected capital call', '{p2},1000000,500000,Projected distribution and fees'] },
-  { f: 'managers.csv', t: 'Managers', d: 'Manager watch list, update and next action.',
+  { f: 'managers.csv', get t() { return tr('ui.managers'); }, get d() { return tr('ui.watch_list_update_and_next_action_per_mana'); },
     cols: ['manager', 'asset_class', 'status', 'watchlist', 'update', 'action', 'owner', 'due_date'],
     ex: ['Manager A,Fixed Income,Active,yes,Reporting delay under review,Request remediation evidence,Investment Operations,{p1}'] },
-  { f: 'compliance.csv', t: 'Compliance items', d: 'Open items with materiality High, Medium or Low.',
+  { f: 'compliance.csv', get t() { return tr('ui.compliance_register'); }, get d() { return tr('ui.open_entries_with_their_materiality_high_m'); },
     cols: ['exception_id', 'category', 'description', 'policy_limit', 'observed_value', 'materiality', 'status', 'owner', 'due_date', 'source_ref'],
     ex: ['CMP-001,Fees,Unreconciled fee invoice,Invoice approved before payment,Review pending,High,Open,Finance,{p1},invoice-001'] }
 ];
@@ -31,9 +31,24 @@ function setupDefaults() {
   return { institution: '', currency: 'USD', reporting_period_start: isoDay(mon), reporting_period_end: isoDay(fri),
     data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '',
     max_asset_class_concentration_pct: 45, allocation_watch_buffer_pp: 1, max_valuation_age_days: 7,
-    cash_asset_class: 'Cash', allocation_decision_owner: 'Investment Committee', standard_stress: true };
+    cash_asset_class: 'Cash', allocation_decision_owner: tr('ui.investment_committee'), place: '', standard_stress: true };
 }
 let MODE = /[?&]sample\b/.test(location.search) ? 'app' : 'setup';
+/* The owner proposed by default follows the language; a name the user typed does not. */
+function setupLang() { const own = ['en', 'fr'].map(l => CATALOG[l][OWNER_KEY]); if (own.includes(SETUP.s.allocation_decision_owner)) SETUP.s.allocation_decision_owner = tr(OWNER_KEY); }
+const OWNER_KEY = 'ui.investment_committee';
+/* Messages of the local server and engine, in the words of the catalogue. The raw message stays available as a technical text. */
+const SRV = [
+  [/add up to exactly 100|target weights/i, () => tr('ui.policy_csv_targets_must_total_100')], [/asset classes must match|Asset-class names|Manager asset classes/i, () => tr('ui.the_asset_classes_of_the_files_must_be_the')],
+  [/cash asset class is missing/i, () => tr('ui.the_cash_asset_class_is_missing_from_the_f')], [/Valuation|stale/i, () => tr('ui.a_valuation_is_older_than_the_limit_or_dat')],
+  [/precede data cutoff|Liquidity periods/i, () => tr('ui.liquidity_csv_each_date_appears_once_on_or')], [/Committee date/i, () => tr('ui.the_committee_date_is_before_the_data_cuto')],
+  [/period start is after|Reporting period/i, () => tr('ui.the_reporting_period_must_end_on_or_before')], [/min <= target|min_pct/i, () => tr('ui.policy_csv_minimum_target_maximum')],
+  [/materiality|compliance\.status|watchlist|must be unique|failed schema/i, () => tr('ui.a_value_is_not_one_of_the_values_of_the_te')],
+  [/missing columns|is empty|invalid number|infinite number|values must be|finite number/i, () => tr('ui.a_column_or_a_value_is_missing_or_not_vali')],
+  [/Missing setting|Setting|data_cutoff|monitoring thresholds/i, () => tr('ui.a_setting_is_missing_or_not_valid')], [/already saved/i, () => tr('ui.this_review_is_already_saved')], [/5 MB|too large/i, () => tr('ui.larger_than_5_mb')],
+  [/comment/i, () => tr('ui.a_comment_is_required_for_this_decision')], [/author|name/i, () => tr('ui.your_name_is_required')], [/register fails|register cannot/i, () => tr('ui.the_decision_register_has_been_altered')], [/has changed/i, () => tr('ui.what_is_sent_has_changed_read_it_again')]
+];
+const srvMsg = m => m ? (SRV.find(([r]) => r.test(m)) || [])[1]?.() ?? null : null;
 const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
@@ -56,7 +71,7 @@ async function setupProbe() {
 }
 /* Until the list of reviews has answered, neither the setup nor a review is shown. */
 const setupWaiting = () => MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
-const loadingHtml = () => '<div class="loading" role="status"><span></span><span></span><span></span><p>Opening your workspace…</p></div>';
+const loadingHtml = () => `<div class="loading" role="status"><span></span><span></span><span></span><p>${tr('ui.opening_the_workspace')}</p></div>`;
 async function reviewsRefresh() {
   try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
   catch (_) { SETUP.reviews = []; }
@@ -64,21 +79,20 @@ async function reviewsRefresh() {
 async function openReview(id) {
   try {
     const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
-    if (!j.ok) { toast('That review could not be opened'); return; }
+    if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.folder, bytes: null, sha256: null, loadedAt: null };
     MODE = 'app'; resetState(); goto('overview'); guideBoot();
-  } catch (err) { toast('That review could not be opened: ' + err.message); }
+  } catch (err) { toast(tr('ui.the_review_could_not_be_opened')); }
 }
-const fmtReview = r => `${esc(r.institution || 'Review')} · ${esc(fmtPeriodText(r.period))}`;
-function fmtPeriodText(p) { const m = String(p || '').match(/(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/); return m ? `${fmtDay(m[1])} – ${fmtDay(m[2])}` : (p || ''); }
+const fmtReview = r => `${esc(r.institution || tr('ui.review'))} · ${esc(periodOf(r.period))}`;
 function reviewsNav() {
   if (!SETUP.server) return '';
   const cur = MODE === 'app' && SOURCE.kind === 'local' ? DB.reporting.runId : null;
-  return `<div class="nav-group"><div class="nav-label">Your reviews</div>
-    <button class="nav-item ${MODE === 'setup' ? 'active' : ''}" data-su-new>${icon('system')}<span>New review</span></button>
+  return `<div class="nav-group"><div class="nav-label">${tr('ui.reviews')}</div>
+    <button class="nav-item ${MODE === 'setup' ? 'active' : ''}" data-su-new>${icon('system')}<span>${tr('ui.new_review')}</span></button>
     ${SETUP.reviews.slice(0, 8).map(r => `<button class="nav-item rv ${r.id === cur ? 'active' : ''}" data-open-review="${esc(r.id)}">
-      <span class="rv-d"></span><span class="rv-t"><b>${esc(r.institution || 'Review')}</b><small>${esc(fmtPeriodText(r.period))} · ${r.findings} finding${r.findings === 1 ? '' : 's'}</small></span></button>`).join('')}
+      <span class="rv-d"></span><span class="rv-t"><b>${esc(r.institution || tr('ui.review'))}</b><small>${esc(periodOf(r.period))} · ${trn('ui.no_findings_1_finding_n_findings', r.findings)}</small></span></button>`).join('')}
   </div>`;
 }
 
@@ -98,27 +112,27 @@ function setupArt() {
     s += smText(P(sx - q, sy + q + 4, 0), x.f.replace('.csv', ''), 't', 'sm-lbl su-lbl');
   });
   s += gBox(P, 0, -62, 0, 40, 26, 'sm-node');
-  s += smPill(P(0, -62, 64), Object.keys(SETUP.files).length === 5 ? 'Ready to run' : 'Engine', Object.keys(SETUP.files).length === 5 ? 'ok' : '');
+  s += smPill(P(0, -62, 64), Object.keys(SETUP.files).length === 5 ? tr('ui.ready') : tr('ui.engine'), Object.keys(SETUP.files).length === 5 ? 'ok' : '');
   if (nextEmpty >= 0 && !REDUCED()) {
     const [sx, sy] = slots[nextEmpty], a = P(sx, sy, 120), b = P(sx, sy, 2);
     s += `<g class="su-drop" style="--dy:${(b[1] - a[1]).toFixed(1)}px">${gPanel(P, sx, sy, 120, 30, 22).replace('sm-panel', 'su-sheet')}</g>`;
   }
-  return `<svg class="sm sm-mini su-art" viewBox="0 0 400 300" role="img" aria-label="${Object.keys(SETUP.files).length} of 5 files added">${s}</svg>`;
+  return `<svg class="sm sm-mini su-art" viewBox="0 0 400 300" role="img" aria-label="${esc(tr('ui.a_of_b_files_added', { a: Object.keys(SETUP.files).length, b: 5 }))}">${s}</svg>`;
 }
 
 function setupFileRow(x) {
   const st = SETUP.files[x.f];
-  const state = !st ? '<span class="tag"><span class="dot hollow"></span>Missing</span>'
-    : st.err ? `<span class="tag crit"><span class="dot crit"></span>Check columns</span>`
-    : `<span class="tag ok"><span class="dot ok"></span>${plural(st.rows, 'row')}</span>`;
+  const state = !st ? badge(tr('ui.missing'), '')
+    : st.err ? badge(tr('ui.check_columns'), 'crit')
+    : badge(trn('ui.1_row_n_rows', st.rows), 'ok');
   return `<div class="su-file ${st ? (st.err ? 'bad' : 'ok') : ''}">
     <div class="su-fh"><div><div class="su-ft">${esc(x.t)} <span class="mono mut3">${x.f}</span></div><div class="su-fd">${esc(x.d)}</div></div>${state}</div>
     <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
-    ${st && st.err ? `<div class="su-err">${esc(st.err)}</div>` : ''}
+    ${st && st.err ? `<div class="su-err">${esc(st.err())}</div>` : ''}
     ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)}</div>` : ''}
-    <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? 'Replace' : 'Choose file'}</button>
-      <button class="btn ghost sm" data-su-tpl="${x.f}">Download template</button>
-      ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">Remove</button>` : ''}</div>
+    <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? tr('ui.replace_file') : tr('ui.choose_file')}</button>
+      <button class="btn ghost sm" data-su-tpl="${x.f}">${tr('ui.download_template')}</button>
+      ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">${tr('ui.remove_file')}</button>` : ''}</div>
   </div>`;
 }
 
@@ -130,85 +144,73 @@ function renderSetup() {
   return `
   <div class="su">
     <div class="su-main">
-      <div class="eyebrow"><span class="tag"><span class="dot hollow"></span>New workspace</span><span>Nothing loaded yet</span></div>
-      <h1 class="title">Set up your first portfolio review</h1>
-      <p class="lede">Describe the review, add five files, and the engine checks them against your policy and drafts the committee briefing. Your files are processed on this computer and saved there with the review.</p>
+            <h1 class="title">${tr('ui.new_portfolio_review')}</h1>
+      <p class="lede">${tr('ui.describe_the_review_and_add_five_files_the')}</p>
 
       <section class="su-step">
-        <div class="su-sh"><span class="su-n">1</span><div><div class="card-t">The review</div><div class="card-s">Who it is for, the period it covers and the limits to apply</div></div></div>
+        <div class="su-sh"><span class="su-n">1</span><div><div class="card-t">${tr('ui.review')}</div><div class="card-s">${tr('ui.institution_period_and_limits')}</div></div></div>
         <form class="su-form" id="su-form" autocomplete="off">
-          ${field('institution', 'Institution', 'text', 'placeholder="e.g. Endowment of …" required')}
-          <label class="su-field"><span>Currency</span><select name="currency">${['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'XAF', 'XOF', 'ZAR', 'KES', 'NGN', 'CAD', 'AUD'].map(c => `<option ${c === s.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-          ${field('reporting_period_start', 'Period start', 'date')}
-          ${field('reporting_period_end', 'Period end', 'date')}
-          ${field('data_cutoff', `Data cutoff (${tzOffset()})`, 'datetime-local')}
-          ${field('committee_date', 'Committee date', 'date')}
-          ${field('liquidity_floor', `Cash floor (${esc(s.currency)})`, 'number', 'min="0" step="any" placeholder="e.g. 5000000" required')}
-          ${field('max_asset_class_concentration_pct', 'Max single asset class (%)', 'number', 'min="0" max="100" step="any"')}
-          <details class="su-more"><summary>More settings</summary><div class="su-form inner">
-            ${field('allocation_watch_buffer_pp', 'Watch buffer (pp)', 'number', 'min="0" step="any"')}
-            ${field('max_valuation_age_days', 'Max data age (days)', 'number', 'min="1" step="1"')}
-            ${field('cash_asset_class', 'Cash asset class name')}
-            ${field('allocation_decision_owner', 'Allocation decisions owned by')}
-            <label class="su-check"><input type="checkbox" name="standard_stress" ${s.standard_stress ? 'checked' : ''}> Run the three standard liquidity stress scenarios</label>
+          ${field('institution', tr('ui.institution'), 'text', 'required')}
+          <label class="su-field"><span>${tr('ui.currency')}</span><select name="currency">${['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'XAF', 'XOF', 'ZAR', 'KES', 'NGN', 'CAD', 'AUD'].map(c => `<option ${c === s.currency ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+          ${field('reporting_period_start', tr('ui.period_start'), 'date')}
+          ${field('reporting_period_end', tr('ui.period_end'), 'date')}
+          ${field('data_cutoff', tr('ui.data_cutoff_local_time'), 'datetime-local')}
+          ${field('committee_date', tr('ui.committee_date'), 'date')}
+          ${field('liquidity_floor', tr('ui.cash_floor_currency', { currency: esc(s.currency) }), 'number', 'min="0" step="any" required')}
+          ${field('max_asset_class_concentration_pct', tr('ui.concentration_cap'), 'number', 'min="0" max="100" step="any"')}
+          <details class="su-more"><summary>${tr('ui.more_settings')}</summary><div class="su-form inner">
+            ${field('allocation_watch_buffer_pp', tr('ui.watch_margin_points'), 'number', 'min="0" step="any"')}
+            ${field('max_valuation_age_days', tr('ui.maximum_age_of_data_days'), 'number', 'min="1" step="1"')}
+            ${field('cash_asset_class', tr('ui.cash_asset_class'))}
+            ${field('allocation_decision_owner', tr('ui.allocation_decision_owner'))}
+            ${field('place', tr('ui.place_of_the_local_time_optional'))}
+            <label class="su-check"><input type="checkbox" name="standard_stress" ${s.standard_stress ? 'checked' : ''}> ${tr('ui.apply_the_three_standard_stress_scenarios')}</label>
           </div></details>
         </form>
       </section>
 
       <section class="su-step">
-        <div class="su-sh"><span class="su-n">2</span><div><div class="card-t">Your files · ${n} of 5</div><div class="card-s">Drop all five at once, or add them one by one. Columns are checked as soon as a file is added.</div></div></div>
-        <div class="su-drop-zone" id="su-drop" tabindex="0" role="button" aria-label="Add CSV files">Drop CSV files here <span class="mut3">or</span> <u>choose files</u></div>
+        <div class="su-sh"><span class="su-n">2</span><div><div class="card-t">${tr('ui.files_a_of_b', { a: n, b: 5 })}</div><div class="card-s">${tr('ui.columns_are_checked_as_each_file_is_added')}</div></div></div>
+        <div class="su-drop-zone" id="su-drop" tabindex="0" role="button" aria-label="${esc(tr('ui.add_csv_files'))}">${tr('ui.drop_csv_files_here_or_choose_them')}</div>
         ${SETUP_FILES.map(setupFileRow).join('')}
       </section>
 
       <section class="su-step">
-        <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">Run</div><div class="card-s">Validation first; if one check fails, nothing is drafted and you are told what to fix</div></div></div>
-        ${SETUP.error ? `<div class="callout su-block"><b>The engine stopped before drafting.</b> ${esc(SETUP.error)}<div class="su-hint">${esc(setupHint(SETUP.error))}</div></div>` : ''}
-        ${SETUP.running ? runBox() : ''}${!SETUP.checked ? '<p class="note">Looking for the local engine…</p>' : SETUP.server
-          ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? 'Running checks…' : 'Run checks and draft the briefing'}</button>
-             <span class="note">${!formOk ? 'Add the institution and the cash floor. ' : ''}${n < 5 ? `${5 - n} file${5 - n === 1 ? '' : 's'} to add.` : ''}${ready ? 'Runs on this computer.' : ''}</span></div>`
-          : `<div class="callout su-off"><b>Processing needs the local engine.</b> Opened as a file, this page cannot run it. In a terminal, from the project folder:
-             <pre class="mono">pip install -e .\ncio-control serve</pre>It opens this workspace at <span class="mono">http://127.0.0.1:8765</span>; your files never leave the computer.</div>`}
+        <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">${tr('ui.checks_and_briefing')}</div><div class="card-s">${tr('ui.if_one_check_fails_no_briefing_is_written')}</div></div></div>
+        ${SETUP.error ? `<div class="callout su-block"><b>${tr('ui.checks_failed')}.</b> ${esc(srvMsg(SETUP.error) || tr('ui.compare_the_file_with_its_template'))}<div class="su-hint mono" lang="en">${esc(SETUP.error)}</div></div>` : ''}
+        ${SETUP.running ? runBox() : ''}${!SETUP.checked ? `<p class="note">${tr('ui.loading')}</p>` : SETUP.server
+          ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? tr('ui.checking') : tr('ui.start_review')}</button>
+             <span class="note">${!formOk ? tr('ui.add_the_institution_and_the_cash_floor') + ' ' : ''}${n < 5 ? trn('ui.1_file_to_add_n_files_to_add', 5 - n) : ''}</span></div>`
+          : `<div class="callout su-off"><b>${tr('ui.the_local_engine_is_needed')}</b> ${tr('ui.in_a_terminal_from_the_project_folder')}
+             <pre class="mono">pip install -e .\ncio-control serve</pre><span class="mono">http://127.0.0.1:8765</span></div>`}
       </section>
     </div>
 
     <aside class="su-side">
       <div class="su-artbox">${setupArt()}</div>
       <div class="su-what">
-        <div class="card-t">What happens when you run</div>
-        <ol><li>Each file is checked: its columns, types and dates.</li>
-          <li>Your policy is applied: allocation bands, concentration cap, cash floor${SETUP.s.standard_stress ? ', liquidity stress' : ''}.</li>
-          <li>Findings, review items and a draft briefing are produced. Nothing is approved or executed.</li></ol>
+        <div class="card-t">${tr('ui.what_happens_next')}</div>
+        <ol><li>${tr('ui.each_file_is_checked_columns_types_dates')}</li>
+          <li>${tr('ui.the_policy_is_applied_ranges_concentration')}</li>
+          <li>${tr('ui.findings_decision_requests_and_the_briefin')}</li></ol>
       </div>
       <div class="su-alt">
-        <div class="card-t">Where your reviews are kept</div>
-        ${SETUP.server ? `<p class="su-p">Each review you run is saved on this computer, with the files you added, in<br><span class="mono su-path">${esc(SETUP.server.workspace)}/reviews</span></p>
-          ${SETUP.reviews.length ? `<div class="su-rv">${SETUP.reviews.slice(0, 5).map(r => `<button class="su-rvi" data-open-review="${esc(r.id)}"><span>${fmtReview(r)}</span><small>${r.findings} finding${r.findings === 1 ? '' : 's'}</small></button>`).join('')}</div>` : '<p class="su-p mut3">None yet: your first review will appear here and in the left bar.</p>'}`
-          : '<p class="su-p">Nothing is kept when this page is opened as a file. Start the local engine to keep your reviews.</p>'}
-        <button class="btn ghost" data-load>Open a saved review file</button>
+        <div class="card-t">${tr('ui.saved_reviews')}</div>
+        ${SETUP.server ? `<p class="su-p">${tr('ui.reviews_and_their_files_are_saved_in')}<br><span class="mono su-path">${esc(SETUP.server.workspace)}/reviews</span></p>
+          ${SETUP.reviews.length ? `<div class="su-rv">${SETUP.reviews.slice(0, 5).map(r => `<button class="su-rvi" data-open-review="${esc(r.id)}"><span>${fmtReview(r)}</span><small>${trn('ui.no_findings_1_finding_n_findings', r.findings)}</small></button>`).join('')}</div>` : `<p class="su-p mut3">${tr('ui.no_saved_review')}</p>`}`
+          : `<p class="su-p">${tr('ui.start_the_local_engine_to_save_reviews')}</p>`}
+        <button class="btn ghost" data-load>${tr('ui.open_a_saved_review')}</button>
       </div>
     </aside>
   </div>`;
 }
-function setupHint(msg) {
-  const m = String(msg);
-  if (/target weights must add up/i.test(m)) return 'Fix: in policy.csv, target_pct must total exactly 100.';
-  if (/asset classes must match/i.test(m)) return 'Fix: portfolio.csv and policy.csv must list the same asset classes, spelled identically.';
-  if (/cash asset class is missing/i.test(m)) return `Fix: add a row named "${SETUP.s.cash_asset_class}" to both files, or change the cash class name under More settings.`;
-  if (/stale|older than|valuation/i.test(m)) return 'Fix: valuation dates must fall within the max data age before the cutoff, and not after it.';
-  if (/before cutoff|liquidity/i.test(m)) return 'Fix: liquidity periods must be dates on or after the data cutoff.';
-  if (/materiality|status|watchlist/i.test(m)) return 'Fix: use the allowed values shown in the template (High/Medium/Low, Open/Closed, yes/no).';
-  if (/columns?|missing|empty/i.test(m)) return 'Fix: compare the file with its template; headers must match exactly.';
-  return 'Compare the file named in the message with its template, then run again.';
-}
-
 function setupShell() {
-  if (setupWaiting()) { $('#nav').innerHTML = ''; $('#crumbs').innerHTML = ''; $('#ws-run').textContent = 'Opening…'; $('#ws-period').textContent = ''; return; }
-  $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">Workspace</div>
-    <button class="nav-item active" aria-current="page">${icon('system')}<span>New review</span></button></div>`;
-  $('#crumbs').innerHTML = '<span>Workspace</span><span>/</span><b>Set up</b>';
-  $('#ws-run').textContent = 'No review yet';
-  $('#ws-period').textContent = 'Add your data to begin';
+  if (setupWaiting()) { $('#nav').innerHTML = ''; $('#crumbs').innerHTML = ''; $('#ws-run').textContent = tr('ui.opening_the_workspace'); $('#ws-period').textContent = ''; return; }
+  $('#nav').innerHTML = SETUP.server ? reviewsNav() : `<div class="nav-group"><div class="nav-label">${tr('ui.workspace')}</div>
+    <button class="nav-item active" aria-current="page">${icon('system')}<span>${tr('ui.new_review')}</span></button></div>`;
+  $('#crumbs').innerHTML = `<span>${tr('ui.workspace')}</span><span>/</span><b>${tr('ui.new_review')}</b>`;
+  $('#ws-run').textContent = tr('ui.no_review');
+  $('#ws-period').textContent = '';
 }
 
 async function setupAddFiles(list, forced) {
@@ -220,14 +222,14 @@ async function setupAddFiles(list, forced) {
     const header = text ? text.replace(/^﻿/, '').split(/\r?\n/)[0].split(',').map(h => h.trim().replace(/^"|"$/g, '')) : [];
     if (!target) target = SETUP_FILES.find(x => file.name.toLowerCase().includes(x.f.replace('.csv', '')))?.f
       || SETUP_FILES.find(x => x.cols.every(c => header.includes(c)))?.f;
-    if (!target) { toast(`${file.name}: not recognised. Name it like a template (e.g. policy.csv) or use its columns.`); continue; }
+    if (!target) { toast(tr('ui.name_not_recognised_use_the_name_or_the_co', { name: file.name })); continue; }
     const spec = SETUP_FILES.find(x => x.f === target);
-    if (!text) { SETUP.files[target] = { name: file.name, err: 'Larger than 5 MB.' }; continue; }
+    if (!text) { SETUP.files[target] = { name: file.name, err: () => tr('ui.larger_than_5_mb') }; continue; }
     const missing = spec.cols.filter(c => !header.includes(c));
     const rows = text.split(/\r?\n/).slice(1).filter(l => l.trim()).length;
     const buf = new TextEncoder().encode(text);
     SETUP.files[target] = { name: file.name, text, rows, sha: await sha256Hex(buf), missing,
-      err: missing.length ? `Missing column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}` : rows ? null : 'The file has a header but no rows.' };
+      err: missing.length ? () => trn('ui.missing_column_list_missing_columns_list', missing.length, { list: missing.join(', ') }) : rows ? null : () => tr('ui.the_file_has_no_rows') };
     if (!SETUP.files[target].err) fell.push(target);
   }
   SETUP.error = null; SETUP.fell = fell; render(); SETUP.fell = null;
@@ -242,7 +244,7 @@ function setupTemplate(f) {
 }
 async function setupRun() {
   const s = SETUP.s;
-  const settings = { ...s, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
+  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -252,17 +254,17 @@ async function setupRun() {
     const j = await r.json();
     await shown;
     SETUP.running = false;
-    if (!j.ok) { SETUP.error = j.error || 'The engine refused the inputs.'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
+    if (!j.ok) { SETUP.error = j.error || '—'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.savedTo, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
     SETUP.files = {}; SETUP.fresh = false; await reviewsRefresh();
-    MODE = 'app'; resetState(); goto('overview'); toast(j.savedTo ? 'Review ready and saved on this computer' : 'Run complete: checks passed and a draft briefing is ready');
+    MODE = 'app'; resetState(); goto('overview'); toast(tr('ui.review_saved_on_this_computer'));
     guideBoot();
   } catch (err) {
-    SETUP.running = false; SETUP.error = 'Could not reach the local engine: ' + err.message; render();
+    SETUP.running = false; SETUP.error = String(err.message); render();
   }
 }
-function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'Bundled sample run (data/sample)', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); guideBoot(); }
+function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); guideBoot(); }
 function startOver() { MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {

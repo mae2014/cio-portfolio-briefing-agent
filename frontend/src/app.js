@@ -7,7 +7,7 @@
    (b) re-checked here by validate() and labelled as computed in the browser.
    ============================================================ */
 let DB = JSON.parse(JSON.stringify(BUNDLED));
-let SOURCE = { kind:'bundled', name:'Bundled sample run (data/sample)', bytes:null, sha256:null, loadedAt:null };
+let SOURCE = { kind:'bundled', name:'data/sample', bytes:null, sha256:null, loadedAt:null };
 
 /* ============================================================
    HELPERS
@@ -16,47 +16,81 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SEV_TONE = {CRITICAL:'crit',HIGH:'warn',MEDIUM:'info',LOW:''};
 const ST_TONE = {OPEN:'',INVESTIGATING:'warn',ACKNOWLEDGED:'warn',PROPOSED:'info',VALID:'ok',VERIFIED:'ok',STALE:'warn',PARTIAL:'warn',INVALID:'crit',
-  DRAFT_CREATED:'ok',VALIDATED_ONLY:'info',DRAFT_UNAPPROVED:'crit',BLOCKED_DATA_QUALITY:'crit',BUNDLED_SAMPLE:'warn',IMPORTED_UNVERIFIED:'info',
+  DRAFT_CREATED:'ok',VALIDATED_ONLY:'info',DRAFT_UNAPPROVED:'info',BLOCKED_DATA_QUALITY:'crit',BUNDLED_SAMPLE:'warn',IMPORTED_UNVERIFIED:'info',
   BREACH:'crit',WATCH:'warn',OK:'ok',CONSTRAINT:'crit',EXEMPT:''};
-const LABELS = {DRAFT_UNAPPROVED:'Draft, not approved',BLOCKED_DATA_QUALITY:'Checks failed',BUNDLED_SAMPLE:'Sample data',
-  IMPORTED_UNVERIFIED:'Not independently checked',CONSTRAINT:'Below floor',VALID:'Passes',VERIFIED:'Passes',STALE:'Too old',PARTIAL:'Incomplete',INVALID:'Not usable',DRAFT_CREATED:'Draft created',VALIDATED_ONLY:'Validated only'};
-const label = s => LABELS[s] || (String(s).charAt(0) + String(s).slice(1).toLowerCase()).replace(/_/g,' ');
-const tag = (s, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(label(s))}</span>`;
-const sevTag = s => s==null ? '<span class="tag" title="The engine does not assign severity; the committee does"><span class="dot hollow"></span>Severity pending</span>' : tag(s, SEV_TONE[s]);
+const LABELS = {OPEN:()=>tr('ui.open'),INVESTIGATING:()=>tr('ui.investigating'),ACKNOWLEDGED:()=>tr('ui.acknowledged'),RESOLVED:()=>tr('ui.resolved'),CLOSED:()=>tr('ui.closed'),PROPOSED:()=>tr('ui.requested'),DETECTED:()=>tr('ui.detected'),
+  DRAFT_UNAPPROVED:()=>tr('ui.draft'),BLOCKED_DATA_QUALITY:()=>tr('ui.checks_failed'),BUNDLED_SAMPLE:()=>tr('ui.sample_data'),IMPORTED_UNVERIFIED:()=>tr('ui.opened_from_a_file'),
+  CONSTRAINT:()=>tr('ui.below_cash_floor'),OK:()=>tr('ui.above_cash_floor'),VALID:()=>tr('ui.passed'),VERIFIED:()=>tr('ui.passed'),STALE:()=>tr('ui.too_old'),PARTIAL:()=>tr('ui.incomplete'),INVALID:()=>tr('ui.not_usable'),
+  DRAFT_CREATED:()=>tr('ui.draft_created'),VALIDATED_ONLY:()=>tr('ui.files_checked_only'),CRITICAL:()=>tr('ui.critical'),HIGH:()=>tr('ui.high'),MEDIUM:()=>tr('ui.medium'),LOW:()=>tr('ui.low')};
+const label = s => LABELS[s] ? LABELS[s]() : String(s);
+const badge = (text, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(text)}</span>`;
+const tag = (s, tone, dot=true) => badge(label(s), tone, dot);
+const sevTag = s => s==null ? badge(tr('ui.not_rated'), '') : tag(s, SEV_TONE[s]);
 const stTag  = s => tag(s, ST_TONE[s] ?? '');
-const pp = v => (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(2) + ' pp';
-const pct = v => `${(+v).toFixed(2)}%`;
-/* Amounts: same rule as src/cio_agent/amounts.py (tests compare them). From one billion, "1.50B XAF", with the exact amount when it differs. */
-const AMT_UNITS = [[1e6,'M'],[1e9,'B'],[1e12,'T']];
-const amtShort = n => { for(const [u,l] of AMT_UNITS){ const s = (Math.abs(n)/u).toFixed(2); if(+s < 1000 || l==='T') return { s, u, l }; } };
-const moneyM = n => { const { s, l } = amtShort(n); return (n<0?'-':'') + s + l; };
-const amtParts = n => { const w = Math.round(n).toLocaleString('en-US'); if(Math.floor(Math.abs(n)+.5) < 1e9) return [w,'']; const { s, u } = amtShort(n); return [moneyM(n), Math.abs(n) === Math.round(+s*100)*(u/100) ? '' : ` (${w})`]; };
-const money = n => { const [a,b] = amtParts(n); return `${a} ${DB.reporting.currency}${b}`; };
-const amount = n => amtParts(n).join('');
-const scenLabel = st => [st.outflowMultiplier!==1?`outflows ×${st.outflowMultiplier}`:null, st.inflowHaircutPct?`inflows −${st.inflowHaircutPct}%`:null].filter(Boolean).join(' · ') || 'flows unchanged';
+const pp = v => FMT.points(v);
+const pct = v => FMT.pct(v, true);
+const money = n => FMT.money(n);
+const moneyM = n => FMT.short(n);
+const scenLabel = st => [st.outflowMultiplier!==1?tr('ui.outflows_x', {x:FMT.times(st.outflowMultiplier)}):null, st.inflowHaircutPct?tr('ui.inflows_x', {x:FMT.num(-st.inflowHaircutPct)+FX.NB+'%'}):null].filter(Boolean).join(' · ') || tr('ui.flows_unchanged');
+/* Names of the three standard scenarios; any other name comes from the settings and is quoted as it is. */
+const scenName = n => ({'Capital calls +50%':()=>tr('ui.capital_calls_50'),'Distributions withheld':()=>tr('ui.distributions_withheld'),'Combined':()=>tr('ui.combined')}[n]?.() ?? n);
 const short = h => h && h.length > 20 ? h.slice(0,8) + '…' + h.slice(-4) : h;
-const plural = (n, one, many) => `${n} ${n===1?one:(many||one+'s')}`;
 const OPEN_STATES = ['OPEN','INVESTIGATING'];
 
-const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function parseD(s){
-  let m = String(s).match(/(\d{1,2}) (\w{3}) (\d{4})/); if(m) return Date.UTC(+m[3], MONTHS.indexOf(m[2]), +m[1]);
-  m = String(s).match(/(\d{4})-(\d{2})-(\d{2})/);       if(m) return Date.UTC(+m[1], +m[2]-1, +m[3]);
-  return null;
-}
+function parseD(s){ const d = FX.ymd(s); return d ? Date.UTC(d[0], d[1]-1, d[2]) : null; }
 const asOf = () => parseD(DB.reporting.asOf);
 const daysAfterCutoff = s => { const d = parseD(s); return d==null ? null : Math.round((d-asOf())/864e5); };
-const fmtDay = s => { const d = parseD(s); if(d==null) return s ?? '—'; const x = new Date(d); return `${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]}`; };
-const fmtPeriod = () => { const [a,b] = DB.reporting.period.split(/ to | – /); const A=parseD(a), B=parseD(b); if(A==null||B==null) return DB.reporting.period; const x=new Date(A), y=new Date(B); return `${x.getUTCDate()}–${y.getUTCDate()} ${MONTHS[y.getUTCMonth()]} ${y.getUTCFullYear()}`; };
-const fmtH = h => h==null ? '—' : h < 72 ? `${(Math.round(h*10)/10)}h` : `${Math.round(h)}h (${(h/24).toFixed(1)}d)`;
+const fmtDay = s => FMT.day(s);
+const periodOf = p => { const [a,b] = String(p ?? '').split(/ to | – /); return FMT.period(a, b); };
+const fmtPeriod = () => periodOf(DB.reporting.period);
+const fmtH = h => FMT.age(h);
+
+/* ============================================================
+   FINDINGS IN WORDS
+   Built from the rule and its figures. A text that comes from the user's files is quoted in a labelled field, never put
+   inside a sentence (docs/EDITORIAL.md, section 2).
+   ============================================================ */
+const rowName = e => String(e.facts?.input_rows ?? '').replace(/^[a-z_]+ = /, '');
+const listOf = a => a.join(', ');
+const matName = m => ({HIGH:()=>tr('ui.high_2'),MEDIUM:()=>tr('ui.medium_2'),LOW:()=>tr('ui.low_2'),CRITICAL:()=>tr('ui.critical_2')}[m]?.() ?? '');
+const FIND = {
+  allocation_band: { title:e=>tr('ui.asset_allocation_outside_range', {asset:rowName(e)}), view:e=>tr('ui.asset_outside_range', {asset:rowName(e)}), ask:e=>tr('ui.policy_breach_asset', {asset:rowName(e)}),
+    reason:e=>tr('ui.asset_current_against_a_range_of_range', {asset:rowName(e), current:FMT.pct(e.facts.weight_pct), range:FMT.span(e.facts.min_pct, e.facts.max_pct)}), next:()=>tr('ui.assess_the_options'), authority:()=>tr('ui.investment_policy_committee'),
+    observed:e=>FMT.pct(e.facts.weight_pct, true), permitted:e=>FMT.span(e.facts.min_pct, e.facts.max_pct),
+    dev:e=>{ const f=e.facts, up=f.weight_pct>f.max_pct; return [up?tr('ui.x_above_maximum', {x:FMT.points(f.weight_pct-f.max_pct).replace('+','')}):tr('ui.x_below_minimum', {x:FMT.points(f.min_pct-f.weight_pct).replace('+','')}), tr('ui.x_from_target_y', {x:FMT.points(f.drift_pp), y:FMT.one(f.target_pct)})]; } },
+  concentration_cap: { title:e=>tr('ui.asset_above_the_concentration_cap', {asset:rowName(e)}), ask:e=>tr('ui.concentration_cap_asset', {asset:rowName(e)}),
+    reason:e=>tr('ui.asset_current_against_a_concentration_cap', {asset:rowName(e), current:FMT.pct(e.facts.weight_pct), cap:FMT.one(e.facts.cap_pct)}), next:()=>tr('ui.review_the_exposure_and_the_limits_that_ap'), authority:()=>tr('ui.investment_policy_committee'),
+    observed:e=>FMT.pct(e.facts.weight_pct, true), permitted:e=>'≤ '+FMT.one(e.facts.cap_pct), dev:e=>[tr('ui.x_above_the_cap', {x:FMT.points(e.facts.weight_pct-e.facts.cap_pct).replace('+','')})] },
+  liquidity_floor: { title:e=>tr('ui.cash_below_floor_on_date', {date:FMT.dayYear(rowName(e))}), view:e=>tr('ui.cash_below_floor_on_date', {date:FMT.day(rowName(e))}), ask:()=>tr('ui.cash_shortfall_to_review'),
+    reason:e=>tr('ui.projected_cash_of_cash_against_a_cash_floo', {cash:money(e.facts.projected_cash), floor:money(e.facts.floor)}), next:()=>tr('ui.validate_the_forecast_and_prepare_funding'), authority:()=>tr('ui.local_policy'), owner:()=>tr('ui.treasury_cio'),
+    observed:e=>money(e.facts.projected_cash), permitted:e=>'≥ '+money(e.facts.floor), dev:e=>[tr('ui.x_against_the_cash_floor', {x:FMT.signed(e.facts.projected_cash-e.facts.floor)})] },
+  compliance_register: { title:e=>tr('ui.compliance_item_materiality_materiality', {materiality:matName(e.materiality)}), reason:()=>null, next:()=>tr('ui.assign_an_owner_and_a_remediation_plan'), authority:()=>tr('ui.compliance'),
+    observed:()=>null, permitted:()=>null, dev:()=>[], quotes:e=>[[tr('ui.description_from_file'), e.risk],[tr('ui.observed_from_file'), e.observed],[tr('ui.limit_from_file'), e.permitted]] },
+  manager_watchlist: { title:()=>tr('ui.manager_on_watch_list'), reason:()=>null, next:e=>fileAction(e)?null:tr('ui.request_further_information'), authority:()=>tr('ui.manager_oversight'),
+    observed:()=>null, permitted:()=>null, dev:()=>[], quotes:e=>[[tr('ui.manager'), rowName(e)],[tr('ui.status_from_file'), String(e.observed).replace(/^Watch list · /,'')],[tr('ui.note_from_file'), e.risk],[tr('ui.next_step_from_file'), fileAction(e)]] }
+};
+const fileAction = e => e.action && e.action !== 'Request further evidence' ? e.action : null;   /* the engine's own default is not a quote */
+const FIND_RAW = { title:e=>e.title, reason:()=>null, next:()=>null, authority:()=>null, observed:e=>e.observed, permitted:e=>e.permitted, dev:e=>[e.deviation], quotes:e=>[[tr('ui.description_from_file'), e.risk],[tr('ui.next_step_from_file'), e.action]] };
+const findOf = e => FIND[e.rule] && (FIND[e.rule].quotes || e.facts) ? FIND[e.rule] : FIND_RAW;
+const excTitle = e => findOf(e).title(e);
+const viewLabel = e => (findOf(e).view || findOf(e).title)(e);
+const quotesOf = e => (findOf(e).quotes?.(e) || []).filter(([,v]) => v != null && String(v).trim() !== '');
+const ownerName = (o, e) => e && findOf(e).owner ? findOf(e).owner(e) : o === 'Investment Committee' ? tr('ui.investment_committee') : o;
+const findingOf = r => DB.exceptions.find(x => x.id === r.linked);
+const itemLabel = r => { const e = findingOf(r); return e ? (findOf(e).ask || findOf(e).title)(e) : r.item; };
+const authorityOf = r => { const e = findingOf(r); return (e && findOf(e).authority(e)) || r.authority; };
+const quoteHtml = q => q.map(([k,v]) => `<div><div class="k">${esc(k)}</div><div class="v" data-quote>“${esc(v)}”</div></div>`).join('');
+const quoteLine = e => { const q = quotesOf(e).find(([k]) => k === tr('ui.description_from_file')) || quotesOf(e)[0]; return q ? `<span class="q">${esc(q[0])} <span data-quote>“${esc(q[1])}”</span></span>` : ''; };
+const catName = c => ({Allocation:()=>tr('ui.allocation'),Concentration:()=>tr('ui.concentration'),Liquidity:()=>tr('ui.liquidity'),Compliance:()=>tr('ui.compliance'),'Manager Oversight':()=>tr('ui.manager_oversight')}[c]?.() ?? c);
+const sourceName = s => ({'uploaded by the user to the local workspace':()=>tr('ui.added_by_the_user'),'generated by the local workspace':()=>tr('ui.added_by_the_workspace')}[s]?.() ?? s);
 
 function toast(msg){
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove('show'), 2600);
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._h); el._h = setTimeout(()=>el.classList.remove('show'), 2600);
 }
 function copyText(txt, what){
-  const fail = () => toast('The browser blocked copying. Select the text and copy it manually.');
-  try{ navigator.clipboard.writeText(txt).then(()=>toast(`Copied ${what || txt.slice(0,32)}`)).catch(fail); }catch(_){ fail(); }
+  const fail = () => toast(tr('ui.the_browser_blocked_copying_select_the_tex'));
+  try{ navigator.clipboard.writeText(txt).then(()=>toast(tr('ui.copied_what', {what: what || txt.slice(0,32)}))).catch(fail); }catch(_e){ fail(); }
 }
 
 /* ============================================================
@@ -77,15 +111,16 @@ const provisionalBy = e => sourcesOf(e).filter(f=>V.failingFiles.includes(f));
 const liqFiles = () => ['liquidity.csv','portfolio.csv'].filter(f=>DB.inputs.some(i=>i.file===f));
 const liqProvisional = () => liqFiles().some(f=>V.failingFiles.includes(f));
 const checkOf = f => V.checks.find(c=>c.file===f);
-const failText = c => c.ageIssue ? c.ageIssue
-  : c.hashed==='FAIL' ? 'not the file that was declared'
-  : c.schema==='FAIL' ? 'not in the expected format'
-  : c.computed==='STALE' ? `${fmtH(c.ageH)} old at cutoff against a ${DB.validationPolicy.freshnessMaxH}h limit`
-  : c.computed==='PARTIAL' ? `${c.pct}% complete` : 'failing validation';
+const AGE_ISSUE = { 'reporting cutoff timestamp is unreadable':()=>tr('ui.data_cutoff_unreadable'), 'as-of timestamp is unreadable':()=>tr('ui.date_unreadable'), 'as-of timestamp is later than the data cutoff':()=>tr('ui.dated_after_the_data_cutoff') };
+const failText = c => c.ageIssue ? AGE_ISSUE[c.ageIssue]?.() ?? c.ageIssue
+  : c.hashed==='FAIL' ? tr('ui.not_the_file_that_was_declared')
+  : c.schema==='FAIL' ? tr('ui.not_in_the_expected_format')
+  : c.computed==='STALE' ? tr('ui.age_old_at_the_cutoff_limit_limit', {age:fmtH(c.ageH), limit:fmtH(DB.validationPolicy.freshnessMaxH)})
+  : c.computed==='PARTIAL' ? tr('ui.x_complete', {x:FMT.one(c.pct)}) : tr('ui.check_failed');
 const VSTATE_TEXT = {
-  BLOCKED_DATA_QUALITY: () => `${plural(V.failing.length,'input')} fail validation. Findings stay visible for investigation; nothing may be presented as verified.`,
-  BUNDLED_SAMPLE:       () => 'A real engine run on the synthetic sample, embedded when the page was built. Re-run the engine to reproduce it.',
-  IMPORTED_UNVERIFIED:  () => 'Imported result: structurally validated, provenance not independently verified.'
+  BLOCKED_DATA_QUALITY: () => trn('ui.1_file_failed_its_checks_n_files_failed_th', V.failing.length),
+  BUNDLED_SAMPLE:       () => tr('ui.engine_run_on_the_synthetic_sample_embedde'),
+  IMPORTED_UNVERIFIED:  () => SOURCE.kind==='local' ? tr('ui.engine_run_on_this_computer_on_the_files_a') : tr('ui.opened_from_a_file_its_format_was_checked')
 };
 
 async function sha256Hex(buf){
@@ -95,35 +130,37 @@ async function sha256Hex(buf){
 }
 async function loadFile(file){
   if(!file) return;
-  if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:`File is ${(file.size/1048576).toFixed(1)} MB; the limit is 5 MB`}]); return; }
+  if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:tr('ui.larger_than_5_mb')}]); return; }
   const buf = await file.arrayBuffer();
   let data;
   try{ data = JSON.parse(new TextDecoder().decode(buf)); }
-  catch(err){ showErrors(file.name, [{p:'$', m:'Not valid JSON: ' + err.message}]); return; }
+  catch(err){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
   const errs = checkSchema(data);
   if(errs.length){ showErrors(file.name, errs); return; }
   const prevDB = DB, prevSource = SOURCE; DB = data; SOURCE = {kind:'imported'};
   let hard = [];
-  try{ const tmpV = validate(); hard = tmpV.contract.filter(c=>c.level==='error' && c.violations.length).flatMap(c=>c.violations.map(m=>({p:c.id, m:`${c.desc}: ${m}`}))); }
-  catch(err){ hard = [{p:'$', m:'Invariant checks could not run: ' + err.message}]; }
+  try{ const tmpV = validate(); hard = tmpV.contract.filter(c=>c.level==='error' && c.violations.length).flatMap(c=>c.violations.map(m=>({p:c.id, m:`${ruleDesc(c.id)}: ${m}`}))); }
+  catch(err){ hard = [{p:'$', m:tr('ui.the_checks_could_not_be_carried_out')}]; }
   DB = prevDB; SOURCE = prevSource; validate();
   if(hard.length){ showErrors(file.name, hard); return; }
   DB = data;
   SOURCE = { kind:'imported', name:file.name, bytes:buf.byteLength, sha256: await sha256Hex(buf), loadedAt:new Date().toISOString().slice(0,19).replace('T',' ') + ' UTC' };
   MODE = 'app'; resetState();
-  toast(`Opened ${file.name}: its format is valid; where it comes from is not checked`);
+  toast(tr('ui.opened_name', {name:file.name}));
   goto('data');
 }
 function revertBundled(){
   DB = JSON.parse(JSON.stringify(BUNDLED));
-  SOURCE = { kind:'bundled', name:'Bundled sample run (data/sample)', bytes:null, sha256:null, loadedAt:null };
-  resetState(); toast('Back to the sample'); render();
+  SOURCE = { kind:'bundled', name:'data/sample', bytes:null, sha256:null, loadedAt:null };
+  resetState(); toast(tr('ui.back_to_the_sample')); render();
 }
 function showErrors(name, errs){
-  $('#err-sub').textContent = `${name} · ${plural(errs.length,'problem')}`;
-  $('#err-list').innerHTML = errs.slice(0,40).map(e=>`<div class="err-row"><span class="p">${esc(e.p)}</span><span>${esc(e.m)}</span></div>`).join('') + (errs.length>40?`<p class="note">${errs.length-40} more not shown.</p>`:'');
+  $('#err-sub').textContent = `${name} · ${trn('ui.1_problem_n_problems', errs.length)}`;
+  $('#err-list').innerHTML = errs.slice(0,40).map(e=>`<div class="err-row"><span class="p">${esc(e.p)}</span><span>${esc(e.m)}</span></div>`).join('') + (errs.length>40?`<p class="note">${tr('ui.n_more_not_shown', {n:FMT.count(errs.length-40)})}</p>`:'');
   openOverlay('#err-sheet');
 }
+/* Rule descriptions by identifier; the messages of a failing rule are technical and stay as produced. */
+const ruleDesc = id => tr('rule.' + id);
 const contractTemplate = () => JSON.stringify(BUNDLED, null, 2);
 
 /* ============================================================
@@ -133,14 +170,15 @@ const drift = p => ({ d: p.drift, breach: p.status==='BREACH', near: p.status===
 const allocDomain = () => Math.max(50, Math.ceil(Math.max(...DB.policy.map(p=>Math.max(p.max,p.current)))/10)*10);
 function rangebar(p){
   const {breach, near} = drift(p), D = allocDomain(), at = v => (v/D*100).toFixed(2)+'%';
-  return `<div class="rb ${breach?'breach':near?'near':''}" role="img" aria-label="Permitted band ${p.min}% to ${p.max}%, target ${p.target}%, current ${pct(p.current)}">
+  return `<div class="rb ${breach?'breach':near?'near':''}" role="img" aria-label="${esc(tr('ui.range_range_target_target_current_weight_c', {range:FMT.span(p.min,p.max), target:FMT.one(p.target), current:pct(p.current)}))}">
     <div class="band" style="left:${at(p.min)};width:${at(p.max-p.min)}"></div>
     <div class="tgt" style="left:${at(p.target)}"></div>
     <div class="cur" style="left:${at(p.current)}"></div>
   </div>`;
 }
-const bandTag = p => p.status==='BREACH' ? tag('Breach','crit') : p.status==='WATCH' ? tag('Watch','warn') : tag('Within','ok');
-const provTag = e => { const f = provisionalBy(e); return f.length ? `<span class="tag warn" title="Depends on ${esc(f.join(', '))}, which fails its checks"><span class="dot warn"></span>Provisional</span>` : ''; };
+const bandTag = p => p.status==='BREACH' ? badge(tr('ui.breach'),'crit') : p.status==='WATCH' ? badge(tr('ui.watch'),'warn') : badge(tr('ui.within_range'),'ok');
+const capTag = over => over ? badge(tr('ui.breach'),'crit') : badge(tr('ui.below_the_cap'),'ok');
+const provTag = e => { const f = provisionalBy(e); return f.length ? `<span class="tag warn" title="${esc(tr('ui.depends_on_a_file_that_failed_its_checks_f', {files:f.join(', ')}))}"><span class="dot warn"></span>${tr('ui.provisional')}</span>` : ''; };
 
 /* ============================================================
    SHELL
@@ -155,37 +193,31 @@ const ICONS = {
   system:'<path d="M12 3l8 4.5-8 4.5-8-4.5z"/><path d="M4 12l8 4.5 8-4.5"/><path d="M4 16.5l8 4.5 8-4.5"/>'
 };
 const icon = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[k]}</svg>`;
-const NAV = [
-  ['Monitor', [['overview','Overview'],['exceptions','Exceptions'],['policy','Policy & limits']]],
-  ['Report',  [['briefing','IC briefing']]],
-  ['Evidence',[['data','Data quality']]]
+const NAV = () => [
+  [tr('ui.monitor'), [['overview',tr('ui.overview')],['exceptions',tr('ui.findings_register')],['policy',tr('ui.policy_and_limits')]]],
+  [tr('ui.report'),  [['briefing',tr('ui.committee_briefing')]]],
+  [tr('ui.files'),[['data',tr('ui.data_checks')]]]
 ];
-const PAGE_NAME = Object.fromEntries([...NAV, ['Details', DETAIL_PAGES]].flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
+const PAGE_NAME = () => Object.fromEntries([...NAV(), [tr('ui.details'), DETAIL_PAGES()]].flatMap(([g,items])=>items.map(([k,l])=>[k,[g,l]])));
 
 function renderShell(){
   const openCount = DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length;
-  $('#nav').innerHTML = (typeof reviewsNav==='function' ? reviewsNav() : '') + NAV.map(([g,items])=>`
+  $('#nav').innerHTML = (typeof reviewsNav==='function' ? reviewsNav() : '') + NAV().map(([g,items])=>`
     <div class="nav-group"><div class="nav-label">${g}</div>
       ${items.map(([k,l])=>`<button class="nav-item ${k===currentRoute?'active':''}" data-nav="${k}" aria-current="${k===currentRoute?'page':'false'}">
         ${icon(k)}<span>${esc(l)}</span>${k==='exceptions'?`<span class="count">${openCount}</span>`:k==='data'&&V.failing.length?`<span class="count t-crit">${V.failing.length}</span>`:''}
       </button>`).join('')}
-    </div>`).join('') + (SETUP.server ? '' : `<div class="nav-group"><button class="nav-item" data-su-new>${icon('system')}<span>New review</span></button></div>`);
-  const [g,l] = PAGE_NAME[currentRoute];
+    </div>`).join('') + (SETUP.server ? '' : `<div class="nav-group"><button class="nav-item" data-su-new>${icon('system')}<span>${tr('ui.new_review')}</span></button></div>`);
+  const [g,l] = PAGE_NAME()[currentRoute];
   $('#crumbs').innerHTML = `<span>${g}</span><span>/</span><b>${esc(l)}</b>`;
-  $('#ws-run').textContent = `${DB.reporting.institution || 'Review'} · review ${fmtPeriod()}`;
-  $('#ws-period').innerHTML = [SOURCE.kind==='bundled' ? '<span class="t-warn">Sample data</span>' : SOURCE.kind==='imported' ? 'Opened from a file' : '',
-    V.failing.length ? `<span class="t-crit">Checks failed: ${esc(V.failingFiles.join(', '))}</span>` : ''].filter(Boolean).join('<br>');
+  $('#ws-run').textContent = `${DB.reporting.institution || tr('ui.review')} · ${fmtPeriod()}`;
+  $('#ws-period').innerHTML = [SOURCE.kind==='bundled' ? `<span class="t-warn">${tr('ui.sample_data')}</span>` : SOURCE.kind==='imported' ? tr('ui.opened_from_a_file') : '',
+    V.failing.length ? `<span class="t-crit">${tr('ui.checks_failed')}: ${esc(V.failingFiles.join(', '))}</span>` : ''].filter(Boolean).join('<br>');
   if($('#details').classList.contains('open')) renderDetails();
 }
-/* "Private Equity outside its range": the title of a finding, in words for a button. */
-/* Title of a review item: the finding's words instead of its identifier. */
-const itemLabel = r => { const e = DB.exceptions.find(x => x.id === r.linked); return e ? String(r.item).split(e.id).join(e.title) : r.item; };
-const viewLabel = e => e.title.replace(/ allocation outside permitted range$/, ' outside its range').replace(/ above asset-class concentration cap$/, ' above its cap')
-  .replace(/^Projected cash below floor on (\S+)$/, (_, d) => `Cash below the floor on ${fmtDay(d)}`);
 const srcState = () => (V.state==='BUNDLED_SAMPLE' ? '' : stTag(V.state)) + sourceLine();
-const foot = () => `<div class="foot"><span>${SOURCE.kind==='bundled' ? 'Sample data: invented figures' : SOURCE.kind==='local' ? 'Based on your files' : 'Opened from a file'}; figures not independently checked · Draft, not approved</span>
-  <span>Decision support only · no trade, no formal approval</span></div>`;
-const sourceLine = () => SOURCE.kind==='bundled' ? `<span class="tag warn"><span class="dot warn"></span>Sample data</span>` : SOURCE.kind==='imported' ? `<span class="tag info"><span class="dot info"></span>Opened from a file</span>` : '';
+const foot = () => `<div class="foot"><span>${tr('ui.decision_support_figures_come_from_your_fi')}</span></div>`;
+const sourceLine = () => SOURCE.kind==='bundled' ? badge(tr('ui.sample_data'),'warn') : SOURCE.kind==='imported' ? badge(tr('ui.opened_from_a_file'),'info') : '';
 
 /* ============================================================
    DERIVED FACTS (counts only; every figure comes from the run output)
@@ -210,45 +242,49 @@ function facts(){
 /* ============================================================
    01 — OVERVIEW
    ============================================================ */
+function headline(F){
+  const vp = DB.validationPolicy, out = [], say = (key, n, fem) => out.push(trn(key, n, { w: FMT.words(n, fem) }));
+  if(F.allocBreaches.length) say('head.allocation', F.allocBreaches.length, true);
+  if(F.concBreaches.length) say('head.concentration', F.concBreaches.length, true);
+  if(F.constraints.length) out.push(tr('head.cash', { floor:money(vp.liquidityFloor), date:FMT.day(F.constraints[0].period) }));
+  if(F.highCompliance.length) say('head.compliance', F.highCompliance.length, false);
+  return out;
+}
+const decSaid = () => decProgress() || tr('ui.none_recorded');
+const decCount = () => DEC.data ? (decOk() ? tr('ui.a_of_b_recorded', { a: FMT.count(DEC.data.decided), b: FMT.count(DEC.data.total) }) : decProgress()) : decProgress() || tr('ui.a_of_b_recorded', { a: FMT.count(0), b: FMT.count(DB.reviewQueue.length) });
 function renderOverview(){
   const F = facts(), vp = DB.validationPolicy;
   const cleared = V.checks.length - V.failing.length;
-  const parts = [];
-  if(F.allocBreaches.length) parts.push(`${F.allocBreaches.map(p=>p.asset).join(', ')} outside ${F.allocBreaches.length===1?'its':'their'} permitted range`);
-  if(F.concBreaches.length) parts.push(`${F.concBreaches.map(p=>p.asset).join(', ')} above the concentration cap`);
-  if(F.constraints.length) parts.push(`projected cash below the ${moneyM(vp.liquidityFloor)} floor from ${fmtDay(F.constraints[0].period)}`);
-  if(F.highCompliance.length) parts.push(plural(F.highCompliance.length, 'high-materiality compliance item'));
-  const alarm = parts.length > 0;
-  const sentence = alarm ? parts.join('; ') + '.' : 'No allocation breach, liquidity constraint or high-materiality compliance item in this run.';
+  const parts = headline(F), alarm = parts.length > 0;
+  const liqCol = FMT.column(F.stress.flatMap(s=>[s.lowestCash, s.fundingGap]));
 
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Reporting period ${fmtPeriod()}</span></div>
-      <h1 class="title">Portfolio overview</h1>
-      <p class="lede">${esc(DB.reporting.institution || '')}${DB.reporting.institution?' · ':''}where the portfolio stands against policy, what needs a decision, and how far the underlying data can be trusted.</p>
+      <div class="eyebrow">${sourceLine()}<span>${tr('ui.reporting_period_period', {period:fmtPeriod()})}</span></div>
+      <h1 class="title">${tr('ui.portfolio_overview')}</h1>
+      <p class="lede">${tr('ui.position_against_policy_decisions_required')}</p>
     </div>
     <div class="actions">
-      <button class="btn ghost" data-tour-open>Take the guide</button>
-      <button class="btn" data-goto="exceptions">Open exception register</button>
-      <button class="btn primary" data-goto="briefing">Review IC briefing</button>
+      <button class="btn ghost" data-tour-open>${tr('ui.open_guide')}</button>
+      <button class="btn" data-goto="exceptions">${tr('ui.open_findings_register')}</button>
+      <button class="btn primary" data-goto="briefing">${tr('ui.review_the_briefing')}</button>
     </div>
   </div>
 
   <section class="summary ${alarm?'alarm':'calm'}" ${alarm?'role="alert"':''}>
     <div>
-      <div class="k"><span class="dot ${alarm?'':'ok'}"></span>${alarm?'Requires Investment Committee review':'Within policy'}</div>
-      <div class="s">${esc(sentence.charAt(0).toUpperCase()+sentence.slice(1))}</div>
+      <div class="k"><span class="dot ${alarm?'':'ok'}"></span>${alarm?tr('head.required'):tr('head.within')}</div>
+      <div class="s">${esc(alarm ? parts.join(' ') : tr('head.calm'))}</div>
       <p class="d">
-        ${F.allocBreaches.map(p=>`${esc(p.asset)} is at <b>${pct(p.current)}</b> against a ${pct(p.min)} – ${pct(p.max)} range.`).join(' ')}
-        ${F.constraints.length?`Projected cash falls to <b>${money(F.lowest.projectedCash)}</b> against a ${money(vp.liquidityFloor)} floor${F.liqExc?` (<a href="#" data-goto-exc="${esc(F.liqExc.id)}">view the finding</a>)`:''}.`:''}
-        ${F.worstStress?`Under the <b>${esc(F.worstStress.name)}</b> stress scenario, projected cash reaches <b>${money(F.worstStress.lowestCash)}</b>${F.worstStress.lowestCash<0?', below zero':''}.`:''}
-        ${plural(DB.reviewQueue.length,'item')} proposed for human review; ${decProgress()?esc(decProgress()):'none approved'}.
-        ${V.failing.length?`<b class="t-warn">Checks failed:</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span> is ${esc(failText(c))}`).join('; ')}. Dependent findings are provisional.`:''}
+        ${F.allocBreaches.map(p=>`${esc(tr('ui.asset_current_range_range', {asset:p.asset, current:FMT.pct(p.current), range:FMT.span(p.min,p.max)}))}`).join(' ')}
+        ${F.worstStress?esc(tr('ui.amount_under_the_stress_scenario_name', {amount:money(F.worstStress.lowestCash), name:scenName(F.worstStress.name)})):''}
+        <span id="dec-line">${trn('ui.no_decision_requested_1_decision_requested_2', DB.reviewQueue.length)}, ${esc(decSaid())}.</span>
+        ${V.failing.length?`<b class="t-warn">${tr('ui.checks_failed')}.</b> ${V.failing.map(c=>`<span class="mono">${esc(c.file)}</span>: ${esc(failText(c))}`).join('; ')}. ${tr('ui.the_findings_that_depend_on_it_are_provisi')}`:''}
       </p>
     </div>
     <div class="actions" style="flex-direction:column;align-items:stretch">
-      ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">View: ${esc(viewLabel(e))}</button>`).join('')}
+      ${F.ex.slice(0,2).map(e=>`<button class="btn sm" data-goto-exc="${esc(e.id)}">${esc(viewLabel(e))}</button>`).join('')}
     </div>
   </section>
 
@@ -257,113 +293,111 @@ function renderOverview(){
   ${analystCard()}
 
   <div class="stats">
-    <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>Open findings</span><span class="v">${F.ex.length}</span><span class="x">${F.highCompliance.length} high · ${F.unrated.length} severity pending</span></button>
-    <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>Allocation breaches</span><span class="v">${F.allocBreaches.length}</span><span class="x">${F.watch.length} on watch · ${F.concBreaches.length} above cap</span></button>
-    <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>Lowest projected cash</span><span class="v">${moneyM(F.lowest.projectedCash)}</span><span class="x">Floor ${moneyM(vp.liquidityFloor)} ${esc(DB.reporting.currency)} · ${fmtDay(F.lowest.period)}${liqProvisional()?' · provisional':''}</span></button>
-    <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>Files passing their checks</span><span class="v">${cleared}<span class="mut3" style="font-size:22px">/${V.checks.length}</span></span><span class="x">${V.failing.length?`${V.failing.length} failing`:'All checks pass'}</span></button>
-    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>Decisions proposed</span><span class="v">${DB.reviewQueue.length}</span><span class="x" id="dec-progress">${decProgress()?esc(decProgress()):'0 approved'} · draft, not approved</span></button>
+    <button class="stat" data-goto="exceptions"><span class="l"><span class="dot ${F.ex.length?'warn':'ok'}"></span>${tr('ui.open_findings')}</span><span class="v">${FMT.count(F.ex.length)}</span><span class="x">${tr('ui.a_high_materiality_b_not_rated', {a:FMT.count(F.highCompliance.length), b:FMT.count(F.unrated.length)})}</span></button>
+    <button class="stat" data-goto="policy"><span class="l"><span class="dot ${F.allocBreaches.length?'crit':'ok'}"></span>${tr('ui.allocation_breaches')}</span><span class="v">${FMT.count(F.allocBreaches.length)}</span><span class="x">${tr('ui.a_on_watch_b_above_the_cap', {a:FMT.count(F.watch.length), b:FMT.count(F.concBreaches.length)})}</span></button>
+    <button class="stat" ${F.liqExc?`data-goto-exc="${esc(F.liqExc.id)}"`:'data-goto="policy"'}><span class="l"><span class="dot ${F.constraints.length?'crit':'ok'}"></span>${tr('ui.lowest_projected_cash')}</span><span class="v">${esc(moneyM(F.lowest.projectedCash))}</span><span class="x">${tr('ui.cash_floor_floor', {floor:esc(money(vp.liquidityFloor))})} · ${FMT.day(F.lowest.period)}${liqProvisional()?` · ${tr('ui.provisional_2')}`:''}</span></button>
+    <button class="stat" data-goto="data"><span class="l"><span class="dot ${V.failing.length?'crit':'ok'}"></span>${tr('ui.data_checks')}</span><span class="v">${FMT.count(cleared)}<span class="mut3" style="font-size:22px">/${FMT.count(V.checks.length)}</span></span><span class="x">${tr('ui.a_of_b_passed', {a:FMT.count(cleared), b:FMT.count(V.checks.length)})}</span></button>
+    <button class="stat" data-goto="briefing"><span class="l"><span class="dot info"></span>${tr('ui.decision_requests')}</span><span class="v">${FMT.count(DB.reviewQueue.length)}</span><span class="x" id="dec-progress">${esc(decCount())}</span></button>
   </div>
 
   <div class="grid">
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Allocation against policy</div><div class="card-s">Bar: permitted range · tick: target · dot: current weight</div></div>
-        <button class="btn ghost sm" data-goto="policy">Full policy</button></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.allocation_against_policy')}</div><div class="card-s">${tr('ui.bar_range_tick_target_dot_current_weight')}</div></div>
+        <button class="btn ghost sm" data-goto="policy">${tr('ui.open_policy')}</button></div>
       <div class="scroll-x"><table class="tbl tight">
-        <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Current</th><th class="num">Drift</th><th style="width:170px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
+        <thead><tr><th>${tr('ui.asset_class')}</th><th class="num">${tr('ui.target')}</th><th class="num">${tr('ui.current')}</th><th class="num">${tr('ui.drift')}</th><th style="width:170px">${tr('ui.range')} · ${FMT.span(0, allocDomain())}</th><th>${tr('ui.status')}</th></tr></thead>
         <tbody>${DB.policy.map((p,k)=>`<tr data-asset="${esc(p.asset)}" style="--k:${k}">
           <td class="nw">${esc(p.asset)}</td>
           <td class="num mut3">${pct(p.target)}</td>
           <td class="num" data-k="current">${pct(p.current)}</td>
           <td class="num ${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':'mut3'}">${pp(p.drift)}</td>
-          <td>${rangebar(p)}<div class="rb-scale"><span>${p.min}%</span><span>${p.max}%</span></div></td>
+          <td>${rangebar(p)}<div class="rb-scale"><span>${FMT.one(p.min)}</span><span>${FMT.one(p.max)}</span></div></td>
           <td data-k="status">${bandTag(p)}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
 
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Liquidity outlook</div><div class="card-s">Cumulative projected cash · line marks the ${money(vp.liquidityFloor)} floor</div></div>
-        ${liqProvisional()?'<span class="tag warn"><span class="dot warn"></span>Provisional</span>':''}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.liquidity_outlook')}</div><div class="card-s">${tr('ui.cumulative_projected_cash_cash_floor_floor', {floor:esc(money(vp.liquidityFloor))})}</div></div>
+        ${liqProvisional()?badge(tr('ui.provisional'),'warn'):''}</div>
       <div class="card-b"><div class="liq-wrap">${liqChart()}<div><div class="liq">
         ${DB.liquidity.map(l=>{ const bad = l.status==='CONSTRAINT', S = Math.max(vp.liquidityFloor*1.6, ...DB.liquidity.map(x=>x.projectedCash))*1.05; return `<div class="liq-row" data-period="${esc(l.period)}">
-          <div class="top"><span class="h">${fmtDay(l.period)} · net ${l.netFlow>=0?'+':'−'}${moneyM(Math.abs(l.netFlow))}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${moneyM(l.projectedCash)}</span></div>
-          <div class="liq-track" role="img" aria-label="${esc(l.period)} projected cash ${money(l.projectedCash)} against floor ${money(l.floor)}">
+          <div class="top"><span class="h">${FMT.day(l.period)} · ${tr('ui.net_flow_x', {x:esc(FMT.signed(l.netFlow))})}</span><span class="v ${bad?'t-crit':''}" data-k="projectedCash">${esc(moneyM(l.projectedCash))}</span></div>
+          <div class="liq-track" role="img" aria-label="${esc(tr('ui.date_projected_cash_cash_cash_floor_floor', {date:FMT.dayYear(l.period), cash:money(l.projectedCash), floor:money(l.floor)}))}">
             <div class="liq-fill ${bad?'bad':''}" style="width:${Math.max(0,Math.min(l.projectedCash/S*100,100))}%"></div>
             <div class="liq-min" style="left:${l.floor/S*100}%"></div>
           </div>
-          <div class="n">${esc(l.note||'')}${l.note?' · ':''}${bad?'below floor':'above floor'}</div></div>`;}).join('')}
+          <div class="n">${bad?tr('ui.below_cash_floor'):tr('ui.above_cash_floor')}${l.note?` · ${tr('ui.note_from_file')} <span data-quote>“${esc(l.note)}”</span>`:''}</div></div>`;}).join('')}
       </div>
-      ${F.stress.length?`<div class="card-s" style="margin:20px 0 4px">Stress scenarios · forecast flows scaled, same starting cash and floor</div>
-      <table class="tbl tight" style="margin:0"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">Gap to floor</th></tr></thead><tbody>
-      ${F.stress.map(st=>`<tr data-scenario="${esc(st.name)}"><td>${esc(st.name)}<div class="sub">${esc(scenLabel(st))}</div></td>
-        <td class="num ${st.lowestCash<0?'t-crit':st.firstBreach?'t-warn':''}" data-k="lowestCash">${moneyM(st.lowestCash)}</td>
-        <td class="num" data-k="fundingGap">${moneyM(st.fundingGap)}</td></tr>`).join('')}
-      </tbody></table>`:''}
-      <p class="note">Projected cash starts from the ${esc(DB.policy.find(p=>/cash/i.test(p.asset))?.asset||'cash')} market value; flows are forecasts, not settled cash.</p></div></div></div>
+      ${F.stress.length?`<div class="card-s" style="margin:20px 0 4px">${tr('ui.stress_scenarios_forecast_flows_scaled_sam')}</div>
+      <table class="tbl tight" style="margin:0"><thead><tr><th>${tr('ui.stress_scenario')}</th><th class="num">${tr('ui.lowest_cash')}<div class="sub">${esc(liqCol.header)}</div></th><th class="num">${tr('ui.gap_to_cash_floor')}<div class="sub">${esc(liqCol.header)}</div></th></tr></thead><tbody>
+      ${F.stress.map(st=>`<tr data-scenario="${esc(st.name)}"><td>${esc(scenName(st.name))}<div class="sub">${esc(scenLabel(st))}</div></td>
+        <td class="num ${st.lowestCash<0?'t-crit':st.firstBreach?'t-warn':''}" data-k="lowestCash">${esc(liqCol.cell(st.lowestCash))}</td>
+        <td class="num" data-k="fundingGap">${esc(liqCol.cell(st.fundingGap))}</td></tr>`).join('')}
+      </tbody></table>`:''}</div></div></div>
     </section>
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Findings</div><div class="card-s">First ${Math.min(4,F.ex.length)} of ${F.ex.length} in the register</div></div>
-        <button class="btn ghost sm" data-goto="exceptions">View all</button></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.findings')}</div><div class="card-s">${tr('ui.a_of_b', {a:FMT.count(Math.min(4,F.ex.length)), b:FMT.count(F.ex.length)})}</div></div>
+        <button class="btn ghost sm" data-goto="exceptions">${tr('ui.view_all')}</button></div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th>Finding</th><th class="num">Observed</th><th>Rating</th></tr></thead>
-        <tbody>${F.ex.length?'':'<tr><td colspan="3" class="mut">No findings in this run.</td></tr>'}${F.ex.slice(0,4).map(e=>`
+        <thead><tr><th>${tr('ui.finding')}</th><th class="num">${tr('ui.observed')}</th><th>${tr('ui.materiality')}</th></tr></thead>
+        <tbody>${F.ex.length?'':`<tr><td colspan="3" class="mut">${tr('ui.no_findings_in_this_review')}</td></tr>`}${F.ex.slice(0,4).map(e=>`
           <tr class="link" data-goto-exc="${esc(e.id)}">
-            <td>${esc(e.title)}<div class="sub">${esc(e.category)}${provisionalBy(e).length?' · <span class="t-warn">provisional</span>':''}</div></td>
-            <td class="num">${esc(e.observed)}</td>
+            <td>${esc(excTitle(e))}<div class="sub">${esc(catName(e.category))}${provisionalBy(e).length?` · <span class="t-warn">${tr('ui.provisional_2')}</span>`:''} ${quoteLine(e)}</div></td>
+            <td class="num">${obsHtml(e)}</td>
             <td>${sevTag(e.severity)}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Decision queue</div><div class="card-s">${decProgress()?`${esc(decProgress())} · decisions are recorded, never executed`:'Proposed only · nothing here is approved or executed'}</div></div>
-        <button class="btn ghost sm" data-goto="briefing" data-scroll-to="s7">In briefing</button></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.decision_requests')}</div><div class="card-s">${esc(decSaid())}</div></div>
+        <button class="btn ghost sm" data-goto="briefing" data-scroll-to="s7">${tr('ui.open_briefing')}</button></div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th>Item</th><th>Authority</th><th class="num">Due</th></tr></thead>
-        <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="3" class="mut">No decisions required.</td></tr>'}${DB.reviewQueue.map(r=>{ const dd = daysAfterCutoff(r.due); return `
+        <thead><tr><th>${tr('ui.decision_request')}</th><th>${tr('ui.authority')}</th><th class="num">${tr('ui.due')}</th></tr></thead>
+        <tbody>${DB.reviewQueue.length?'':`<tr><td colspan="3" class="mut">${tr('ui.no_decision_requested_2')}</td></tr>`}${DB.reviewQueue.map(r=>{ const dd = daysAfterCutoff(r.due), e = findingOf(r); return `
           <tr class="link" data-goto-exc="${esc(r.linked)}">
-            <td>${esc(itemLabel(r))}<div class="sub">${esc(r.owner)}</div></td>
-            <td class="mut">${esc(r.authority)}<div class="dec-cell">${decTag(r.id)}${decToggle(r.id)}</div></td>
-            <td class="num ${dd!==null&&dd<=4?'t-warn':''}">${fmtDay(r.due)}${dd!==null?`<div class="sub">cutoff +${dd}d</div>`:''}</td></tr>${decRow(r.id,3)}`;}).join('')}
+            <td>${esc(itemLabel(r))}<div class="sub">${esc(ownerName(r.owner, e))}${e?' '+quoteLine(e):''}</div></td>
+            <td class="mut">${esc(authorityOf(r))}<div class="dec-cell">${decTag(r.id)}${decToggle(r.id)}</div></td>
+            <td class="num nw ${dd!==null&&dd<=4?'t-warn':''}">${FMT.dayTable(r.due)}</td></tr>${decRow(r.id,3)}`;}).join('')}
         </tbody></table></div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Manager oversight</div><div class="card-s">On the manager watch list</div></div></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.manager_oversight')}</div><div class="card-s">${tr('ui.managers_on_the_watch_list')}</div></div></div>
       <div class="card-b">
-        ${F.managers.length ? F.managers.map(e=>`<div class="mgr"><div class="n"><span>${esc(e.title)}</span>${tag('Watch list','warn',false)}</div>
-          <div class="w">${esc(e.risk)} <a href="#" data-goto-exc="${esc(e.id)}">View</a></div></div>`).join('')
-          : '<p class="mut" style="font-size:13px">No manager on the watch list in this run.</p>'}
-        <p class="note">Organisational signals only. The engine copies supplied returns into the briefing but does not compute portfolio performance.</p>
+        ${F.managers.length ? F.managers.map(e=>`<div class="mgr"><div class="kv">${quoteHtml(quotesOf(e).slice(0,3))}</div>
+          <button class="btn ghost sm" data-goto-exc="${esc(e.id)}">${tr('ui.open_finding')}</button></div>`).join('')
+          : `<p class="mut" style="font-size:13px">${tr('ui.no_manager_on_the_watch_list')}</p>`}
       </div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Checks on your files</div><div class="card-s">Done before the review, repeated on this screen</div></div>
-        <button class="btn ghost sm" data-goto="data">Details</button></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.data_checks')}</div><div class="card-s">${tr('ui.a_of_b_passed', {a:FMT.count(cleared), b:FMT.count(V.checks.length)})}</div></div>
+        <button class="btn ghost sm" data-goto="data">${tr('ui.open_data_checks')}</button></div>
       <div class="card-b"><div class="rows">
         ${V.checks.map(c=>`<div class="rowi"><span class="dot ${ST_TONE[c.computed]||''}"></span><span class="mono" style="flex:1">${esc(c.file)}</span><span class="${c.mismatch?'t-warn':'mut3'}" style="font-size:12px">${esc(label(c.computed))}${c.mismatch?' *':''}</span></div>`).join('')}
       </div>
-      ${V.mismatches.length?`<p class="note">* The file declares another status for ${plural(V.mismatches.length,'file')}. The result of the check done here is shown.</p>`:''}</div>
+      ${V.mismatches.length?`<p class="note">${trn('ui.the_file_declares_another_status_for_1_fil', V.mismatches.length)}</p>`:''}</div>
     </section>
 
     <section class="card c4">
-      <div class="card-h"><div><div class="card-t">Briefing readiness</div><div class="card-s">Checks on the data, and approval by people</div></div>
-        <button class="btn primary sm" data-goto="briefing">Open</button></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.committee_briefing')}</div><div class="card-s">${tr('ui.committee_of_date', {date:FMT.dayYear(DB.reporting.committeeDate)})}</div></div>
+        <button class="btn primary sm" data-goto="briefing">${tr('ui.open_briefing')}</button></div>
       <div class="card-b">
-        <div class="kvl"><span>Data</span>${stTag(V.state)}</div>
-        <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
-        <div class="check" style="margin-top:6px"><span class="i t-ok">✓</span>Draft briefing written</div>
-        <div class="check"><span class="i t-ok">✓</span>${plural(DB.exceptions.length,'finding')} in this review</div>
-        ${V.failing.length?`<div class="check"><span class="i t-crit">✕</span>Cannot be presented as verified until ${esc(V.failingFiles.join(', '))} pass</div>`:''}
-        <div class="check"><span class="i t-warn">!</span>${plural(DB.reviewQueue.length,'decision')} proposed, ${decProgress()?esc(decProgress()):'none approved'}</div>
+        <div class="kvl"><span>${tr('ui.status')}</span>${tag('DRAFT_UNAPPROVED')}</div>
+        <div class="kvl"><span>${tr('ui.findings')}</span><span>${FMT.count(DB.exceptions.length)}</span></div>
+        <div class="kvl"><span>${tr('ui.decision_requests')}</span><span>${FMT.count(DB.reviewQueue.length)}</span></div>
+        <div class="kvl"><span>${tr('ui.decisions')}</span><span>${esc(decSaid())}</span></div>
+        ${V.failing.length?`<div class="check"><span class="i t-crit">✕</span>${tr('ui.checks_failed')}: ${esc(V.failingFiles.join(', '))}</div>`:''}
       </div>
     </section>
   </div>
   ${foot()}`;
 }
+const obsHtml = e => { const o = findOf(e).observed(e); return o ? esc(o) : e.category==='Compliance' ? `<span data-quote>“${esc(e.observed)}”</span>` : '—'; };
 
 /* ============================================================
-   02 — EXCEPTIONS
+   02 — FINDINGS REGISTER
    ============================================================ */
 const EXC_STATE = { q:'', sev:'ALL', cat:'ALL', status:'ALL', sort:'ENGINE', sel:null };
 const RATING_FILTERS = ['ALL','HIGH','MEDIUM','LOW','UNRATED'];
@@ -374,7 +408,7 @@ function filteredExceptions(){
     (EXC_STATE.sev==='ALL' || (EXC_STATE.sev==='UNRATED' ? e.severity==null : e.severity===EXC_STATE.sev)) &&
     (EXC_STATE.cat==='ALL' || e.category===EXC_STATE.cat) &&
     (EXC_STATE.status==='ALL' || e.status===EXC_STATE.status) &&
-    (!q || (e.id+e.title+e.category+e.rule+e.owner).toLowerCase().includes(q)));
+    (!q || (e.id+excTitle(e)+e.title+catName(e.category)+e.rule+ownerName(e.owner,e)+quotesOf(e).map(x=>x[1]).join()).toLowerCase().includes(q)));
   const r = s => s==null ? 9 : sevRank[s];
   list.sort((a,b)=> EXC_STATE.sort==='RATING' ? (r(a.e.severity)-r(b.e.severity)) || (a.i-b.i)
     : EXC_STATE.sort==='DUE' ? String(a.e.timeline?.reviewDue||'9').localeCompare(String(b.e.timeline?.reviewDue||'9')) || (a.i-b.i)
@@ -382,19 +416,19 @@ function filteredExceptions(){
   return list.map(x=>x.e);
 }
 function regItems(list, sel){
-  if(!DB.exceptions.length) return '<div class="empty">This run recorded no findings. Every rule evaluated within policy.</div>';
-  if(!list.length) return '<div class="empty">No records match these filters.<br><button class="btn sm" style="margin-top:12px" data-reset>Clear filters</button></div>';
+  if(!DB.exceptions.length) return `<div class="empty">${tr('ui.no_findings_in_this_review')}</div>`;
+  if(!list.length) return `<div class="empty">${tr('ui.no_finding_matches_these_filters')}<br><button class="btn sm" style="margin-top:12px" data-reset>${tr('ui.clear_filters')}</button></div>`;
   return list.map(e=>`
     <button class="ri ${sel&&e.id===sel.id?'on':''}" role="option" aria-selected="${!!(sel&&e.id===sel.id)}" data-exc="${esc(e.id)}">
-      <span class="t"><span class="dot ${e.severity?SEV_TONE[e.severity]:(e.category==='Allocation'||e.category==='Liquidity'?'crit':'')}"></span><span>${esc(e.title)}</span></span>
-      <span class="m" style="display:block">${esc(e.category)}</span>
+      <span class="t"><span class="dot ${e.severity?SEV_TONE[e.severity]:(e.category==='Allocation'||e.category==='Liquidity'?'crit':'')}"></span><span>${esc(excTitle(e))}</span></span>
+      <span class="m" style="display:block">${esc(catName(e.category))} ${quoteLine(e)}</span>
       <span class="r">${stTag(e.status)}${sevTag(e.severity)}${provTag(e)}</span>
     </button>`).join('');
 }
 function excDetail(sel){
-  if(!sel) return `<section class="card"><div class="empty">${DB.exceptions.length?'Select a record from the register.':'Nothing to inspect: the register is empty for this run.'}</div></section>`;
-  const [devMain, ...devRest] = sel.deviation.split(' · ');
-  const tone = /above max|below min/.test(devMain) || devMain.startsWith('+') ? 't-crit' : devMain.startsWith('-') ? 't-warn' : '';
+  if(!sel) return `<section class="card"><div class="empty">${DB.exceptions.length?tr('ui.select_a_finding'):tr('ui.no_findings_in_this_review')}</div></section>`;
+  const K = findOf(sel), [devMain, ...devRest] = K.dev(sel), obs = K.observed(sel), next = K.next(sel), reason = K.reason(sel), quotes = quotesOf(sel);
+  const tone = ['allocation_band','concentration_cap','liquidity_floor'].includes(sel.rule) ? 't-crit' : '';
   const tl = sel.timeline || {};
   const due = daysAfterCutoff(tl.reviewDue);
   const prov = provisionalBy(sel);
@@ -402,44 +436,36 @@ function excDetail(sel){
   return `
   <section class="card">
     <div class="dhead">
-      <button class="btn sm to-list" data-to-list>Back to the list</button>
-      <div class="id"><span>${esc(sel.category)}</span><span>·</span><span>Owner ${esc(sel.owner)}</span></div>
-      <h2>${esc(sel.title)}</h2>
-      <div class="tags">${sevTag(sel.severity)}${stTag(sel.status)}${sel.materiality?tag('Materiality ' + sel.materiality.toLowerCase() + ' (as supplied)', sel.materiality==='HIGH'?'warn':'', false):''}${provTag(sel)}</div>
+      <button class="btn sm to-list" data-to-list>${tr('ui.back_to_list')}</button>
+      <div class="id"><span>${esc(catName(sel.category))}</span><span>·</span><span>${tr('ui.owner')} ${esc(ownerName(sel.owner, sel))}</span></div>
+      <h2>${esc(excTitle(sel))}</h2>
+      <div class="tags">${stTag(sel.status)}${sel.severity?badge(tr('ui.materiality_x', {x:matName(sel.severity)}), SEV_TONE[sel.severity]):sevTag(null)}${provTag(sel)}</div>
     </div>
-    ${prov.length?`<div class="sec" style="background:var(--warn-soft);padding-top:14px;padding-bottom:14px"><p style="font-size:13px;color:var(--warn)">Provisional. This finding depends on ${prov.map(f=>`<span class="mono">${esc(f)}</span> (${esc(failText(checkOf(f)))})`).join(', ')}. It stays visible for investigation but cannot be cited as verified.</p></div>`:''}
+    ${prov.length?`<div class="sec" style="background:var(--warn-soft);padding-top:14px;padding-bottom:14px"><p style="font-size:13px;color:var(--warn)">${tr('ui.provisional')}. ${prov.map(f=>`<span class="mono">${esc(f)}</span>: ${esc(failText(checkOf(f)))}`).join('; ')}.</p></div>`:''}
 
-    <div class="sec">
+    ${obs?`<div class="sec">
       <div class="figs">
-        <div class="fig"><div class="k">Observed</div><div class="v">${esc(sel.observed)}</div></div>
-        <div class="fig"><div class="k">Permitted</div><div class="v">${esc(sel.permitted)}</div></div>
-        <div class="fig"><div class="k">Deviation</div><div class="v ${tone}">${esc(devMain)}</div>${devRest.length?`<div class="k" style="margin-top:6px">${esc(devRest.join(' · '))}</div>`:''}</div>
+        <div class="fig"><div class="k">${tr('ui.observed')}</div><div class="v">${esc(obs)}</div></div>
+        <div class="fig"><div class="k">${tr('ui.permitted')}</div><div class="v">${esc(K.permitted(sel))}</div></div>
+        <div class="fig"><div class="k">${tr('ui.deviation')}</div><div class="v ${tone}">${esc(devMain)}</div>${devRest.length?`<div class="k" style="margin-top:6px">${esc(devRest.join(' · '))}</div>`:''}</div>
       </div>
-    </div>
+    </div>`:''}
+    ${quotes.length?`<div class="sec"><div class="kv quotes">${quoteHtml(quotes)}</div></div>`:''}
+    ${reason?`<div class="sec">
+      <div class="sec-h"><span class="sec-t">${tr('ui.reason')}</span></div>
+      <p class="prose">${esc(reason)}</p>
+    </div>`:''}
     <div class="sec">
-      <div class="sec-h"><span class="sec-t">Rationale</span><span class="sec-s">From the review, or copied from your file</span></div>
-      <p class="prose">${esc(sel.risk)}</p>
-    </div>
-    <div class="sec">
-      <div class="sec-h"><span class="sec-t">Proposed next step</span><span class="sec-s">Decision authority rests with people, not the system</span></div>
-      <p class="prose">${sel.action?esc(sel.action):'<span class="mut3">No review item was prepared for this finding.</span>'}</p>
+      <div class="sec-h"><span class="sec-t">${tr('ui.next_step')}</span></div>
+      ${next?`<p class="prose">${esc(next)}</p>`:''}
       <div class="kv" style="margin-top:16px">
-        <div><div class="k">Owner</div><div class="v">${esc(sel.owner)}</div></div>
-        <div><div class="k">Review item</div><div class="v">${review?`${esc(review.authority)}`:'None'}</div></div>
+        <div><div class="k">${tr('ui.owner')}</div><div class="v">${esc(ownerName(sel.owner, sel))}</div></div>
+        <div><div class="k">${tr('ui.authority')}</div><div class="v">${review?esc(authorityOf(review)):tr('ui.no_decision_requested')}</div></div>
+        <div><div class="k">${tr('ui.due')}</div><div class="v ${due!==null&&due<=4?'t-warn':''}">${FMT.dayYear(tl.reviewDue)}</div></div>
       </div>
     </div>
     ${analystSection(sel.id)}
     ${decSections(sel.id)}
-    <div class="sec">
-      <div class="sec-h"><span class="sec-t">Timeline</span>${due!==null?`<span class="sec-s ${due<=4?'t-warn':''}">Review due ${due} days after the period end</span>`:''}</div>
-      <div class="steps">
-        <div class="step done"><div class="k">Detected</div><div class="v">${esc(tl.detected||sel.detected)}</div></div>
-        <div class="step"><div class="k">Investigated</div><div class="v">${esc(tl.investigated||'—')}</div></div>
-        <div class="step ${due!==null&&due<=4?'due':''}"><div class="k">Review due</div><div class="v ${due!==null&&due<=4?'t-warn':''}">${esc(tl.reviewDue||'—')}</div></div>
-        <div class="step"><div class="k">Disposition</div><div class="v">${esc(tl.disposition||'—')}</div></div>
-      </div>
-    </div>
-    <div class="sec"><p class="note" style="margin:0">Committee decisions are kept separately and do not change this finding; formal approval must come from the authorised workflow.</p></div>
   </section>`;
 }
 function currentSel(list){
@@ -447,39 +473,41 @@ function currentSel(list){
   if(sel) EXC_STATE.sel = sel.id;
   return sel;
 }
+const regCount = list => tr('ui.a_of_b_findings', {a:FMT.count(list.length), b:FMT.count(DB.exceptions.length)});
 function renderExceptions(){
   const list = filteredExceptions(), sel = currentSel(list);
   const cats = [...new Set(DB.exceptions.map(e=>e.category))];
   const sts = [...new Set(DB.exceptions.map(e=>e.status))];
   const provCount = DB.exceptions.filter(e=>provisionalBy(e).length).length;
+  const opt = (v, text, cur) => `<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(text)}</option>`;
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Findings of this review</span></div>
-      <h1 class="title">Exception register</h1>
-      <p class="lede">Select a record to inspect it without losing your place. Use <span class="kbd" style="margin:0">↑</span> <span class="kbd" style="margin:0">↓</span> to move and <span class="kbd" style="margin:0">/</span> to search. A rating appears only where your files give one.</p>
+      <div class="eyebrow">${sourceLine()}<span>${tr('ui.reporting_period_period', {period:fmtPeriod()})}</span></div>
+      <h1 class="title">${tr('ui.findings_register')}</h1>
+      <p class="lede">${tr('ui.use_to_move_to_search')}</p>
     </div>
-    <div class="actions"><button class="btn" data-goto="policy">Policy limits</button><button class="btn" data-goto="briefing" data-scroll-to="s6">Briefing §6</button></div>
+    <div class="actions"><button class="btn" data-goto="policy">${tr('ui.open_policy')}</button><button class="btn" data-goto="briefing" data-scroll-to="s6">${tr('ui.open_briefing')}</button></div>
   </div>
   <div class="split">
     <section class="card reg">
       <div class="filters">
         <label class="search" for="exc-search">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="exc-search" type="text" placeholder="Search a title or an owner" value="${esc(EXC_STATE.q)}" autocomplete="off">
+          <input id="exc-search" type="text" placeholder="${esc(tr('ui.search_a_finding_or_an_owner'))}" value="${esc(EXC_STATE.q)}" autocomplete="off">
           <span class="kbd">/</span>
         </label>
         <div class="frow">
-          <div class="seg" role="group" aria-label="Rating">${RATING_FILTERS.map(s=>`<button class="${EXC_STATE.sev===s?'on':''}" data-fsev="${s}" aria-pressed="${EXC_STATE.sev===s}">${s==='ALL'?'All':s==='UNRATED'?'Severity pending':label(s)}</button>`).join('')}</div>
+          <div class="seg" role="group" aria-label="${esc(tr('ui.materiality'))}">${RATING_FILTERS.map(s=>`<button class="${EXC_STATE.sev===s?'on':''}" data-fsev="${s}" aria-pressed="${EXC_STATE.sev===s}">${s==='ALL'?tr('ui.all'):s==='UNRATED'?tr('ui.not_rated'):label(s)}</button>`).join('')}</div>
         </div>
         <div class="frow">
-          <select class="sel" id="f-cat" aria-label="Category"><option value="ALL">All categories</option>${cats.map(c=>`<option value="${esc(c)}" ${EXC_STATE.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
-          <select class="sel" id="f-st" aria-label="Status"><option value="ALL">Any status</option>${sts.map(s=>`<option value="${esc(s)}" ${EXC_STATE.status===s?'selected':''}>${esc(label(s))}</option>`).join('')}</select>
-          <select class="sel" id="f-sort" aria-label="Sort order"><option value="ENGINE" ${EXC_STATE.sort==='ENGINE'?'selected':''}>Review order</option><option value="RATING" ${EXC_STATE.sort==='RATING'?'selected':''}>By rating</option><option value="DUE" ${EXC_STATE.sort==='DUE'?'selected':''}>By due date</option></select>
+          <select class="sel" id="f-cat" aria-label="${esc(tr('ui.category'))}">${opt('ALL', tr('ui.all_categories'), EXC_STATE.cat)}${cats.map(c=>opt(c, catName(c), EXC_STATE.cat)).join('')}</select>
+          <select class="sel" id="f-st" aria-label="${esc(tr('ui.status'))}">${opt('ALL', tr('ui.any_status'), EXC_STATE.status)}${sts.map(s=>opt(s, label(s), EXC_STATE.status)).join('')}</select>
+          <select class="sel" id="f-sort" aria-label="${esc(tr('ui.sort_order'))}">${opt('ENGINE', tr('ui.review_order'), EXC_STATE.sort)}${opt('RATING', tr('ui.by_materiality'), EXC_STATE.sort)}${opt('DUE', tr('ui.by_due_date'), EXC_STATE.sort)}</select>
         </div>
       </div>
-      <div class="reg-meta"><span id="reg-count">${list.length} of ${DB.exceptions.length} records</span><span>${DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length} open${provCount?` · ${provCount} provisional`:''}</span></div>
-      <div class="reg-list" id="reg-list" role="listbox" aria-label="Exceptions">${regItems(list, sel)}</div>
+      <div class="reg-meta"><span id="reg-count">${regCount(list)}</span><span>${trn('ui.1_open_n_open', DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length)}${provCount?` · ${trn('ui.1_provisional_n_provisional', provCount)}`:''}</span></div>
+      <div class="reg-list" id="reg-list" role="listbox" aria-label="${esc(tr('ui.findings'))}">${regItems(list, sel)}</div>
     </section>
     <div id="exc-detail">${excDetail(sel)}</div>
   </div>
@@ -488,185 +516,169 @@ function renderExceptions(){
 function refreshExceptions(){
   const list = filteredExceptions(), sel = currentSel(list);
   $('#reg-list').innerHTML = regItems(list, sel);
-  $('#reg-count').textContent = `${list.length} of ${DB.exceptions.length} records`;
+  $('#reg-count').textContent = regCount(list);
   $('#exc-detail').innerHTML = excDetail(sel);
   moFigures(); moEdges();
   document.querySelectorAll('[data-fsev]').forEach(b=>{ const on = b.dataset.fsev===EXC_STATE.sev; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
 /* ============================================================
-   03 — IC BRIEFING (browser rendition of the engine's draft; same section order)
+   03 — COMMITTEE BRIEFING (same section order as the engine's draft)
    ============================================================ */
-const BRIEF_SECTIONS = [
-  ['s1','Executive summary'],['s2','Asset allocation'],['s3','Performance and risk'],['s4','Liquidity outlook'],
-  ['s5','Manager and operational updates'],['s6','Compliance and risk exceptions'],['s7','Decisions and human review required'],
-  ['s8','Open items from prior week'],['s9','Sources and limits']
+const BRIEF_SECTIONS = () => [
+  ['s1',tr('brief.s1')],['s2',tr('brief.s2')],['s3',tr('brief.s3')],['s4',tr('brief.s4')],
+  ['s5',tr('brief.s5')],['s6',tr('brief.s6')],['s7',tr('brief.s7')],['s8',tr('brief.s8')]
 ];
 function brief(){
   const F = facts(), vp = DB.validationPolicy, r = DB.reporting;
-  const sourceText = SOURCE.kind==='bundled'
-    ? `Engine run ${r.runId} on the synthetic sample data, bundled with this page.`
-    : `Imported file ${SOURCE.name}${SOURCE.sha256?` (file SHA-256 ${short(SOURCE.sha256)}, computed on import)`:''}: structurally validated, provenance not independently verified.`;
+  const names = list => list.map(p=>p.asset).join(', ');
   return {
     summary: [
-      r.totalMarketValue!=null ? `Portfolio market value (input values): ${money(r.totalMarketValue)}` : null,
-      'Net portfolio performance against benchmark: not calculated.',
-      `Asset allocation: ${F.allocBreaches.length} breach(es), ${F.watch.length} watch condition(s)`,
-      `Asset-class concentration: ${F.concBreaches.length} cap breach(es)`,
-      `Liquidity: ${F.constraints.length?'Constraint':'No floor breach in supplied forecast'}; ${money(vp.liquidityFloor)} floor`,
-      `Open compliance exceptions: ${F.compliance.length} (including ${F.highCompliance.length} High)`,
-      `Manager watch-list items: ${F.managers.length}`,
-      `Items requiring human decisions / review: ${DB.reviewQueue.length}`,
-      F.worstStress ? `Liquidity stress (${F.stress.length} scenarios): worst is ${F.worstStress.name}, lowest projected cash ${money(F.worstStress.lowestCash)} on ${F.worstStress.lowestPeriod}${F.worstStress.lowestCash<0?', below zero':''}` : null
+      r.totalMarketValue!=null ? tr('brief.value', {x:money(r.totalMarketValue)}) : null,
+      tr('brief.allocation', {a:trn('brief.breaches', F.allocBreaches.length), b:trn('brief.watch', F.watch.length)}),
+      F.allocBreaches.length ? tr('brief.to_review', {names:names(F.allocBreaches)}) : null,
+      tr('brief.concentration', {a:trn('brief.breaches', F.concBreaches.length)}),
+      F.constraints.length ? tr('brief.cash_below', {x:money(F.lowest.projectedCash), date:FMT.dayYear(F.lowest.period), floor:money(vp.liquidityFloor)}) : tr('brief.cash_above', {floor:money(vp.liquidityFloor)}),
+      F.worstStress ? tr('brief.stress', {name:scenName(F.worstStress.name), x:money(F.worstStress.lowestCash), date:FMT.dayYear(F.worstStress.lowestPeriod)}) : null,
+      tr('brief.compliance', {a:FMT.count(F.compliance.length), b:FMT.count(F.highCompliance.length)}),
+      tr('brief.managers', {n:FMT.count(F.managers.length)}),
+      tr('brief.decisions', {n:FMT.count(DB.reviewQueue.length)})
     ].filter(Boolean),
-    plain: [
-      `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files are exactly the ones declared: ${DB.inputs.map(i=>i.file).join(', ')}. That does not prove their values are true.`,
-      'Weights use the values supplied; no look-through, currency conversion, derivatives, commitments or leverage.',
-      SOURCE.kind==='bundled' ? 'Sample data: invented figures, for demonstration only.' : SOURCE.kind==='local' ? 'Prepared on this computer from your files; their content is not independently checked.' : 'Opened from a file; where it comes from is not checked.',
-      'Records kept on this computer can be altered by someone with access to it.'
+    limits: [
+      tr('limits.performance'), F.stress.length ? tr('limits.stress_cash') : tr('limits.stress_none'), tr('limits.lookthrough'),
+      tr('limits.exposures'), tr('limits.prior'), tr('limits.values'), tr('limits.legal'),
+      ...(r.datasetType==='synthetic_demo' ? [tr('limits.sample')] : [])
     ],
-    lineage: [
-      `Inputs: ${DB.inputs.map(i=>i.file).join(', ')}. Each SHA-256 was matched to the manifest by the engine (${DB.manifest.verified}/${DB.manifest.inputsHashed}).`,
-      `Policy version (source metadata): ${r.policyVersion ?? 'not provided'}. Source verification claim: ${r.sourceVerifiedClaim?'claimed, not independently verified':'not claimed'}.`,
-      `Allocation percentages use current provided values; no look-through, FX conversion, derivatives, commitments or leverage treatment.`,
-      sourceText,
-      `Authoritative draft: ${DB.artifacts?.briefing||'briefing.md'}, SHA-256 ${DB.artifacts?.briefingSha256||'—'}; audit evidence ${DB.artifacts?.audit||'—'}. Local JSON audit records are not immutable.`
-    ],
-    inputLines: V.failing.length ? V.failing.map(c=>`${c.file} is ${failText(c)}.`) : [],
-    warnings: V.contract.filter(c=>c.level==='warning' && c.violations.length).map(c=>`${c.id} ${c.desc}: ${c.violations.join('; ')}.`)
+    inputLines: V.failing.length ? V.failing.map(c=>`${c.file}: ${failText(c)}.`) : [],
+    warnings: V.contract.filter(c=>c.level==='warning' && c.violations.length).map(c=>`${c.id} ${ruleDesc(c.id)}`)
   };
 }
+/* Export: full amounts and ISO dates (docs/EDITORIAL.md, section 3). */
 function briefingMarkdown(){
-  const B = brief(), r = DB.reporting;
-  return `# Weekly Portfolio Monitoring Briefing — browser summary
-STATUS: DRAFT_UNAPPROVED · VERIFICATION: ${V.state}
-This summary is rendered in the browser from run_output.json. The authoritative draft is ${DB.artifacts?.briefing||'briefing.md'} (SHA-256 ${DB.artifacts?.briefingSha256||'—'}), written by the engine in run ${r.runId}.
+  const B = brief(), r = DB.reporting, S = BRIEF_SECTIONS(), full = v => FMT.full(v);
+  const list = a => a.map(x=>`- ${x}`).join('\n') || `- ${tr('ui.none')}`;
+  return `# ${tr('brief.title')}
+${tr('ui.status')}: ${label('DRAFT_UNAPPROVED')}
+${r.institution||'—'} · ${r.period} · ${tr('ui.data_cutoff')} ${r.cutoffLocal||r.cutoff} · ${tr('ui.committee')} ${r.committeeDate}
+${DB.artifacts?.briefing||'briefing.md'} SHA-256 ${DB.artifacts?.briefingSha256||'—'} · ${r.runId}
 
-Institution: ${r.institution||'—'} · Period ${r.period} · Cutoff ${r.cutoff} · Committee ${r.committeeDate}
+## 1. ${S[0][1]}
+${list(B.summary)}
 
-## 1. Executive summary
-${B.summary.map(x=>`- ${x}`).join('\n')}
+## 2. ${S[1][1]}
+${DB.policy.map(p=>`- ${p.asset}: ${tr('ui.target')} ${pct(p.target)}, ${tr('ui.range')} ${FMT.span(p.min,p.max)}, ${tr('ui.current')} ${pct(p.current)}, ${tr('ui.drift')} ${pp(p.drift)}, ${p.status==='BREACH'?tr('ui.breach'):p.status==='WATCH'?tr('ui.watch'):tr('ui.within_range')}${p.concentrationStatus==='BREACH'?', '+tr('ui.above_the_cap'):''}`).join('\n')}
 
-## 2. Asset allocation
-${DB.policy.map(p=>`- ${p.asset}: target ${pct(p.target)}, range ${pct(p.min)}–${pct(p.max)}, current ${pct(p.current)}, drift ${pp(p.drift)} — ${p.status}${p.concentrationStatus==='BREACH'?' / CONCENTRATION BREACH':''}`).join('\n')}
+## 4. ${S[3][1]}
+${DB.liquidity.map(l=>`- ${l.period}: ${tr('ui.inflows')} ${full(l.inflows)}, ${tr('ui.outflows')} ${full(l.outflows)}, ${tr('ui.projected_cash')} ${full(l.projectedCash)}, ${label(l.status)}`).join('\n')}
+${(DB.liquidityStress||[]).map(st=>`- ${scenName(st.name)} (${scenLabel(st)}): ${tr('ui.lowest_cash')} ${full(st.lowestCash)} ${st.lowestPeriod}, ${tr('ui.gap_to_cash_floor')} ${full(st.fundingGap)}`).join('\n')}
 
-## 4. Liquidity outlook
-${DB.liquidity.map(l=>`- ${l.period}: in ${money(l.inflows)}, out ${money(l.outflows)}, projected cash ${money(l.projectedCash)} — ${l.status}`).join('\n')}
+## 6. ${S[5][1]}
+${list(DB.exceptions.map(e=>`${e.id}: ${excTitle(e)}${quotesOf(e).map(([k,v])=>`; ${k}: “${v}”`).join('')}${provisionalBy(e).length?` [${tr('ui.provisional')}]`:''}`))}
 
-${(DB.liquidityStress||[]).length?'### Liquidity stress\n'+DB.liquidityStress.map(st=>`- ${st.name} (outflows ×${st.outflowMultiplier}, inflows −${st.inflowHaircutPct}%): lowest ${money(st.lowestCash)} on ${st.lowestPeriod}; first breach ${st.firstBreach||'none'}; funding gap ${money(st.fundingGap)}`).join('\n')+'\n\n':''}## 6. Findings
-${DB.exceptions.map(e=>`- ${e.id} [${e.severity??'NOT RATED'}] ${e.title} — observed ${e.observed}, permitted ${e.permitted}${provisionalBy(e).length?' [provisional]':''}`).join('\n') || '- None'}
+## 7. ${S[6][1]}
+${list(DB.reviewQueue.map(q=>`${q.id}: ${itemLabel(q)}; ${tr('ui.owner')}: ${ownerName(q.owner, findingOf(q))}; ${tr('ui.authority')}: ${authorityOf(q)}; ${tr('ui.due')}: ${q.due}`))}
 
-## 7. Decisions and human review required
-${DB.reviewQueue.map(q=>`- ${q.id} ${q.item} — owner ${q.owner}; authority: ${q.authority}; due ${q.due}`).join('\n') || '- None'}
-
-## 9. Data lineage and limitations
-${[...B.lineage, ...B.inputLines, ...B.warnings].map(x=>`- ${x}`).join('\n')}
+## 8. ${S[7][1]}
+${list([...B.limits, ...B.inputLines, ...B.warnings])}
 `;
 }
 function renderBriefing(){
-  const B = brief(), F = facts(), vp = DB.validationPolicy, r = DB.reporting;
-  const h2 = (id, n) => `<h2 id="${id}"><span class="no">${String(n).padStart(2,'0')}</span>${BRIEF_SECTIONS[n-1][1]}</h2>`;
+  const B = brief(), F = facts(), vp = DB.validationPolicy, r = DB.reporting, S = BRIEF_SECTIONS();
+  const h2 = (id, n) => `<h2 id="${id}"><span class="no">${String(n).padStart(2,'0')}</span>${S[n-1][1]}</h2>`;
   const blocked = V.state==='BLOCKED_DATA_QUALITY';
+  const flows = FMT.column(DB.liquidity.flatMap(l=>[l.inflows,l.outflows,l.projectedCash])), stress = FMT.column(F.stress.flatMap(s=>[s.lowestCash,s.fundingGap]));
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','crit')}${sourceLine()}${V.failing.length?stTag(V.state):''}</div>
-      <h1 class="title">Investment Committee briefing</h1>
-      <p class="lede">Shown here from the review. The reference text is the draft saved with it.${blocked?' Checks failed: this draft cannot be presented until the files are corrected and the review is run again.':''}</p>
+      <div class="eyebrow">${tag('DRAFT_UNAPPROVED','info')}${sourceLine()}${V.failing.length?stTag(V.state):''}</div>
+      <h1 class="title">${tr('ui.committee_briefing')}</h1>
     </div>
     <div class="actions">
       <button class="btn primary" id="export-md">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Export summary</button>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>${tr('ui.export_briefing')}</button>
     </div>
   </div>
 
   <div class="brief">
-    <nav class="toc" id="toc" aria-label="Contents">
-      <div class="l">Contents</div>
-      ${BRIEF_SECTIONS.map(([id,l],i)=>`<a href="#" data-scroll="${id}" class="${i===0?'on':''}"><span>${i+1}</span>${l}</a>`).join('')}
+    <nav class="toc" id="toc" aria-label="${esc(tr('ui.contents'))}">
+      <div class="l">${tr('ui.contents')}</div>
+      ${S.map(([id,l],i)=>`<a href="#" data-scroll="${id}" class="${i===0?'on':''}"><span>${i+1}</span>${l}</a>`).join('')}
     </nav>
 
     <article class="paper" id="doc">
-      <div class="wm" aria-hidden="true">${blocked?'Checks failed':'Draft · not approved'}</div>
+      <div class="wm" aria-hidden="true">${blocked?tr('ui.checks_failed'):tr('ui.draft')}</div>
       <div class="lh">
-        <div><b>${esc(r.institution||'Investment Office')}</b><br>Investment Committee ${esc(r.committeeDate)}</div>
+        <div><b>${esc(r.institution||'')}</b><br>${tr('ui.committee_of_date', {date:FMT.dayYear(r.committeeDate)})}</div>
         <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
-          <span class="stamp">DRAFT, NOT APPROVED</span>
-          ${blocked?'<span class="stamp">CHECKS FAILED</span>':''}
-          ${r.datasetType==='synthetic_demo'?'<span class="stamp" style="color:#8b5c14;border-color:rgba(139,92,20,.4)">SYNTHETIC DEMONSTRATION</span>':''}
+          <span class="stamp">${tr('ui.draft')}</span>
+          ${blocked?`<span class="stamp">${tr('ui.checks_failed')}</span>`:''}
+          ${r.datasetType==='synthetic_demo'?`<span class="stamp" style="color:#8b5c14;border-color:rgba(139,92,20,.4)">${tr('ui.sample_data')}</span>`:''}
         </div>
       </div>
-      <h1>Weekly portfolio monitoring briefing</h1>
-      <div class="meta">Reporting period ${esc(r.period)} · Data cutoff ${esc(r.cutoffLocal||r.cutoff)}</div>
-      ${blocked?`<div class="callout"><b>Checks failed.</b> ${esc(V.failing.map(c=>`${c.file} is ${failText(c)}`).join('; '))}. Findings that depend on these inputs are marked provisional.</div>`:''}
+      <h1>${tr('brief.title')}</h1>
+      <div class="meta">${tr('ui.reporting_period_period', {period:fmtPeriod()})} · ${tr('ui.data_cutoff_date', {date:esc(FMT.cutoff())})}</div>
+      ${blocked?`<div class="callout"><b>${tr('ui.checks_failed')}.</b> ${esc(V.failing.map(c=>`${c.file}: ${failText(c)}`).join('; '))}. ${tr('ui.the_findings_that_depend_on_it_are_provisi')}</div>`:''}
 
       ${h2('s1',1)}
       <ul>${B.summary.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
 
       ${h2('s2',2)}
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Range</th><th class="num">Current</th><th class="num">Drift</th><th>Status</th></tr></thead>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>${tr('ui.asset_class')}</th><th class="num">${tr('ui.target')}</th><th class="num">${tr('ui.range')}</th><th class="num">${tr('ui.current')}</th><th class="num">${tr('ui.drift')}</th><th>${tr('ui.status')}</th></tr></thead>
       <tbody>${DB.policy.map(p=>`<tr>
-        <td>${esc(p.asset)}</td><td class="num">${pct(p.target)}</td><td class="num">${p.min}–${p.max}%</td><td class="num"><b>${pct(p.current)}</b></td>
-        <td class="num ${p.status==='BREACH'?'p-crit':''}">${pp(p.drift)}</td><td>${bandTag(p)}${p.concentrationStatus==='BREACH'?' '+tag('Above cap','crit'):''}</td></tr>`).join('')}
+        <td>${esc(p.asset)}</td><td class="num">${pct(p.target)}</td><td class="num">${FMT.span(p.min,p.max)}</td><td class="num"><b>${pct(p.current)}</b></td>
+        <td class="num ${p.status==='BREACH'?'p-crit':''}">${pp(p.drift)}</td><td>${bandTag(p)}${p.concentrationStatus==='BREACH'?' '+badge(tr('ui.above_the_cap'),'crit'):''}</td></tr>`).join('')}
       </tbody></table></div>
 
       ${h2('s3',3)}
-      <p>This screen carries no performance figures. The saved draft lists the supplied asset-class returns and their simple difference, which is <b>not</b> a verified portfolio return or risk assessment. ${F.stress.length?'Market or multi-asset portfolio stress tests are not computed; only the cash-flow stress of section 4 is. Factor':'Stress tests, factor'} exposures, leverage, counterparty and currency exposures are not provided.</p>
+      <p>${tr('brief.performance')}</p>
 
       ${h2('s4',4)}
-      <p>Projected cash begins at the cash asset-class market value. Flows are forecasts, not confirmed settlements. Floor: ${esc(money(vp.liquidityFloor))}.</p>
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Period</th><th class="num">Inflows</th><th class="num">Outflows</th><th class="num">Projected cash</th><th>Status</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
-      <tbody>${DB.liquidity.map(l=>`<tr><td><span class="nw">${esc(l.period)}</span><div class="sub" style="color:var(--paper-mute)">${esc(l.note||'')}</div></td><td class="num">${amount(l.inflows)}</td><td class="num">${amount(l.outflows)}</td>
-        <td class="num ${l.status==='CONSTRAINT'?'p-crit':''}"><b>${amount(l.projectedCash)}</b></td><td>${stTag(l.status)}</td></tr>`).join('')}</tbody></table></div>
-      ${F.stress.length?`<p><b>Liquidity stress.</b> Each scenario scales every supplied flow (outflows multiplied, inflows cut by a haircut) from the same starting cash. These are fixed scenarios, not probabilities, and they do not model the market liquidity of other assets.</p>
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Scenario</th><th class="num">Lowest cash</th><th class="num">On</th><th class="num">First breach</th><th class="num">Gap to floor</th></tr><tr><th colspan="5" style="padding-top:0">${esc(DB.reporting.currency)}</th></tr></thead>
-      <tbody>${F.stress.map(st=>`<tr><td>${esc(st.name)}<div class="sub" style="color:var(--paper-mute)">${esc(scenLabel(st))}</div></td>
-        <td class="num ${st.lowestCash<0?'p-crit':''}"><b>${amount(st.lowestCash)}</b></td><td class="num">${esc(st.lowestPeriod)}</td><td class="num">${esc(st.firstBreach||'None')}</td><td class="num">${amount(st.fundingGap)}</td></tr>`).join('')}</tbody></table></div>`:''}
+      <p>${esc(tr('brief.liquidity', {floor:money(vp.liquidityFloor)}))}</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>${tr('ui.date')}</th>${['Inflows','Outflows','Projected cash'].map(k=>`<th class="num">${{Inflows:tr('ui.inflows'),Outflows:tr('ui.outflows'),'Projected cash':tr('ui.projected_cash')}[k]}<div class="sub">${esc(flows.header)}</div></th>`).join('')}<th>${tr('ui.status')}</th></tr></thead>
+      <tbody>${DB.liquidity.map(l=>`<tr><td><span class="nw">${FMT.dayTable(l.period)}</span>${l.note?`<div class="sub" style="color:var(--paper-mute)">${tr('ui.note_from_file')} <span data-quote>“${esc(l.note)}”</span></div>`:''}</td><td class="num">${esc(flows.cell(l.inflows))}</td><td class="num">${esc(flows.cell(l.outflows))}</td>
+        <td class="num ${l.status==='CONSTRAINT'?'p-crit':''}"><b>${esc(flows.cell(l.projectedCash))}</b></td><td>${stTag(l.status)}</td></tr>`).join('')}</tbody></table></div>
+      ${F.stress.length?`<p>${tr('brief.scenarios')}</p>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>${tr('ui.stress_scenario')}</th><th class="num">${tr('ui.lowest_cash')}<div class="sub">${esc(stress.header)}</div></th><th class="num">${tr('ui.date')}</th><th class="num">${tr('ui.first_breach')}</th><th class="num">${tr('ui.gap_to_cash_floor')}<div class="sub">${esc(stress.header)}</div></th></tr></thead>
+      <tbody>${F.stress.map(st=>`<tr><td>${esc(scenName(st.name))}<div class="sub" style="color:var(--paper-mute)">${esc(scenLabel(st))}</div></td>
+        <td class="num ${st.lowestCash<0?'p-crit':''}"><b>${esc(stress.cell(st.lowestCash))}</b></td><td class="num nw">${FMT.dayTable(st.lowestPeriod)}</td><td class="num nw">${st.firstBreach?FMT.dayTable(st.firstBreach):tr('ui.none')}</td><td class="num">${esc(stress.cell(st.fundingGap))}</td></tr>`).join('')}</tbody></table></div>`:''}
 
       ${h2('s5',5)}
-      ${F.managers.length?`<ul>${F.managers.map(e=>`<li><b>${esc(e.title)}.</b> ${esc(e.risk)} Next step: ${esc(e.action||'—')} (${esc(e.owner)}, due ${esc(e.timeline?.reviewDue||'—')}).</li>`).join('')}</ul>`:'<p>No manager on the watch list.</p>'}
+      ${F.managers.length?F.managers.map(e=>`<div class="kv quotes">${quoteHtml(quotesOf(e))}<div><div class="k">${tr('ui.owner')}</div><div class="v">${esc(e.owner)}</div></div><div><div class="k">${tr('ui.due')}</div><div class="v">${FMT.dayYear(e.timeline?.reviewDue)}</div></div></div>`).join(''):`<p>${tr('ui.no_manager_on_the_watch_list')}</p>`}
 
       ${h2('s6',6)}
-      <p>Priority follows the materiality given in your files; causes are not inferred.</p>
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Finding</th><th>Rating</th><th class="num">Observed · permitted</th></tr></thead>
-      <tbody>${DB.exceptions.length?'':'<tr><td colspan="3">None reported</td></tr>'}${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
-        <td>${esc(e.title)}<div class="sub" style="color:var(--paper-mute)">${esc(e.category)}${provisionalBy(e).length?' · provisional':''}</div></td>
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>${tr('ui.finding')}</th><th>${tr('ui.materiality')}</th><th class="num">${tr('ui.observed')}</th><th class="num">${tr('ui.permitted')}</th></tr></thead>
+      <tbody>${DB.exceptions.length?'':`<tr><td colspan="4">${tr('ui.none')}</td></tr>`}${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
+        <td>${esc(excTitle(e))}<div class="sub" style="color:var(--paper-mute)">${esc(catName(e.category))}${provisionalBy(e).length?` · ${tr('ui.provisional_2')}`:''} ${quoteLine(e)}</div></td>
         <td>${sevTag(e.severity)}</td>
-        <td class="num">${esc(e.observed)}<div class="sub" style="color:var(--paper-mute)">${esc(e.permitted)}</div></td></tr>`).join('')}
+        <td class="num">${obsHtml(e)}</td><td class="num">${findOf(e).permitted(e)?esc(findOf(e).permitted(e)):e.category==='Compliance'?`<span data-quote>“${esc(e.permitted)}”</span>`:'—'}</td></tr>`).join('')}
       </tbody></table></div>
 
       ${h2('s7',7)}
-      <div class="scroll-x"><table class="tbl"><thead><tr><th>Decision</th><th>Owner · authority</th><th class="num">Deadline</th><th>State</th></tr></thead>
-      <tbody>${DB.reviewQueue.length?'':'<tr><td colspan="4">None reported</td></tr>'}${DB.reviewQueue.map(q=>`<tr>
-        <td>${esc(itemLabel(q))}<div class="sub" style="color:var(--paper-mute)">${esc(q.nextStep||'')}</div></td>
-        <td>${esc(q.owner)}<div class="sub" style="color:var(--paper-mute)">${esc(q.authority)}</div></td><td class="num">${esc(q.due)}</td>
-        <td>${tag(q.state,'info')}</td></tr>`).join('')}
+      <div class="scroll-x"><table class="tbl"><thead><tr><th>${tr('ui.decision_request')}</th><th>${tr('ui.owner')}</th><th>${tr('ui.authority')}</th><th class="num">${tr('ui.due')}</th></tr></thead>
+      <tbody>${DB.reviewQueue.length?'':`<tr><td colspan="4">${tr('ui.none')}</td></tr>`}${DB.reviewQueue.map(q=>{ const e = findingOf(q), next = e && findOf(e).next(e); return `<tr>
+        <td>${esc(itemLabel(q))}<div class="sub" style="color:var(--paper-mute)">${next?esc(next):''}${e?' '+quoteLine(e):''}</div></td>
+        <td>${esc(ownerName(q.owner, e))}</td><td>${esc(authorityOf(q))}</td><td class="num nw">${FMT.dayTable(q.due)}</td></tr>`;}).join('')}
       </tbody></table></div>
-      <p><b>Limits.</b> This tool never executes trades, transfers cash, terminates managers, approves exceptions or grants delegated authority.</p>
 
       ${h2('s8',8)}
-      <p>Not provided in the supplied data. <b>Do not interpret this as zero outstanding items.</b></p>
-
-      ${h2('s9',9)}
-      <ul>${[...B.plain, ...B.inputLines].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      ${B.warnings.length?`<div class="callout"><b>${plural(B.warnings.length,'consistency warning')}.</b> See Technical checks, in Details.</div>`:''}
+      <ul id="limits">${[...B.limits, ...B.inputLines].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      ${B.warnings.length?`<div class="callout">${trn('ui.1_consistency_notice_in_the_technical_chec', B.warnings.length)}</div>`:''}
 
       <div class="sig">
-        <div><div class="line"></div>Chief Investment Officer · not signed</div>
-        <div><div class="line"></div>IC Chair · not signed</div>
-        <div><div class="line"></div>Compliance · not signed</div>
+        <div><div class="line"></div>${tr('ui.chief_investment_officer')}</div>
+        <div><div class="line"></div>${tr('ui.committee_chair')}</div>
+        <div><div class="line"></div>${tr('ui.compliance')}</div>
       </div>
     </article>
 
     <aside class="rail">
       <section class="card">
-        <div class="card-h"><div><div class="card-t">Readiness</div><div class="card-s">Checks and approval are two separate things</div></div></div>
+        <div class="card-h"><div><div class="card-t">${tr('ui.about_this_review')}</div></div></div>
         <div class="card-b" style="padding-top:8px;padding-bottom:8px">
-          <div class="kvl"><span>Data</span>${stTag(V.state)}</div>
-          <div class="kvl"><span>Approval</span>${tag('DRAFT_UNAPPROVED','crit')}</div>
-          <div class="kvl"><span>Files failing checks</span><span class="mono ${V.failing.length?'t-crit':''}">${V.failing.length}</span></div>
-          <div class="kvl"><span>Provisional findings</span><span class="mono">${DB.exceptions.filter(e=>provisionalBy(e).length).length}</span></div>
-          <div class="kvl"><span>Data source</span><span>${SOURCE.kind==='bundled'?'Sample data':SOURCE.kind==='local'?'Your files':'Opened from a file'}</span></div>
+          <div class="kvl"><span>${tr('ui.status')}</span>${tag('DRAFT_UNAPPROVED','info')}</div>
+          <div class="kvl"><span>${tr('ui.data_checks')}</span><span class="${V.failing.length?'t-crit':''}">${tr('ui.a_of_b_passed', {a:FMT.count(V.checks.length-V.failing.length), b:FMT.count(V.checks.length)})}</span></div>
+          <div class="kvl"><span>${tr('ui.provisional_findings')}</span><span>${FMT.count(DB.exceptions.filter(e=>provisionalBy(e).length).length)}</span></div>
+          <div class="kvl"><span>${tr('ui.source')}</span><span>${SOURCE.kind==='bundled'?tr('ui.sample_data'):SOURCE.kind==='local'?tr('ui.your_files'):tr('ui.opened_from_a_file')}</span></div>
         </div>
       </section>
     </aside>
@@ -680,11 +692,11 @@ function wireToc(){
   tocObserver = new IntersectionObserver(entries=>{
     entries.forEach(en=>{ if(en.isIntersecting) document.querySelectorAll('#toc a').forEach(a=>a.classList.toggle('on', a.dataset.scroll===en.target.id)); });
   }, { root: $('#main'), rootMargin: '0px 0px -70% 0px' });
-  BRIEF_SECTIONS.forEach(([id])=>{ const el = document.getElementById(id); if(el) tocObserver.observe(el); });
+  BRIEF_SECTIONS().forEach(([id])=>{ const el = document.getElementById(id); if(el) tocObserver.observe(el); });
 }
 
 /* ============================================================
-   04 — DATA QUALITY & SOURCE
+   04 — DATA CHECKS
    ============================================================ */
 function renderData(){
   const warn = V.contract.filter(c=>c.level==='warning'&&c.violations.length).length;
@@ -692,134 +704,127 @@ function renderData(){
   <div class="head">
     <div>
       <div class="eyebrow">${sourceLine()}${V.failing.length?stTag(V.state):''}</div>
-      <h1 class="title">Data quality</h1>
-      <p class="lede">Each file is checked before the review is prepared. If one fails, no briefing is written. Passing means the files are the ones declared, recent and well formed; it does not prove their values are true.</p>
+      <h1 class="title">${tr('ui.data_checks')}</h1>
+      <p class="lede">${tr('ui.a_of_b_files_match_their_fingerprint', {a:FMT.count(DB.manifest.verified), b:FMT.count(DB.manifest.inputsHashed)})}</p>
     </div>
-    <div class="actions"><button class="btn" data-goto="checks">Technical checks</button></div>
+    <div class="actions"><button class="btn" data-goto="checks">${tr('ui.open_technical_checks')}</button></div>
   </div>
   <div class="grid">
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Your files</div><div class="card-s">Age is counted at the data cutoff, ${esc(DB.reporting.cutoff)} · at most ${fmtH(DB.validationPolicy.freshnessMaxH)}</div></div>
-        ${V.failing.length?`<span class="tag crit">${plural(V.failing.length,'file')} failing</span>`:tag('All checks pass','ok')}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(FMT.cutoff()), limit:fmtH(DB.validationPolicy.freshnessMaxH)})}</div></div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit',false):badge(tr('ui.all_passed'),'ok')}</div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th>File</th><th>From</th><th>Dated</th><th class="num">Age</th><th>Recent</th><th>Well formed</th><th>Unchanged</th><th>Result</th></tr></thead>
+        <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>${tr('ui.fingerprint')}</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
-          <td class="mono">${esc(c.file)}</td><td class="mut">${esc(i.source)}<div class="sub">${esc(i.owner)}</div></td><td class="mut nw">${esc(i.asOf)}</td>
+          <td class="mono">${esc(c.file)}</td><td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td><td class="mut nw">${FMT.dayTable(i.asOf)}</td>
           <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}</td>
           <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
         </tbody></table></div>
-      ${warn?`<div class="card-b"><p class="note" style="margin:0">${plural(warn,'consistency warning')}: see Technical checks.</p></div>`:''}
+      ${warn?`<div class="card-b"><p class="note" style="margin:0">${trn('ui.1_consistency_notice_in_the_technical_chec', warn)}</p></div>`:''}
     </section>
     ${V.failing.map(c=>`
     <section class="card c6 edge-crit">
-      <div class="card-h"><div><div class="card-t">Checks failed · ${esc(c.file)}</div><div class="card-s">The review stays visible but cannot be presented</div></div>${stTag(c.computed)}</div>
-      <div class="card-b"><p class="prose" style="font-size:13.5px">${esc(c.file)} is ${esc(failText(c))}.</p>
-        <ul class="bullets"><li>Findings that depend on it: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}">${esc(viewLabel(e))}</a>`).join(', ') || 'none'}.</li>
-          <li>Correct the file and run the review again.</li></ul></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.checks_failed')} · ${esc(c.file)}</div></div>${stTag(c.computed)}</div>
+      <div class="card-b"><p class="prose" style="font-size:13.5px">${esc(c.file)}: ${esc(failText(c))}.</p>
+        <ul class="bullets"><li>${tr('ui.findings_that_depend_on_it')}: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}">${esc(viewLabel(e))}</a>`).join(', ') || tr('ui.none')}.</li>
+          <li>${tr('ui.correct_the_file_and_start_the_review_agai')}</li></ul></div>
     </section>`).join('')}
     <section class="card c12" id="run-source">
-      <div class="card-h"><div><div class="card-t">Open a saved review</div><div class="card-s">Read on this computer, never uploaded · at most 5 MB</div></div>
-        <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?'<button class="btn sm" data-revert>Back to the sample</button>':''}<button class="btn primary sm" data-load>Choose a file</button></div></div>
-      <div class="card-b"><label class="drop" id="drop" for="file-in" tabindex="0">Drop a saved review file here, or press Enter to choose one</label></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.open_a_saved_review')}</div><div class="card-s">${tr('ui.read_on_this_computer_5_mb_at_most')}</div></div>
+        <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}<button class="btn primary sm" data-load>${tr('ui.choose_file')}</button></div></div>
+      <div class="card-b"><label class="drop" id="drop" for="file-in" tabindex="0">${tr('ui.drop_a_saved_review_file_here_or_press_ent')}</label></div>
     </section>
   </div>
   ${foot()}`;
 }
-const resTag = r => r==='PASS' ? '<span class="res t-ok">✓ pass</span>' : r==='FAIL' ? '<span class="res t-crit">✕ fail</span>' : r==='NOT_MEASURED' ? '<span class="res mut3">— not measured</span>' : '<span class="res mut3">— exempt</span>';
+const resTag = r => r==='PASS' ? `<span class="res t-ok">✓ ${tr('ui.passed_2')}</span>` : r==='FAIL' ? `<span class="res t-crit">✕ ${tr('ui.failed')}</span>` : r==='NOT_MEASURED' ? `<span class="res mut3">${tr('ui.not_measured')}</span>` : `<span class="res mut3">${tr('ui.exempt')}</span>`;
 function renderChecks(){
   const vp = DB.validationPolicy, errorsN = V.contract.filter(c=>c.level==='error'&&c.violations.length).length, warnN = V.contract.filter(c=>c.level==='warning'&&c.violations.length).length;
   const run = reportedRun(DB);
+  const kv = (k, v, m='') => `<div><div class="k">${k}</div><div class="v ${m}">${v}</div></div>`;
   return `
   <div class="head">
     <div>
       <div class="eyebrow">${srcState()}</div>
-      <h1 class="title">Technical checks</h1>
-      <p class="lede">The engine validates every input before any rule runs and refuses to produce a briefing if one fails. This page re-checks the result, so an imported file is held to the same rules.</p>
+      <h1 class="title">${tr('ui.technical_checks')}</h1>
+      <p class="lede">${tr('ui.the_engine_checks_every_file_before_any_ru')}</p>
     </div>
   </div>
 
   <div class="grid">
     <section class="card c12" id="run-source-tech">
-      <div class="card-h"><div><div class="card-t">Run source</div><div class="card-s">What this page is showing, and what has actually been checked</div></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.source_of_the_review')}</div></div>
         <div class="actions">
-          <button class="btn sm" data-copy-contract>Copy contract example</button>
-          ${SOURCE.kind!=='bundled'?'<button class="btn sm" data-revert>Back to sample run</button>':''}
-          <button class="btn primary sm" data-load>Import run output</button>
+          <button class="btn sm" data-copy-contract>${tr('ui.copy_example')}</button>
+          ${SOURCE.kind!=='bundled'?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}
+          <button class="btn primary sm" data-load>${tr('ui.choose_file')}</button>
         </div></div>
-      <div class="card-b">
-        <div class="grid" style="gap:20px">
-          <div class="c7"><div class="kv">
-            <div><div class="k">Source</div><div class="v">${SOURCE.kind==='bundled'?`<span class="t-warn">Sample engine run, bundled</span> · <span class="mono">${esc(DB.reporting.runId)}</span>`:SOURCE.kind==='local'?`Your files · ${esc(SOURCE.name)}${SOURCE.folder?`<div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:4px;word-break:break-all">Saved in ${esc(SOURCE.folder)}</div>`:''}`:esc(SOURCE.name)}</div></div>
-            <div><div class="k">Loaded</div><div class="v m">${SOURCE.loadedAt?esc(SOURCE.loadedAt):'At page load'}</div></div>
-            <div><div class="k">File fingerprint (SHA-256) · computed here</div><div class="v m">${SOURCE.sha256?esc(SOURCE.sha256):SOURCE.kind==='bundled'?'Not applicable: no file was imported':'Unavailable in this browser'}</div></div>
-            <div><div class="k">Provenance</div><div class="v">${SOURCE.kind==='bundled'?'Reproducible: <span class="mono">make demo</span> regenerates it':SOURCE.kind==='local'?'Engine run on this computer, on the files you added; their content is not independently verified':'<span class="t-info">Not independently verified</span>'}</div></div>
-            <div><div class="k">Contract</div><div class="v">v${esc(DB.contractVersion)} · ${errorsN?'<span class="t-crit">Hard checks failing</span>':'all hard checks pass'} · ${warnN} warnings</div></div>
-            <div><div class="k">Size</div><div class="v m">${SOURCE.bytes?SOURCE.bytes.toLocaleString()+' bytes':'—'}</div></div>
-          </div>
-          <p class="note">Checked here: the JSON structure, ${INVARIANTS.length} consistency rules, input age recomputed from timestamps against the run's own freshness limit. The fingerprint identifies the imported file; it does not prove the engine produced it. To prove provenance, re-run the engine on the same inputs and compare the briefing SHA-256.</p></div>
-          <div class="c5"></div>
-        </div>
-      </div>
+      <div class="card-b"><div class="kv">
+        ${kv(tr('ui.source'), SOURCE.kind==='bundled'?`<span class="t-warn">${tr('ui.sample_data')}</span> <span class="mono">${esc(DB.reporting.runId)}</span>`:SOURCE.kind==='local'?`${tr('ui.your_files')} · ${esc(SOURCE.name)}${SOURCE.folder?`<div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:4px;word-break:break-all">${esc(SOURCE.folder)}</div>`:''}`:esc(SOURCE.name))}
+        ${kv(tr('ui.loaded'), SOURCE.loadedAt?esc(SOURCE.loadedAt):tr('ui.when_the_page_opened'), 'm')}
+        ${kv(tr('ui.file_fingerprint_sha_256'), SOURCE.sha256?esc(SOURCE.sha256):'—', 'm')}
+        ${kv(tr('ui.origin'), SOURCE.kind==='bundled'?tr('ui.reproducible_with_command', {command:'<span class="mono">make demo</span>'}):SOURCE.kind==='local'?tr('ui.engine_run_on_this_computer'):tr('ui.not_checked'))}
+        ${kv(tr('ui.contract'), `v${esc(DB.contractVersion)} · ${errorsN?`<span class="t-crit">${tr('ui.checks_failed')}</span>`:tr('ui.all_passed')} · ${trn('ui.1_notice_n_notices', warnN)}`)}
+        ${kv(tr('ui.size'), SOURCE.bytes?tr('ui.n_bytes', {n:FMT.count(SOURCE.bytes)}):'—', 'm')}
+      </div></div>
     </section>
 
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Input validation</div><div class="card-s">Age = data cutoff (${esc(DB.reporting.cutoff)}) − input as-of · limit ${vp.freshnessMaxH}h from ${esc(vp.freshnessSource||'the run')} · SHA-256 matched by the engine</div></div>
-        ${V.failing.length?tag(`${V.failing.length} failing`,'crit'):tag('All passing','ok')}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(DB.reporting.cutoff), limit:fmtH(vp.freshnessMaxH)})}</div></div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit'):badge(tr('ui.all_passed'),'ok')}</div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th>Input</th><th>Source · owner</th><th>As of</th><th class="num">Age at cutoff</th><th>Freshness</th><th>Schema</th><th>SHA-256</th><th>Result</th></tr></thead>
+        <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>SHA-256</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
-          <td class="mono">${esc(c.file)}<div class="sub" style="font-family:var(--sans)">${esc(i.classification)}</div></td>
-          <td class="mut">${esc(i.source)}<div class="sub">${esc(i.owner)}</div></td>
+          <td class="mono">${esc(c.file)}<div class="sub mono">${esc(i.classification)}</div></td>
+          <td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td>
           <td class="mono mut" style="white-space:nowrap">${esc(i.asOf)}</td>
-          <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}${c.ageMismatch?`<div class="decl">declared ${esc(i.freshness)}</div>`:''}${c.ageIssue?`<div class="decl" style="color:var(--crit)">${esc(c.ageIssue)}</div>`:''}</td>
+          <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}${c.ageMismatch?`<div class="decl">${tr('ui.declared')} <span class="mono">${esc(i.freshness)}</span></div>`:''}${c.ageIssue?`<div class="decl" style="color:var(--crit)">${esc(failText(c))}</div>`:''}</td>
           <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
           <td title="${esc(i.sha256)}">${resTag(c.hashed)}<div class="sub mono">${esc(short(i.sha256))}</div></td>
-          <td>${stTag(c.computed)}${c.mismatch?`<div class="decl">File declares ${esc(label(c.declared))}</div>`:''}</td></tr>`;}).join('')}
+          <td>${stTag(c.computed)}${c.mismatch?`<div class="decl">${tr('ui.declared')}: ${esc(label(c.declared))}</div>`:''}</td></tr>`;}).join('')}
         </tbody></table></div>
     </section>
 
     ${V.failing.map(c=>`
     <section class="card c6 ${c.computed==='INVALID'?'edge-crit':'edge-warn'}">
-      <div class="card-h"><div><div class="card-t">${c.computed==='STALE'?'Freshness':c.computed==='PARTIAL'?'Completeness':'Integrity'} failure · ${esc(c.file)}</div><div class="card-s">Blocks verification · display continues</div></div>${stTag(c.computed)}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.checks_failed')} · ${esc(c.file)}</div></div>${stTag(c.computed)}</div>
       <div class="card-b">
-        <p class="prose" style="font-size:13.5px">${esc(c.file)} is ${esc(failText(c))}. The engine would have refused this input; the file was produced or altered outside a normal run.</p>
+        <p class="prose" style="font-size:13.5px">${esc(c.file)}: ${esc(failText(c))}.</p>
         <ul class="bullets">
-          <li>Dependent findings: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>`).join(', ') || 'none in the register'}.</li>
-          <li>Refresh the file, update the manifest, re-run the engine and import the new output.</li>
+          <li>${tr('ui.findings_that_depend_on_it')}: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}" class="mono">${esc(e.id)}</a>`).join(', ') || tr('ui.none')}.</li>
+          <li>${tr('ui.correct_the_file_and_start_the_review_agai')}</li>
         </ul>
       </div>
     </section>`).join('')}
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Engine validation</div><div class="card-s">Checks the engine's loader enforces before any rule runs</div></div>${run&&run.status==='DRAFT_CREATED'?tag('Passed','ok'):tag('Not passed','crit')}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.checks_of_the_engine')}</div><div class="card-s">${tr('ui.before_any_rule_one_failure_and_no_briefin')}</div></div>${run&&run.status==='DRAFT_CREATED'?badge(tr('ui.all_passed'),'ok'):badge(tr('ui.checks_failed'),'crit')}</div>
       <div class="card-b">
-        <ul class="bullets" style="margin-top:0">${(vp.engineChecks||[]).map(x=>`<li>${esc(x)}</li>`).join('') || '<li>Not listed in this file.</li>'}</ul>
-        <p class="note">The engine fails closed: a run that reached the export passed every check, otherwise it records BLOCKED_DATA_QUALITY and writes no briefing.</p>
+        <ul class="bullets" style="margin-top:0">${(vp.engineChecks||[]).map((x,k)=>`<li>${CATALOG.en[`engine.check${k+1}`]===x?esc(tr(`engine.check${k+1}`)):`<span class="mono" lang="en">${esc(x)}</span>`}</li>`).join('') || `<li>${tr('ui.not_listed_in_this_file')}</li>`}</ul>
       </div>
     </section>
 
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">Manifest</div><div class="card-s">data_manifest.json · declared provenance of every input</div></div>${tag(`${DB.manifest.verified}/${DB.manifest.inputsHashed} matched by engine`, DB.manifest.verified===DB.manifest.inputsHashed?'ok':'crit', false)}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.manifest')}</div><div class="card-s mono">data_manifest.json</div></div>${badge(tr('ui.a_of_b_files_match_their_fingerprint', {a:FMT.count(DB.manifest.verified), b:FMT.count(DB.manifest.inputsHashed)}), DB.manifest.verified===DB.manifest.inputsHashed?'ok':'crit', false)}</div>
       <div class="card-b">
-        <div class="kv"><div><div class="k">Dataset</div><div class="v m">${esc(DB.manifest.datasetId||DB.reporting.datasetId||'—')}</div></div><div><div class="k">Run time</div><div class="v m">${esc(DB.manifest.generated)}</div></div></div>
-        <div class="k mut3" style="font-size:12px;margin:16px 0 6px">SHA-256 of data_manifest.json, as observed by the engine</div>
+        <div class="kv">${kv(tr('ui.dataset'), esc(DB.manifest.datasetId||DB.reporting.datasetId||'—'), 'm')}${kv(tr('ui.written'), esc(DB.manifest.generated), 'm')}</div>
+        <div class="k mut3" style="font-size:12px;margin:16px 0 6px">${tr('ui.fingerprint_sha_256')}</div>
         <div class="hash">${esc(DB.manifest.fullHash)}</div>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px">
-          <p class="note" style="margin:0">Hashes detect change since the manifest was written. They do not prove the source values are true.</p>
-          <button class="btn sm" data-copy="${esc(DB.manifest.fullHash)}" data-copy-what="manifest hash">Copy hash</button>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px">
+          <button class="btn sm" data-copy="${esc(DB.manifest.fullHash)}" data-copy-what="${esc(tr('ui.fingerprint_sha_256'))}">${tr('ui.copy')}</button>
         </div>
       </div>
     </section>
 
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Contract and consistency checks</div><div class="card-s">Same rules and IDs as contract/validate_contract.py · errors reject an imported file, warnings are shown</div></div>
-        ${errorsN?tag(`${errorsN} failing`,'crit'):warnN?tag(`${warnN} warnings`,'warn'):tag('All passing','ok')}</div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.contract_and_consistency')}</div><div class="card-s">${tr('ui.an_error_refuses_the_file_a_notice_is_show')}</div></div>
+        ${errorsN?badge(trn('ui.1_error_n_errors', errorsN),'crit'):warnN?badge(trn('ui.1_notice_n_notices', warnN),'warn'):badge(tr('ui.all_passed'),'ok')}</div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th style="width:64px">Rule</th><th>Check</th><th style="width:110px">Result</th><th>Detail</th></tr></thead>
-        <tbody>${V.contract.map(c=>`<tr data-rule="${c.id}">
-          <td class="mono mut3">${c.id}</td><td>${esc(c.desc)}</td>
-          <td>${!c.violations.length?'<span class="res t-ok">✓ pass</span>':c.level==='error'?'<span class="res t-crit">✕ error</span>':'<span class="res t-warn">! warning</span>'}</td>
-          <td class="mut" style="font-size:12.5px">${c.violations.map(esc).join('<br>')||'—'}</td></tr>`).join('')}
+        <thead><tr><th style="width:64px">${tr('ui.rule')}</th><th>${tr('ui.check')}</th><th style="width:110px">${tr('ui.result')}</th><th>${tr('ui.detail')}</th></tr></thead>
+        <tbody>${V.contract.map(c=>`<tr data-rule="${c.id}" data-result="${!c.violations.length?'pass':c.level}">
+          <td class="mono mut3">${c.id}</td><td>${esc(ruleDesc(c.id))}</td>
+          <td>${!c.violations.length?`<span class="res t-ok">✓ ${tr('ui.passed_2')}</span>`:c.level==='error'?`<span class="res t-crit">✕ ${tr('ui.error')}</span>`:`<span class="res t-warn">! ${tr('ui.notice')}</span>`}</td>
+          <td class="mut mono" lang="en" style="font-size:12.5px">${c.violations.map(esc).join('<br>')||'—'}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
   </div>
@@ -834,47 +839,44 @@ function renderRuns(){
   const sel = DB.runs.find(r=>r.id===RUN_STATE.sel) || DB.runs[0];
   RUN_STATE.sel = sel.id;
   const isLoaded = sel.id === DB.reporting.runId;
+  const kv = (k, v, cls='') => `<div><div class="k">${k}</div><div class="v m ${cls}">${v}</div></div>`;
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Read from the engine's local audit records · not tamper-evident</span></div>
-      <h1 class="title">Runs and audit</h1>
-      <p class="lede">Every engine execution recorded in the audit folder, including blocked runs. Only the reported run's findings are in this file.</p>
+      <div class="eyebrow">${sourceLine()}</div>
+      <h1 class="title">${tr('ui.runs_and_audit')}</h1>
+      <p class="lede">${tr('ui.every_engine_run_in_the_audit_folder_block')}</p>
     </div>
   </div>
   <div class="split" style="grid-template-columns:360px minmax(0,1fr)">
     <section class="card reg">
-      <div class="card-h"><div><div class="card-t">Execution history</div><div class="card-s">${plural(DB.runs.length,'audit record')}</div></div></div>
-      <div class="reg-list" style="max-height:calc(100vh - 260px)" role="listbox" aria-label="Runs">
+      <div class="card-h"><div><div class="card-t">${tr('ui.runs')}</div><div class="card-s">${trn('ui.1_audit_record_n_audit_records', DB.runs.length)}</div></div></div>
+      <div class="reg-list" style="max-height:calc(100vh - 260px)" role="listbox" aria-label="${esc(tr('ui.runs'))}">
         ${DB.runs.map(r=>`
         <button class="ri ${r.id===sel.id?'on':''}" data-run="${esc(r.id)}" role="option" aria-selected="${r.id===sel.id}">
           <span class="t"><span class="dot ${ST_TONE[r.status]||''}"></span><span class="mono" style="font-size:12.5px">${esc(r.id)}</span></span>
-          <span class="m" style="display:block">${esc(r.started)}</span>
-          <span class="r">${stTag(r.status)}<span class="e">${r.findings} findings · ${esc(r.engine)}</span></span>
+          <span class="m mono" style="display:block">${esc(r.started)}</span>
+          <span class="r">${stTag(r.status)}<span class="e">${trn('ui.no_findings_1_finding_n_findings', r.findings)} · <span class="mono">${esc(r.engine)}</span></span></span>
         </button>`).join('')}
       </div>
     </section>
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
       <section class="card">
         <div class="dhead">
-          <div class="id"><button class="mono" data-copy="${esc(sel.id)}" title="Copy run ID">${esc(sel.id)}</button><span>·</span><span>Engine execution record</span>${isLoaded?'<span>·</span><span>reported run</span>':''}</div>
-          <h2>${sel.period?`Run for ${esc(sel.period)}`:`Run started ${esc(sel.started)}`}</h2>
-          <div class="tags">${stTag(sel.status)}${sel.approval&&sel.approval!=='—'?tag(sel.approval, sel.approval==='DRAFT_UNAPPROVED'?'crit':'', true):''}${isLoaded?stTag(V.state):''}</div>
+          <div class="id"><button class="mono" data-copy="${esc(sel.id)}" title="${esc(tr('ui.copy'))}">${esc(sel.id)}</button>${isLoaded?`<span>·</span><span>${tr('ui.run_on_screen')}</span>`:''}</div>
+          <h2>${sel.period?periodOf(sel.period):FMT.dayYear(sel.started)}</h2>
+          <div class="tags">${stTag(sel.status)}${isLoaded?stTag(V.state):''}</div>
         </div>
         <div class="sec"><div class="kv">
-          <div><div class="k">Engine rule version</div><div class="v m">${esc(sel.engine)}</div></div>
-          <div><div class="k">Dataset</div><div class="v m">${esc(sel.dataset||'Not recorded in audit')}</div></div>
-          <div><div class="k">Started (UTC)</div><div class="v m">${esc(sel.started)}</div></div>
-          <div><div class="k">Findings / review items</div><div class="v m">${sel.findings} / ${sel.reviewItems ?? '—'}</div></div>
-          <div><div class="k">Errors</div><div class="v m ${sel.errors?'t-crit':''}">${sel.errors}</div></div>
-          <div><div class="k">Audit record</div><div class="v m">${esc(sel.artifact||'—')}</div></div>
+          ${kv(tr('ui.rule_version'), esc(sel.engine))}${kv(tr('ui.dataset'), esc(sel.dataset||'—'))}${kv(tr('ui.started_utc'), esc(sel.started))}
+          ${kv(tr('ui.findings'), FMT.count(sel.findings))}${kv(tr('ui.decision_requests'), sel.reviewItems==null?'—':FMT.count(sel.reviewItems))}${kv(tr('ui.errors'), FMT.count(sel.errors), sel.errors?'t-crit':'')}
+          ${kv(tr('ui.audit_record'), esc(sel.artifact||'—'))}${kv(tr('ui.approval_state'), esc(sel.approval||'—'))}
         </div></div>
-        ${sel.errorDetail?`<div class="sec"><div class="sec-h"><span class="sec-t t-crit">Blocking error</span><span class="sec-s">Run produced no briefing</span></div>
-          <div class="code">${esc(sel.errorDetail)}</div>
-          <p class="note">The engine fails closed. Correct the input, update the manifest if the change is intended, and re-run.</p></div>`:''}
+        ${sel.errorDetail?`<div class="sec"><div class="sec-h"><span class="sec-t t-crit">${tr('ui.checks_failed')}</span><span class="sec-s">${tr('ui.no_briefing_was_written')}</span></div>
+          <div class="code" lang="en">${esc(sel.errorDetail)}</div></div>`:''}
       </section>
       <section class="card">
-        <div class="card-h"><div><div class="card-t">Hashes recorded by the engine</div><div class="card-s">From the audit record · not recomputed here</div></div></div>
+        <div class="card-h"><div><div class="card-t">${tr('ui.fingerprints_recorded_by_the_engine')}</div></div></div>
         <div class="scroll-x"><table class="tbl facts"><tbody>
           <tr><td>briefing_sha256</td><td>${esc(sel.briefingHash)}</td></tr>
           <tr><td>data_manifest.json</td><td>${esc(sel.manifest||'—')}</td></tr>
@@ -882,18 +884,16 @@ function renderRuns(){
         </tbody></table></div>
       </section>
       <section class="card">
-        <div class="card-h"><div><div class="card-t">Findings from this run</div><div class="card-s">Each links to its record in the register</div></div></div>
-        ${sel.findings===0 && !isLoaded
-          ? `<div class="empty">${sel.status==='BLOCKED_DATA_QUALITY'?'No findings: the run was blocked before any rule ran.':'No findings recorded.'}</div>`
-          : isLoaded
+        <div class="card-h"><div><div class="card-t">${tr('ui.findings')}</div></div></div>
+        ${isLoaded
             ? (DB.exceptions.length?`<div class="scroll-x"><table class="tbl"><tbody>${DB.exceptions.map(e=>`<tr class="link" data-goto-exc="${esc(e.id)}">
-                <td>${esc(e.title)}<div class="sub"><span class="mono">${esc(e.id)}</span></div></td>
-                <td style="width:120px">${sevTag(e.severity)}</td><td style="width:120px">${stTag(e.status)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No findings in this run.</div>')
-            : `<div class="empty">This run recorded ${plural(sel.findings,'finding')}; their details are in its audit record, not in this file.</div>`}
+                <td>${esc(excTitle(e))}<div class="sub"><span class="mono">${esc(e.id)}</span></div></td>
+                <td style="width:120px">${sevTag(e.severity)}</td><td style="width:120px">${stTag(e.status)}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${tr('ui.no_findings_in_this_review')}</div>`)
+            : `<div class="empty">${trn('ui.no_findings_1_finding_n_findings', sel.findings)}. ${tr('ui.details_are_in_the_audit_record')}</div>`}
       </section>
       <section class="card">
-        <div class="card-h"><div><div class="card-t">Storage integrity statement</div></div></div>
-        <div class="card-b"><p class="prose" style="font-size:13.5px">The engine writes each audit record once, with exclusive file creation. <b style="color:var(--ink);font-weight:500">That is not an immutable audit trail:</b> anyone with access to the folder can alter or delete it. Production use needs append-only storage with retention controls.</p></div>
+        <div class="card-h"><div><div class="card-t">${tr('ui.storage')}</div></div></div>
+        <div class="card-b"><p class="prose" style="font-size:13.5px">${tr('ui.each_audit_record_is_written_once_anyone_w')}</p></div>
       </section>
     </div>
   </div>
@@ -905,49 +905,51 @@ function renderRuns(){
    ============================================================ */
 function renderPolicy(){
   const vp = DB.validationPolicy;
-  const cash = DB.policy.find(p=>/cash/i.test(p.asset));
+  const mv = DB.policy.map(p=>p.marketValue).filter(v=>v!=null), col = FMT.column(mv, null), cashCol = FMT.column(DB.liquidity.flatMap(l=>[l.projectedCash,l.floor]));
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${tag('Monitoring only','info')}<span>The limits come from the settings of this review</span></div>
-      <h1 class="title">Policy and limits</h1>
-      <p class="lede">The limits applied in this review, and who decides on each.</p>
+      <div class="eyebrow">${sourceLine()}<span>${tr('ui.reporting_period_period', {period:fmtPeriod()})}</span></div>
+      <h1 class="title">${tr('ui.policy_and_limits')}</h1>
+      <p class="lede">${tr('ui.limits_of_this_review_and_who_decides')}</p>
     </div>
   </div>
   <div class="grid">
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Asset-class allocation bands</div><div class="card-s">Watch band: within ${vp.allocationWatchBufferPp} pp of either bound, bound included</div></div></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.asset_class_ranges')}</div><div class="card-s">${tr('ui.watch_within_x_of_a_bound_bound_included', {x:FMT.points(vp.allocationWatchBufferPp).replace('+','')})}</div></div></div>
       <div class="scroll-x"><table class="tbl tight">
-        <thead><tr><th>Asset class</th><th class="num">Target</th><th class="num">Range</th><th class="num">Current</th><th class="num">Drift</th><th style="width:150px">Band · 0–${allocDomain()}%</th><th>Status</th></tr></thead>
+        <thead><tr><th>${tr('ui.asset_class')}</th><th class="num">${tr('ui.market_value')}<div class="sub">${esc(col.header)}</div></th><th class="num">${tr('ui.target')}</th><th class="num">${tr('ui.range')}</th><th class="num">${tr('ui.current')}</th><th class="num">${tr('ui.drift')}</th><th style="width:150px">${FMT.span(0, allocDomain())}</th><th>${tr('ui.status')}</th></tr></thead>
         <tbody>${DB.policy.map(p=>`<tr>
-          <td class="nw">${esc(p.asset)}${p.marketValue!=null?`<div class="sub mono">${esc(moneyM(p.marketValue))} ${esc(DB.reporting.currency)}</div>`:''}</td>
-          <td class="num mut3">${pct(p.target)}</td><td class="num mut3">${p.min}–${p.max}%</td>
+          <td class="nw">${esc(p.asset)}</td><td class="num mut3">${p.marketValue!=null?esc(col.cell(p.marketValue)):'—'}</td>
+          <td class="num mut3">${pct(p.target)}</td><td class="num mut3">${FMT.span(p.min,p.max)}</td>
           <td class="num">${pct(p.current)}</td>
           <td class="num ${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':'mut3'}">${pp(p.drift)}</td>
           <td>${rangebar(p)}</td><td>${bandTag(p)}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
-    <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Concentration and liquidity</div><div class="card-s">Single asset-class cap ${vp.concentrationCapPct}% · cash floor ${esc(money(vp.liquidityFloor))}</div></div></div>
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">${tr('ui.concentration')}</div><div class="card-s">${tr('ui.cap_per_asset_class_x', {x:FMT.one(vp.concentrationCapPct)})}</div></div></div>
       <div class="scroll-x"><table class="tbl">
-        <thead><tr><th>Constraint</th><th class="num">Observed</th><th class="num">Limit</th><th>Status</th></tr></thead>
+        <thead><tr><th>${tr('ui.asset_class')}</th><th class="num">${tr('ui.observed')}</th><th>${tr('ui.status')}</th></tr></thead>
         <tbody>${DB.concentration.map(c=>`<tr>
           <td>${esc(c.holder)}</td>
           <td class="num ${c.status==='breach'?'t-crit':''}">${pct(c.observed)}</td>
-          <td class="num mut3">${pct(c.limitPct)}</td>
-          <td>${c.status==='breach'?tag('Breach','crit'):tag('Within','ok')}</td></tr>`).join('')}
-          ${DB.liquidity.map(l=>`<tr><td>Projected cash · ${esc(l.period)}</td>
-            <td class="num ${l.status==='CONSTRAINT'?'t-crit':''}">${esc(moneyM(l.projectedCash))}</td><td class="num mut3">≥ ${esc(moneyM(l.floor))}</td>
-            <td>${stTag(l.status)}${liqProvisional()?' <span class="tag warn">Provisional</span>':''}</td></tr>`).join('')}
-          ${cash?`<tr><td>${esc(cash.asset)} band</td><td class="num">${pct(cash.current)}</td><td class="num mut3">${cash.min}–${cash.max}%</td><td>${bandTag(cash)}</td></tr>`:''}
+          <td>${capTag(c.status==='breach')}</td></tr>`).join('')}
+        </tbody></table></div>
+    </section>
+    <section class="card c6">
+      <div class="card-h"><div><div class="card-t">${tr('ui.liquidity')}</div><div class="card-s">${tr('ui.cash_floor_floor', {floor:esc(money(vp.liquidityFloor))})}</div></div></div>
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>${tr('ui.date')}</th><th class="num">${tr('ui.projected_cash')}<div class="sub">${esc(cashCol.header)}</div></th><th>${tr('ui.status')}</th></tr></thead>
+        <tbody>${DB.liquidity.map(l=>`<tr><td class="nw">${FMT.dayTable(l.period)}</td>
+            <td class="num ${l.status==='CONSTRAINT'?'t-crit':''}">${esc(cashCol.cell(l.projectedCash))}</td>
+            <td>${stTag(l.status)}${liqProvisional()?' '+badge(tr('ui.provisional'),'warn',false):''}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
     <section class="card c12">
-      <div class="card-h"><div><div class="card-t">Authority boundaries</div><div class="card-s">What the system may do, and who may decide</div></div></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.who_decides')}</div></div></div>
       <div class="auth" style="border-top:none">
-        <div><div class="w">The system does</div><div class="d">Check the files, work out allocations, liquidity and findings, draft a briefing and keep a record.</div></div>
-        <div><div class="w">The system never does</div><div class="d">Execute trades, move cash, terminate managers, approve exceptions or present a draft as approved.</div></div>
-        ${[...new Set(DB.reviewQueue.map(r=>r.owner))].map(o=>`<div><div class="w">${esc(o)}</div><div class="d">${DB.reviewQueue.filter(r=>r.owner===o).map(r=>esc(itemLabel(r))).join('; ')}</div></div>`).join('')}
+        ${[...new Set(DB.reviewQueue.map(r=>ownerName(r.owner, findingOf(r))))].map(o=>`<div><div class="w">${esc(o)}</div><div class="d">${DB.reviewQueue.filter(r=>ownerName(r.owner, findingOf(r))===o).map(r=>esc(itemLabel(r))).join('; ')}</div></div>`).join('')}
       </div>
     </section>
   </div>
@@ -959,28 +961,29 @@ function renderPolicy(){
    ============================================================ */
 const PAL = { items:[], idx:0 };
 function palIndex(){
+  const name = { pages:tr('ui.pages'), actions:tr('ui.actions'), findings:tr('ui.findings'), decisions:tr('ui.decision_requests'), sections:tr('ui.committee_briefing') };
   return [
-    ...[...NAV, ['Details', DETAIL_PAGES]].flatMap(([g,items])=>items.map(([k,l])=>({g:'Pages', t:l, s:g, act:()=>goto(k)}))),
-    {g:'Actions', t:'Open the guide', s:'4 steps', act:()=>{ overlaysClose(); tourOpen(0); }},
-    {g:'Actions', t:'Start a new review', s:'your files', act:()=>startOver()},
-    {g:'Actions', t:'Open a saved review file', s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
-    ...DB.exceptions.map(e=>({g:'Findings', t:e.title, s:e.category, k:e.id+' '+e.rule+' '+e.category+' '+e.owner, act:()=>goto('exceptions', e.id)})),
-    ...DB.reviewQueue.map(r=>({g:'Review items', t:itemLabel(r), s:r.owner, k:r.id+' '+r.owner, act:()=>goto('exceptions', r.linked)})),
-    ...DB.runs.map(r=>({g:'Audit records', t:`${label(r.status)} · ${r.started}`, s:'Details', k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
-    ...BRIEF_SECTIONS.map(([id,l],i)=>({g:'Briefing sections', t:`${i+1}. ${l}`, s:'Briefing', act:()=>gotoSection(id)}))
+    ...[...NAV(), [tr('ui.details'), DETAIL_PAGES()]].flatMap(([g,items])=>items.map(([k,l])=>({g:name.pages, t:l, s:g, act:()=>goto(k)}))),
+    {g:name.actions, t:tr('ui.open_guide'), s:'', act:()=>{ overlaysClose(); tourOpen(0); }},
+    {g:name.actions, t:tr('ui.new_review'), s:'', act:()=>startOver()},
+    {g:name.actions, t:tr('ui.open_a_saved_review'), s:'.json', act:()=>{ overlaysClose(); $('#file-in').click(); }},
+    ...DB.exceptions.map(e=>({g:name.findings, t:excTitle(e), s:catName(e.category), k:e.id+' '+e.rule+' '+ownerName(e.owner,e)+' '+quotesOf(e).map(x=>x[1]).join(' '), act:()=>goto('exceptions', e.id)})),
+    ...DB.reviewQueue.map(r=>({g:name.decisions, t:itemLabel(r), s:ownerName(r.owner, findingOf(r)), k:r.id, act:()=>goto('exceptions', r.linked)})),
+    ...DB.runs.map(r=>({g:tr('ui.audit_record'), t:`${label(r.status)}, ${FMT.moment(r.started)}`, s:tr('ui.details'), k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
+    ...BRIEF_SECTIONS().map(([id,l],i)=>({g:name.sections, t:`${i+1}. ${l}`, s:'', act:()=>gotoSection(id), deep:true}))
   ];
 }
 function palRender(){
   const q = $('#pal-input').value.trim().toLowerCase();
   const all = palIndex();
-  PAL.items = (q ? all.filter(i=>(i.t+' '+i.s+' '+(i.k||'')).toLowerCase().includes(q)) : all.filter(i=>i.g!=='Briefing sections')).slice(0,26);
+  PAL.items = (q ? all.filter(i=>(i.t+' '+i.s+' '+(i.k||'')).toLowerCase().includes(q)) : all.filter(i=>!i.deep)).slice(0,26);
   PAL.idx = Math.min(PAL.idx, Math.max(PAL.items.length-1,0));
   let last = '', html = '';
   PAL.items.forEach((it,i)=>{
     if(it.g!==last){ html += `<div class="pg">${it.g}</div>`; last = it.g; }
     html += `<button class="po ${i===PAL.idx?'on':''}" data-pi="${i}" role="option" aria-selected="${i===PAL.idx}"><span>${esc(it.t)}</span><span class="s">${esc(it.s)}</span></button>`;
   });
-  $('#pal-results').innerHTML = html || '<div class="empty">Nothing matches that search.</div>';
+  $('#pal-results').innerHTML = html || `<div class="empty">${tr('ui.no_result')}</div>`;
   $('#pal-results .po.on')?.scrollIntoView({block:'nearest'});
 }
 
@@ -1027,6 +1030,23 @@ function render(){
   guideAfterRender(currentRoute);
   moAfterRender();
 }
+/* The language changes words and formats only: no figure, no route, no draft text is lost. */
+function setLang(lang){
+  if(lang === LANG) return;
+  LANG = lang; store.set('cio.lang', lang);
+  EXC_STATE.q = ''; AN.results = {}; LC.hidden.clear(); SETUP.error = null;
+  applyStatic(); setupLang(); render();
+  if(TOUR.open) tourRender();
+  if($('#details').classList.contains('open')) renderDetails();
+  if(palIsOpen()) palRender();
+}
+function applyStatic(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach(e => { e.textContent = tr(e.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-label]').forEach(e => e.setAttribute('aria-label', tr(e.dataset.i18nLabel)));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = tr(e.dataset.i18nPh); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === LANG)));
+}
 function goto(route, excId){
   overlaysClose();
   if(excId){ Object.assign(EXC_STATE, { sel:excId, q:'', sev:'ALL', cat:'ALL', status:'ALL' }); }
@@ -1065,13 +1085,14 @@ $('#file-in').addEventListener('change', e=>{ loadFile(e.target.files[0]); e.tar
    ============================================================ */
 document.addEventListener('click', e=>{
   const t = e.target;
+  const lg = t.closest('[data-lang]');        if(lg){ setLang(lg.dataset.lang); return; }
   const pi = t.closest('[data-pi]');          if(pi){ PAL.items[+pi.dataset.pi]?.act(); return; }
   if(t.closest('#scrim') || t.closest('#sheet-close') || t.closest('[data-close]') || t.closest('#details-close')){ overlaysClose(); return; }
   if(t.closest('#menu-btn')){ navOpen(); return; }
   if(t.closest('#open-palette')){ palOpen(); return; }
   if(t.closest('[data-load]')){ $('#file-in').click(); return; }
   if(t.closest('[data-revert]')){ revertBundled(); return; }
-  if(t.closest('[data-copy-contract]')){ copyText(contractTemplate(), 'contract example (sample run)'); return; }
+  if(t.closest('[data-copy-contract]')){ copyText(contractTemplate(), tr('ui.copy_example')); return; }
   const nav = t.closest('[data-nav]');        if(nav){ goto(nav.dataset.nav); return; }
   const gs = t.closest('[data-scroll-to]');   if(gs){ e.preventDefault(); gotoSection(gs.dataset.scrollTo); return; }
   const gid = t.closest('[data-scroll-to-id]'); if(gid){ e.preventDefault(); goto(gid.dataset.goto); requestAnimationFrame(()=>document.getElementById(gid.dataset.scrollToId)?.scrollIntoView({block:'start'})); return; }
@@ -1084,7 +1105,7 @@ document.addEventListener('click', e=>{
   const cj = t.closest('[data-copy-json]');
   if(cj){
     const s = DB.exceptions.find(x=>x.id===cj.dataset.copyJson);
-    copyText(JSON.stringify({exception_id:s.id, category:s.category, severity:s.severity, status:s.status, rule:s.rule, provisional_by:provisionalBy(s), facts:s.facts}, null, 2), 'JSON payload');
+    copyText(JSON.stringify({exception_id:s.id, category:s.category, severity:s.severity, status:s.status, rule:s.rule, provisional_by:provisionalBy(s), facts:s.facts}, null, 2), 'JSON');
     return;
   }
   const fs = t.closest('[data-fsev]');        if(fs){ EXC_STATE.sev = fs.dataset.fsev; refreshExceptions(); return; }
@@ -1096,7 +1117,7 @@ document.addEventListener('click', e=>{
     openOverlay('#sheet'); $('#sheet-text').focus(); $('#sheet-text').setSelectionRange(0,0);
     return;
   }
-  if(t.closest('#sheet-copy')){ copyText($('#sheet-text').value, `browser summary (${V.state})`); return; }
+  if(t.closest('#sheet-copy')){ copyText($('#sheet-text').value, tr('ui.committee_briefing')); return; }
 });
 document.addEventListener('change', e=>{
   if(e.target.id==='f-cat'){ EXC_STATE.cat = e.target.value; refreshExceptions(); }
@@ -1131,6 +1152,7 @@ document.addEventListener('keydown', e=>{
 document.addEventListener('dragover', e=>e.preventDefault());
 document.addEventListener('drop', e=>{ if(!e.target.closest('#drop')){ e.preventDefault(); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); } });
 
+applyStatic();
 render();
 if(MODE==='app'){ moEnter('first'); MO.arrived = true; moRemember(); }
 moBoot();

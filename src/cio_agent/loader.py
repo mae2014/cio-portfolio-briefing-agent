@@ -12,6 +12,7 @@ import pandas as pd
 import yaml
 from pydantic import ValidationError
 
+from .formats import LANGUAGES
 from .schemas import ROW_SCHEMAS, DatasetMetadata
 
 
@@ -34,6 +35,8 @@ class Settings:
     max_asset_class_concentration_pct: float
     allocation_decision_owner: str
     stress_scenarios: tuple["StressScenario", ...] = ()
+    language: str = "en"
+    place: str | None = None
 
 
 @dataclass(frozen=True)
@@ -143,6 +146,9 @@ def load_settings(config_path: Path) -> Settings:
     concentration = _number(_required(monitoring, "max_asset_class_concentration_pct", "monitoring"), "max_asset_class_concentration_pct")
     if floor < 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
         raise InputError("Invalid monitoring thresholds")
+    language = str(report.get("language") or "en")
+    if language not in LANGUAGES:
+        raise InputError("report.language must be en or fr")
     settings = Settings(
         institution=str(_required(report, "institution", "report")),
         reporting_period_start=_date(_required(report, "reporting_period_start", "report"), "period_start"),
@@ -157,6 +163,8 @@ def load_settings(config_path: Path) -> Settings:
         max_asset_class_concentration_pct=concentration,
         allocation_decision_owner=str(_required(governance, "allocation_decision_owner", "governance")),
         stress_scenarios=_stress_scenarios(raw.get("stress")),
+        language=language,
+        place=str(report["place"]).strip()[:60] or None if report.get("place") else None,
     )
     if settings.reporting_period_start > settings.reporting_period_end:
         raise InputError("Reporting period start is after end")

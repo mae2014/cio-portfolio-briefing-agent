@@ -22,13 +22,15 @@ import yaml
 from . import ledger
 from .consent import consent_state
 from .control import ControlUnavailable, control_text, load_rules
+from .formats import LANGUAGES
+from .i18n import key_of, tr
 from .providers import ERROR_CODES, Provider, ProviderError, ProviderRequest
 from .sourced import FORMATS, SourceError, allowed, references, render
 
 CONFIG = Path(__file__).resolve().parents[2] / "config" / "analyst.yaml"
 CALLS = "analyst_calls.jsonl"
 NAME = "analyst"
-LABEL = "Drafted by AI · checked by Control · not approved"
+LABEL = "Drafted from fixed sentences; every figure checked against the review."  # an English text of the catalogue
 PROVIDERS = ("anthropic",)
 COLLECTIONS = ("policy", "liquidity", "liquidityStress", "exceptions")
 COVERS = {"Allocation": "allocation", "Concentration": "concentration", "Liquidity": "liquidity", "Compliance": "compliance", "Manager Oversight": "manager"}
@@ -75,7 +77,7 @@ class Template:
     when: dict
     positive: tuple[str, ...]
     covers: str | None
-    text: str
+    text: dict[str, str]  # by language
 
 
 @dataclass(frozen=True)
@@ -89,7 +91,7 @@ class Config:
     max_blocks: int
     max_calls_per_review: int
     max_calls_per_day: int
-    opening: str
+    opening: dict[str, str]
     templates: dict[str, Template]
 
 
@@ -148,6 +150,13 @@ def _parse_config(d: dict) -> Config:
             raise ValueError("text")
         return text
 
+    def both(texts: dict, over: str | None) -> dict[str, str]:
+        if not isinstance(texts, dict) or set(texts) != set(LANGUAGES):
+            raise ValueError("a sentence needs every language")
+        if len({tuple(sorted(r.body for r in references(x))) for x in texts.values()}) != 1:
+            raise ValueError("the languages must cite the same figures")
+        return {lang: check(texts[lang], over) for lang in LANGUAGES}
+
     templates = {}
     if not isinstance(d["templates"], dict) or not d["templates"]:
         raise ValueError("templates")
@@ -157,9 +166,9 @@ def _parse_config(d: dict) -> Config:
         when, covers = t.get("when", {}), t.get("covers")
         if not all(isinstance(v, list) and v for v in when.values()) or covers not in (None, *COVERS.values()):
             raise ValueError(name)
-        templates[name] = Template(t["over"], when, tuple(t.get("positive", [])), covers, check(t["text"], t["over"]))
+        templates[name] = Template(t["over"], when, tuple(t.get("positive", [])), covers, both(t["text"], t["over"]))
     return Config(d["provider"], d["model"], d["effort"], d["max_tokens"], d["timeout_s"], d["max_words"], d["max_blocks"],
-                  d["max_calls_per_review"], d["max_calls_per_day"], check(d["opening"], None), templates)
+                  d["max_calls_per_review"], d["max_calls_per_day"], both(d["opening"], None), templates)
 
 
 def _safe(value: object) -> object:
@@ -190,8 +199,8 @@ def _related(run: dict, k: int) -> set[str]:
     return refs
 
 
-def payload(run: dict, target: object, config: Config) -> Payload:
-    """Exactly what would be sent for this target. Raises AnalystError."""
+def payload(run: dict, target: object, config: Config, lang: str = "en") -> Payload:
+    """Exactly what would be sent for this target, the same in both languages. Raises AnalystError."""
     if not isinstance(target, dict):
         raise AnalystError("UNKNOWN_TARGET")
     try:
@@ -224,10 +233,10 @@ def payload(run: dict, target: object, config: Config) -> Payload:
                     continue
                 if any(not isinstance(_safe(item.get(f)), (int, float)) or item[f] <= 0 for f in t.positive):
                     continue
-                text = t.text.replace("#", str(i))
+                text = t.text[lang].replace("#", str(i))
                 try:  # a sentence that cannot be displayed is not offered
                     for r in references(text):
-                        render(run, r.body, fields)
+                        render(run, r.body, fields, lang)
                 except SourceError:
                     continue
                 candidates.append(Candidate(name, ref, t.covers, text))
@@ -240,7 +249,7 @@ def payload(run: dict, target: object, config: Config) -> Payload:
         raise AnalystError("RUN_UNREADABLE") from None
     body = {
         "task": target["kind"], "wordLimit": config.max_words, "maxBlocks": config.max_blocks, **({} if rank is None else {"finding": f"/exceptions/{rank}"}),
-        "facts": facts, "sentences": {n: re.sub(r"\{\{[^{}]*\}\}", "[…]", config.templates[n].text) for n in sorted({c.template for c in candidates})},
+        "facts": facts, "sentences": {n: re.sub(r"\{\{[^{}]*\}\}", "[…]", config.templates[n].text["en"]) for n in sorted({c.template for c in candidates})},
         "candidates": [{"template": c.template, "ref": c.ref} for c in candidates],
     }
     schema = {  # cached by the provider: it holds template names only, never data
@@ -252,7 +261,7 @@ def payload(run: dict, target: object, config: Config) -> Payload:
     return Payload(SYSTEM, json.dumps(body, ensure_ascii=False, sort_keys=True, allow_nan=False), schema, tuple(candidates), tuple(sorted(required)), target)
 
 
-def _compose(reply: str, p: Payload, config: Config) -> tuple[str | None, str | None]:
+def _compose(reply: str, p: Payload, config: Config, lang: str = "en") -> tuple[str | None, str | None]:
     """Sourced text built from the chosen templates, or (None, reason code). Nothing of the reply is copied."""
     try:
         data = json.loads(reply)
@@ -280,7 +289,7 @@ def _compose(reply: str, p: Payload, config: Config) -> tuple[str | None, str | 
         return None, "FINDING_OMITTED"
     if p.target["kind"] == "summary" and (any(c not in chosen for c in breaches) or (high and not any(c in chosen for c in high))):
         return None, "FINDING_OMITTED"
-    opening = [config.opening] if p.target["kind"] == "summary" else []
+    opening = [config.opening[lang]] if p.target["kind"] == "summary" else []
     return " ".join(opening + [c.text for c in chosen]), None
 
 
@@ -341,7 +350,8 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def generate(workspace: Path, review: Path, target: object, provider: Provider, config: Config, clock: Callable[[], datetime] = _now) -> dict:
+def generate(workspace: Path, review: Path, target: object, provider: Provider, config: Config, clock: Callable[[], datetime] = _now,
+             lang: str = "en") -> dict:
     """One drafting request: at most two calls. Returns ACCEPTED with the text, or REFUSED with reasons and no text."""
     if not consent_state(workspace, config)["active"]:
         raise AnalystError("CONSENT_MISSING")
@@ -349,7 +359,7 @@ def generate(workspace: Path, review: Path, target: object, provider: Provider, 
         run = json.loads((review / "run_output.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError):
         raise AnalystError("RUN_UNREADABLE") from None
-    p = payload(run, target, config)
+    p = payload(run, target, config, lang)
     problem = provider.ready()
     if problem:
         raise AnalystError(problem)
@@ -404,13 +414,13 @@ def generate(workspace: Path, review: Path, target: object, provider: Provider, 
             end("CONSENT_REVOKED", [])
             raise AnalystError("CONSENT_REVOKED")
 
-        text, reason = _compose(reply.text, p, config)
+        text, reason = _compose(reply.text, p, config, lang)
         if text is None:
             end("REFUSED_BY_TEMPLATES", [reason])
             refused = {"status": "REFUSED", "refusedBy": "TEMPLATES", "reasons": [{"code": reason}], "attempts": attempt}
         else:
             try:
-                result = control_text(text, review, NAME, journal_excerpts=False)
+                result = control_text(text, review, NAME, journal_excerpts=False, lang=lang)
             except ControlUnavailable:
                 end("CONTROL_UNAVAILABLE", [])
                 raise AnalystError("CONTROL_UNAVAILABLE") from None
@@ -423,7 +433,7 @@ def generate(workspace: Path, review: Path, target: object, provider: Provider, 
                 refused = {"status": "REFUSED", "refusedBy": "TEMPLATES", "reasons": [{"code": "TOO_MANY_WORDS"}], "attempts": attempt}
             else:
                 end("ACCEPTED", [])  # recorded before anything is returned
-                return {"status": "ACCEPTED", "text": result.text, "label": LABEL, "model": config.model, "attempts": attempt,
+                return {"status": "ACCEPTED", "text": result.text, "label": tr(lang, key_of(LABEL)), "model": config.model, "attempts": attempt,
                         "inputTokens": tokens[0], "outputTokens": tokens[1]}
         previous = sorted({r["code"] for r in refused["reasons"]})
         user = json.dumps({**json.loads(p.user), "previousAttemptRefused": previous}, ensure_ascii=False, sort_keys=True)

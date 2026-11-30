@@ -54,6 +54,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Refusing to bundle {args.run_output}: contract state is {report['state']}", file=sys.stderr)
         return 1
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    catalog = json.dumps({lang: json.loads((ROOT / "src" / "cio_agent" / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+                          for lang in ("en", "fr")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     shell = (SRC / "shell.html").read_text(encoding="utf-8").rstrip()
     if shell.count(FONT_MARK) != 1:
         print("shell.html must hold the font mark exactly once", file=sys.stderr)
@@ -62,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
         shell.replace(FONT_MARK, font_faces()),
         "\n/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */\n",
         f"const BUNDLED = {payload};\n",
+        f"const CATALOG = {catalog};\n",
+        (SRC / "i18n.js").read_text(encoding="utf-8"),
         (SRC / "contract_rules.js").read_text(encoding="utf-8"),
         (SRC / "systemmap.js").read_text(encoding="utf-8"),
         (SRC / "guide.js").read_text(encoding="utf-8"),

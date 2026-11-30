@@ -20,8 +20,10 @@ fields:
                /liquidityStress/*/firstBreach, /liquidityStress/*/path/*/period, /reviewQueue/*/due,
                /exceptions/*/timeline/reviewDue]
   date.day: *date
-  count: [/exceptions, /reviewQueue, /policy, /concentration, /liquidity, /liquidityStress, /inputs,
+  count: &count [/exceptions, /reviewQueue, /policy, /concentration, /liquidity, /liquidityStress, /inputs,
           /manifest/inputsHashed, /manifest/verified]
+  count.words: *count      # the same counts, written in words at the start of a sentence
+  count.words.f: *count
   text: &text [/reporting/institution, /reporting/runId, /policy/*/asset, /concentration/*/holder,
                /liquidityStress/*/name, /exceptions/*/id, /exceptions/*/title, /reviewQueue/*/id]
   text.cap: *text

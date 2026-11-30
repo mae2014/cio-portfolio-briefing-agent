@@ -41,7 +41,7 @@ function tourArt(i) {
     s += gPanel(P, 34, -36, 82, 70, 50);
     s += smLine(P(34, -36, 18), P(34, -11, 82), 'sm-dash');
     s += gMove(P(34, -36, 18), P(34, -11, 82), 2.2, 0.4);
-    return gWrap(s, 'Source files flow through the engine into a draft briefing');
+    return gWrap(s, tr('ui.from_the_files_to_the_briefing'));
   }
   if (i === 1) { /* one breach among the checks */
     let s = gSlab(P, 88, 0, 12);
@@ -53,45 +53,38 @@ function tourArt(i) {
     const c = P(48, 0, 13);
     if (hot) s += `<ellipse class="sm-ring" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="26" ry="15"/>`;
     const a = F.allocBreaches[0];
-    s += smPill(P(48, 0, 62), a ? `${a.asset} · ${pct(a.current)}` : hot ? 'Cash below floor' : 'All within policy', hot ? 'crit' : 'ok');
-    return gWrap(s, 'One position stands out from the rest of the portfolio');
+    s += smPill(P(48, 0, 62), a ? `${a.asset} · ${pct(a.current)}` : hot ? tr('ui.below_cash_floor') : tr('ui.within_policy'), hot ? 'crit' : 'ok');
+    return gWrap(s, tr('ui.one_finding_stands_out'));
   }
   if (i === 2) { /* layers with a hash beam */
     let s = gSlab(P, 80, -20, 10) + gSlab(P, 80, 14, 10) + gSlab(P, 80, 48, 10);
     for (let k = 0; k < 8; k++) { const q = P(-70 + k * 20, 72, 14); s += `<ellipse class="sm-chk" cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" rx="3.4" ry="2" style="animation-delay:${(k * 0.15).toFixed(2)}s"/>`; }
     s += gBox(P, 0, 0, 48, 24, 16, 'sm-node');
-    s += smPill(P(0, 0, 100), `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged`, 'ok');
+    s += smPill(P(0, 0, 100), tr('ui.a_of_b_passed', {a:FMT.count(DB.manifest.verified), b:FMT.count(DB.manifest.inputsHashed)}), 'ok');
     s += smLine(P(60, 72, -26), P(60, 72, 48), 'sm-pipe') + gMove(P(60, 72, -26), P(60, 72, 48), 2.4, 0.2);
-    return gWrap(s, 'Files are checked before any rule runs');
+    return gWrap(s, tr('ui.files_are_checked_before_any_rule'));
   }
   /* i === 3: people decide */
   let s = gSlab(P, 88, 0, 12) + gPanel(P, 0, 10, 34, 90, 60);
   const h = P(0, 10, 112);
   s += `<g class="sm-human"><circle cx="${h[0]}" cy="${h[1]}" r="20"/><circle class="sm-hd" cx="${h[0]}" cy="${h[1] - 6}" r="5"/><path class="sm-hd" d="M${h[0] - 9} ${h[1] + 12} Q${h[0]} ${h[1] - 2} ${h[0] + 9} ${h[1] + 12}"/></g>`;
   s += smLine(P(0, 10, 34), [h[0], h[1] + 20], 'sm-dash');
-  const approved = DB.reviewQueue.filter(r => /approv/i.test(r.state) && !/unapprov/i.test(r.state)).length;
-  s += smPill([h[0] + 88, h[1] + 4], decProgress() || `${approved} of ${DB.reviewQueue.length} approved`, 'ok');
-  return gWrap(s, 'A person reviews the draft; the system approves nothing');
+  s += smPill([h[0] + 88, h[1] + 4], decSaid(), 'ok');
+  return gWrap(s, tr('ui.people_decide'));
 }
 
 /* ---------- welcome tour ---------- */
 const TOUR = { i: 0, open: false, last: null };
 function tourSteps() {
-  const F = facts(), a = F.allocBreaches[0];
-  const need = [a ? `${a.asset} is outside its permitted range` : null,
-    F.constraints.length ? `projected cash falls below the ${moneyM(DB.validationPolicy.liquidityFloor)} floor on ${fmtDay(F.constraints[0].period)}` : null].filter(Boolean);
+  const F = facts(), H = headline(F), need = H.length > 0;
   return [
-    { k: 'What this is', t: 'Your weekly portfolio review, prepared before the committee',
-      d: `Every week the engine checks the portfolio against the investment policy and drafts the committee briefing. ${SOURCE.kind === 'bundled' ? 'You are looking at a sample run on synthetic data.' : SOURCE.kind === 'local' ? 'This is the first run on your files.' : ''}` },
-    { k: 'Where to look first', t: need.length ? 'Start with what needs a decision' : 'Nothing needs a decision this week',
-      d: need.length ? `This run: ${need.join('; ')}. The overview opens on it, and each finding links to its rule and its owner.` : 'No breach, no cash constraint and no high-materiality item. The briefing records it.',
-      cta: need.length ? ['Show me', () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
-    { k: 'Why you can rely on it', t: 'Every number traces back to a file',
-      d: `${DB.manifest.verified} of ${DB.manifest.inputsHashed} source files are exactly the ones declared, and the review passed its checks. If a check fails, no briefing is produced, and the screen says why.`,
-      cta: ['See the evidence', () => { tourClose(); goto('data'); }] },
-    { k: 'Who decides', t: 'The system drafts. People decide.',
-      d: `Nothing here executes a trade, moves cash or approves an exception. The ${DB.reviewQueue.length} review items wait for their owners.`,
-      cta: ['Prepare the committee', () => { tourClose(); goto('overview'); requestAnimationFrame(() => document.getElementById('prep')?.scrollIntoView({ block: 'center', behavior: REDUCED() ? 'auto' : 'smooth' })); }] }
+    { k: tr('ui.what_it_is'), t: tr('ui.the_weekly_portfolio_review_prepared_for_t'), d: tr('ui.the_engine_checks_the_files_applies_the_po') },
+    { k: tr('ui.where_to_look'), t: need ? tr('ui.start_with_the_decisions_required') : tr('ui.no_decision_required'), d: need ? H.join(' ') : tr('head.calm'),
+      cta: need ? [tr('ui.open_finding'), () => { tourClose(); goto('exceptions', DB.exceptions[0]?.id); }] : null },
+    { k: tr('ui.where_figures_come_from'), t: tr('ui.every_figure_comes_from_a_file'), d: tr('ui.a_of_b_files_match_their_fingerprint', { a: FMT.count(DB.manifest.verified), b: FMT.count(DB.manifest.inputsHashed) }),
+      cta: [tr('ui.open_data_checks'), () => { tourClose(); goto('data'); }] },
+    { k: tr('ui.who_decides'), t: tr('ui.people_decide'), d: trn('ui.no_decision_requested_1_decision_requested', DB.reviewQueue.length),
+      cta: [tr('ui.prepare_committee'), () => { tourClose(); goto('overview'); requestAnimationFrame(() => document.getElementById('prep')?.scrollIntoView({ block: 'center', behavior: REDUCED() ? 'auto' : 'smooth' })); }] }
   ];
 }
 function tourRender() {
@@ -102,13 +95,13 @@ function tourRender() {
       <div class="tour-k">${TOUR.i + 1} / ${S.length} · ${esc(s.k)}</div>
       <h2 id="tour-t">${esc(s.t)}</h2>
       <p>${esc(s.d)}</p>
-      ${s.cta && !last ? `<a href="#" class="tour-link" data-tour-cta>${esc(s.cta[0])} →</a>` : ''}
-      <div class="tour-dots" role="tablist" aria-label="Guide steps">${S.map((_, j) => `<button role="tab" aria-selected="${j === TOUR.i}" aria-label="Step ${j + 1}" class="${j === TOUR.i ? 'on' : ''}" data-tour-go="${j}"></button>`).join('')}</div>
+      ${s.cta && !last ? `<a href="#" class="tour-link" data-tour-cta>${esc(s.cta[0])}</a>` : ''}
+      <div class="tour-dots" role="tablist" aria-label="${esc(tr('ui.guide'))}">${S.map((_, j) => `<button role="tab" aria-selected="${j === TOUR.i}" aria-label="${esc(tr('ui.step_n', {n:j + 1}))}" class="${j === TOUR.i ? 'on' : ''}" data-tour-go="${j}"></button>`).join('')}</div>
       <div class="tour-act">
-        <button class="btn ghost" data-tour-skip>${last ? 'Close' : 'Skip the guide'}</button>
+        <button class="btn ghost" data-tour-skip>${last ? tr('ui.close') : tr('ui.skip_guide')}</button>
         <span style="flex:1"></span>
-        ${TOUR.i > 0 ? `<button class="btn" data-tour-prev>Back</button>` : ''}
-        ${last ? (s.cta ? `<button class="btn primary" data-tour-cta>${esc(s.cta[0])}</button>` : '') : `<button class="btn primary" data-tour-next>Next</button>`}
+        ${TOUR.i > 0 ? `<button class="btn" data-tour-prev>${tr('ui.back')}</button>` : ''}
+        ${last ? (s.cta ? `<button class="btn primary" data-tour-cta>${esc(s.cta[0])}</button>` : '') : `<button class="btn primary" data-tour-next>${tr('ui.next')}</button>`}
       </div>
     </div>`;
   const svg = $('#tour svg.sm'); if (svg && REDUCED() && svg.pauseAnimations) svg.pauseAnimations();
@@ -157,15 +150,15 @@ function guideTrack(route) { if (['exceptions', 'briefing', 'data'].includes(rou
 function renderPrep() {
   const F = facts(), seen = prepSeen(), ex0 = DB.exceptions[0], worst = F.worstStress;
   const steps = [
-    { k: 'exceptions', t: ex0 ? 'Review the top finding' : 'Review the findings', s: ex0 ? ex0.title : 'No findings in this run', attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
-    { k: 'liq', t: 'Check cash against the floor', s: worst ? `${esc(worst.name)}: lowest ${moneyM(worst.lowestCash)}` : `Floor ${moneyM(DB.validationPolicy.liquidityFloor)}`, attr: 'data-prep-liq' },
-    { k: 'briefing', t: 'Read the draft briefing', s: '9 sections · draft, not approved', attr: 'data-goto="briefing"' },
-    { k: 'data', t: 'Confirm the data holds', s: V.failing.length ? `${V.failing.length} failing` : `${DB.manifest.verified} of ${DB.manifest.inputsHashed} files unchanged · all checks pass`, attr: 'data-goto="data"' }
+    { k: 'exceptions', t: ex0 ? tr('ui.review_the_first_finding') : tr('ui.review_the_findings'), s: ex0 ? esc(viewLabel(ex0)) : tr('ui.no_findings'), attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
+    { k: 'liq', t: tr('ui.check_the_cash_floor'), s: worst ? esc(tr('ui.name_amount', { name: scenName(worst.name), amount: money(worst.lowestCash) })) : esc(money(DB.validationPolicy.liquidityFloor)), attr: 'data-prep-liq' },
+    { k: 'briefing', t: tr('ui.read_the_briefing'), s: trn('ui.1_section_n_sections', BRIEF_SECTIONS().length), attr: 'data-goto="briefing"' },
+    { k: 'data', t: tr('ui.confirm_data_checks'), s: tr('ui.a_of_b_passed', { a: FMT.count(V.checks.length - V.failing.length), b: FMT.count(V.checks.length) }), attr: 'data-goto="data"' }
   ];
   const done = steps.filter(s => seen[s.k]).length;
-  return `<section class="prep" id="prep" aria-label="Committee preparation">
-    <div class="prep-h"><div><div class="card-t">Prepare the ${fmtDay(DB.reporting.committeeDate)} committee</div>
-      <div class="card-s">Four steps, in the order a reviewer would take them · ${done} of ${steps.length} done on this device</div></div>
+  return `<section class="prep" id="prep" aria-label="${esc(tr('ui.committee_preparation'))}">
+    <div class="prep-h"><div><div class="card-t">${tr('ui.committee_of_date', { date: FMT.dayYear(DB.reporting.committeeDate) })}</div>
+      <div class="card-s">${tr('ui.committee_preparation_a_of_b_done', { a: FMT.count(done), b: FMT.count(steps.length) })}</div></div>
       <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="transform:scaleX(${done / steps.length})"></i></div></div>
     <ol class="prep-steps">${steps.map((s, i) => `<li><button class="prep-s ${seen[s.k] ? 'done' : ''}" ${s.attr}>
       <span class="prep-n">${seen[s.k] ? '✓' : i + 1}</span><span class="prep-t">${s.t}</span><span class="prep-x">${s.s}</span></button></li>`).join('')}</ol>

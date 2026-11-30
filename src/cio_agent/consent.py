@@ -16,13 +16,14 @@ from . import ledger
 from .decisions import MAX_AUTHOR, _clean
 
 FILENAME = "analyst_consent.jsonl"
+NOTICE = 2  # version of the text shown before consenting; a new text asks again
 FIELDS = {"seq", "prev", "action", "author", "authorStatus", "recordedAt", "scope", "provider", "model"}
 
 
 def scope_of(config) -> str:
     """Fingerprint of what is consented to. ``sent_fields`` is read now, so a change in code changes the scope."""
     from .analyst import sent_fields
-    data = {"provider": config.provider, "model": config.model, "fields": sent_fields()}
+    data = {"provider": config.provider, "model": config.model, "fields": sent_fields(), "notice": NOTICE}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
 
 

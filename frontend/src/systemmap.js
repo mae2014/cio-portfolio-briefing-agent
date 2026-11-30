@@ -57,7 +57,6 @@ function renderSystemMapSVG() {
   const ex0 = DB.exceptions[0];
   const files = DB.inputs.map(i => i.file);
   const checksN = (typeof CONTRACT_RULE_COUNT !== 'undefined' ? CONTRACT_RULE_COUNT : 20);
-  const verified = `${DB.manifest.verified}/${DB.manifest.inputsHashed}`;
   const stressN = (DB.liquidityStress || []).length;
   const openN = DB.exceptions.filter(e => OPEN_STATES.includes(e.status)).length;
 
@@ -80,8 +79,8 @@ function renderSystemMapSVG() {
     const pt = onLeft ? smP(-H + 20 + k * step, H - 22, Z_GATE) : smP(H - 22, H - 20 - k * step, Z_GATE);
     s += `<ellipse class="sm-chk" cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" rx="4.2" ry="2.4" style="animation-delay:${(i * 0.12).toFixed(2)}s"/>`;
   }
-  s += smText(smP(-H + 14, H, Z_GATE - 16), `${checksN} CHECKS · FAILS CLOSED`, 'l');
-  s += smText(smP(H, H - 14, Z_GATE - 16), `SHA-256 ${verified}`, 'r');
+  s += smText(smP(-H + 14, H, Z_GATE - 16), trn('ui.1_check_n_checks', checksN).toUpperCase(), 'l');
+  s += smText(smP(H, H - 14, Z_GATE - 16), tr('ui.a_of_b_passed', { a: FMT.count(DB.manifest.verified), b: FMT.count(DB.manifest.inputsHashed) }), 'r');
 
   /* --- layer 3: deterministic engine --- */
   s += smSlab(Z_ENG, T, 'sm-l3');
@@ -90,12 +89,12 @@ function renderSystemMapSVG() {
     s += smLine(smP(-H, g, Z_ENG), smP(H, g, Z_ENG), 'sm-grid');
   }
   const N = {
-    hub:  { x: 0,    y: 0,    lab: `Manifest · ${verified}`, go: 'data' },
-    alloc:{ x: -114, y: -100, lab: `Allocation · ${F.allocBreaches.length} breach${F.allocBreaches.length === 1 ? '' : 'es'}`, go: 'policy', tone: F.allocBreaches.length ? 'crit' : '' },
-    conc: { x: 100,  y: -118, lab: `Concentration · ${DB.concentration.filter(c => c.status === 'breach').length} over cap`, go: 'policy' },
-    liq:  { x: -128, y: 76,   lab: `Liquidity · floor ${moneyM(DB.validationPolicy.liquidityFloor)}`, go: 'policy', tone: DB.liquidity.some(l => l.status === 'CONSTRAINT') ? 'crit' : '' },
-    stress:{ x: 118, y: 40,   lab: `Stress · ${stressN} scenario${stressN === 1 ? '' : 's'}`, go: 'briefing' },
-    exc:  { x: 36,   y: 128,  lab: `Exceptions · ${openN} open`, go: 'exceptions', tone: openN ? 'crit' : '' }
+    hub:  { x: 0,    y: 0,    lab: tr('ui.manifest'), go: 'data' },
+    alloc:{ x: -114, y: -100, lab: `${tr('ui.allocation')} · ${trn('ui.no_breach_1_breach_n_breaches', F.allocBreaches.length)}`, go: 'policy', tone: F.allocBreaches.length ? 'crit' : '' },
+    conc: { x: 100,  y: -118, lab: `${tr('ui.concentration')} · ${trn('ui.no_breach_1_breach_n_breaches', DB.concentration.filter(c => c.status === 'breach').length)}`, go: 'policy' },
+    liq:  { x: -128, y: 76,   lab: `${tr('ui.cash_floor')} · ${moneyM(DB.validationPolicy.liquidityFloor)}`, go: 'policy', tone: DB.liquidity.some(l => l.status === 'CONSTRAINT') ? 'crit' : '' },
+    stress:{ x: 118, y: 40,   lab: trn('ui.no_stress_scenario_1_stress_scenario_n_str', stressN), go: 'briefing' },
+    exc:  { x: 36,   y: 128,  lab: trn('ui.no_open_finding_1_open_finding_n_open_find', openN), go: 'exceptions', tone: openN ? 'crit' : '' }
   };
   const flows = [];
   ['alloc', 'conc', 'liq', 'stress', 'exc'].forEach(k => {
@@ -108,8 +107,8 @@ function renderSystemMapSVG() {
   });
   const ep = smP(N.exc.x, N.exc.y, Z_ENG + 9);
   if (openN) s += `<ellipse class="sm-ring" cx="${ep[0].toFixed(1)}" cy="${ep[1].toFixed(1)}" rx="30" ry="17"/>`;
-  s += smText(smP(-H + 14, H, Z_ENG - 16), `RULES ENGINE · ${(String(DB.reporting.engineVersion).match(/v?\d+\.\d+\.\d+/) || [''])[0]}`, 'l');
-  s += smText(smP(H, H - 14, Z_ENG - 16), `${DB.exceptions.length} FINDINGS`, 'r');
+  s += smText(smP(-H + 14, H, Z_ENG - 16), `${tr('ui.rules_engine').toUpperCase()} · ${(String(DB.reporting.engineVersion).match(/v?\d+\.\d+\.\d+/) || [''])[0]}`, 'l');
+  s += smText(smP(H, H - 14, Z_ENG - 16), trn('ui.no_findings_1_finding_n_findings', DB.exceptions.length).toUpperCase(), 'r');
 
   /* --- data packets climbing through the layers --- */
   [[-120, H - 6], [-20, H - 6], [H - 6, 60], [H - 6, -60]].forEach(([x, y], i) => {
@@ -120,10 +119,10 @@ function renderSystemMapSVG() {
 
   /* --- layer 4: decision artefacts (drafts) + human approval --- */
   const P = [
-    { x: -150, y: -40,  lab: 'IC BRIEFING · DRAFT', go: 'briefing', from: 'hub' },
-    { x: -40,  y: -175, lab: 'EXCEPTION REGISTER', go: 'exceptions', from: 'exc' },
-    { x: 95,   y: -150, lab: `REVIEW QUEUE · ${DB.reviewQueue.length}`, go: 'exceptions', from: 'exc' },
-    { x: 165,  y: -30,  lab: 'AUDIT RECORD', go: 'runs', from: 'hub' }
+    { x: -150, y: -40,  lab: tr('ui.committee_briefing').toUpperCase(), go: 'briefing', from: 'hub' },
+    { x: -40,  y: -175, lab: tr('ui.findings_register').toUpperCase(), go: 'exceptions', from: 'exc' },
+    { x: 95,   y: -150, lab: tr('ui.decision_requests').toUpperCase(), go: 'exceptions', from: 'exc' },
+    { x: 165,  y: -30,  lab: tr('ui.audit_record').toUpperCase(), go: 'runs', from: 'hub' }
   ];
   P.forEach((p, i) => {
     const top = smP(p.x, p.y + 36, Z_PAN), n = N[p.from], bot = smP(n.x, n.y, Z_ENG + (p.from === 'hub' ? 26 : 18));
@@ -133,13 +132,12 @@ function renderSystemMapSVG() {
   P.forEach((p, i) => { s += smPanel(p.x, p.y, Z_PAN, 104, 72, p.lab, p.go, i * 0.8); });
 
   const hu = smP(30, 60, Z_PAN + 20);
-  const approved = DB.reviewQueue.filter(r => /approv/i.test(r.state) && !/unapprov/i.test(r.state)).length;
   s += `<g class="sm-human" data-goto="exceptions">
     <circle cx="${hu[0]}" cy="${hu[1]}" r="24"/>
     <circle class="sm-hd" cx="${hu[0]}" cy="${hu[1] - 7}" r="6"/>
     <path class="sm-hd" d="M${hu[0] - 11} ${hu[1] + 14} Q${hu[0]} ${hu[1] - 2} ${hu[0] + 11} ${hu[1] + 14}"/>
   </g>`;
-  s += smPill([hu[0], hu[1] - 40], decProgress() || `Human approval · ${approved} of ${DB.reviewQueue.length}`, 'ok', 'exceptions');
+  s += smPill([hu[0], hu[1] - 40], decSaid(), 'ok', 'exceptions');
   P.slice(1, 3).forEach(p => { const t = smP(p.x, p.y + 36, Z_PAN); s += smLine(t, [hu[0], hu[1] - 24], 'sm-dash'); });
 
   /* --- pills on engine nodes (drawn last, stay readable) --- */
@@ -149,15 +147,15 @@ function renderSystemMapSVG() {
   let card = '';
   if (ex0) {
     const cx0 = 8, cy0 = 470, w = 248;
-    const devMain = String(ex0.deviation || '').split(' · ')[0].replace(/ (max|min) .*/, ' $1');
-    const rows = [['Category', ex0.category], ['Observed', ex0.observed], ['Permitted', ex0.permitted], ['Deviation', devMain],
-      ['Owner', ex0.owner], ['Severity', ex0.severity || 'Pending · committee'], ['Status', label(ex0.status)]];
+    const K0 = findOf(ex0), devMain = K0.dev(ex0)[0] || '—';
+    const rows = [[tr('ui.category'), catName(ex0.category)], [tr('ui.observed'), K0.observed(ex0) || '—'], [tr('ui.permitted'), K0.permitted(ex0) || '—'], [tr('ui.deviation'), devMain, 1],
+      [tr('ui.owner'), ownerName(ex0.owner, ex0)], [tr('ui.materiality'), ex0.severity ? label(ex0.severity) : tr('ui.not_rated')], [tr('ui.status'), label(ex0.status), 1]];
     card = `<g class="sm-card" data-goto-exc="${esc(ex0.id)}">
       <rect x="${cx0}" y="${cy0}" width="${w}" height="${56 + rows.length * 21}" rx="4"/>
-      <text class="sm-card-k" x="${cx0 + 14}" y="${cy0 + 20}">EXCEPTION OBJECT</text>
+      <text class="sm-card-k" x="${cx0 + 14}" y="${cy0 + 20}">${tr('ui.finding').toUpperCase()}</text>
       <text class="sm-card-id" x="${cx0 + 14}" y="${cy0 + 36}">${esc(ex0.id)}</text>
-      ${rows.map(([k, v], i) => `<text class="sm-card-l" x="${cx0 + 14}" y="${cy0 + 62 + i * 21}">${esc(k)}</text>
-        <circle class="sm-dot ${k === 'Deviation' || k === 'Status' ? 'crit' : 'ok'}" cx="${cx0 + 104}" cy="${cy0 + 58 + i * 21}" r="3"/>
+      ${rows.map(([k, v, hot], i) => `<text class="sm-card-l" x="${cx0 + 14}" y="${cy0 + 62 + i * 21}">${esc(k)}</text>
+        <circle class="sm-dot ${hot ? 'crit' : 'ok'}" cx="${cx0 + 104}" cy="${cy0 + 58 + i * 21}" r="3"/>
         <text class="sm-card-v" x="${cx0 + 114}" y="${cy0 + 62 + i * 21}">${esc(String(v).slice(0, 24))}</text>`).join('')}
     </g>`;
     const lead = smP(N.exc.x, N.exc.y, Z_ENG);
@@ -171,14 +169,14 @@ function renderSystemMapSVG() {
       <text class="sm-cap" x="${x2}" y="${(v[1] + y + 4).toFixed(1)}">${t1}</text>
       <text class="sm-cap-s" x="${x2}" y="${(v[1] + y + 20).toFixed(1)}">${t2}</text>`;
   };
-  const caps = cap(Z_PAN, 30, 'DECISION LAYER', 'Drafts only · people approve')
-    + cap(Z_ENG, 14, 'RULES ENGINE', 'Same inputs, same output')
-    + cap(Z_GATE, 14, 'VALIDATION GATE', 'Blocks the run if a check fails')
-    + cap(Z_IN, 14, 'SOURCE DATA', 'Hashed into a manifest');
+  const caps = cap(Z_PAN, 30, tr('ui.decisions').toUpperCase(), tr('ui.people_decide'))
+    + cap(Z_ENG, 14, tr('ui.rules_engine').toUpperCase(), tr('ui.same_files_same_result'))
+    + cap(Z_GATE, 14, tr('ui.data_checks').toUpperCase(), tr('ui.one_failure_blocks_the_run'))
+    + cap(Z_IN, 14, tr('ui.files').toUpperCase(), tr('ui.fingerprints_in_a_manifest'));
 
   return `<svg class="sm" viewBox="0 0 1200 860" role="img" aria-labelledby="sm-t sm-d" preserveAspectRatio="xMidYMid meet">
-    <title id="sm-t">How CIO Control turns source files into a reviewable briefing</title>
-    <desc id="sm-d">Four layers: ${files.length} source files are hashed; ${checksN} contract checks gate the run; a deterministic rules engine computes allocation, concentration, liquidity and stress; it drafts a briefing, an exception register, a review queue and an audit record, which only people can approve. This run: ${DB.exceptions.length} findings, ${openN} open, ${approved} of ${DB.reviewQueue.length} review items approved.</desc>
+    <title id="sm-t">${tr('ui.from_the_files_to_the_briefing')}</title>
+    <desc id="sm-d">${tr('ui.four_layers_files_data_checks_rules_engine')}</desc>
     ${s}${card}${caps}
   </svg>`;
 }
@@ -187,23 +185,23 @@ function renderSystem() {
   const F = facts();
   const openN = DB.exceptions.filter(e => OPEN_STATES.includes(e.status)).length;
   const layers = [
-    ['01', 'Source data', `${DB.inputs.length} files, each fingerprinted with SHA-256 and listed in a manifest. ${DB.manifest.verified}/${DB.manifest.inputsHashed} matched in this run.`, 'data', 'Data quality'],
-    ['02', 'Validation gate', 'Schema, freshness and consistency checks run before any rule. One failure blocks the briefing and is recorded as such.', 'data', 'Checks'],
-    ['03', 'Rules engine', `Allocation bands, concentration caps, cash floor and stress scenarios. ${DB.exceptions.length} findings, ${F.allocBreaches.length} allocation breach${F.allocBreaches.length === 1 ? '' : 'es'}.`, 'policy', 'Policy & limits'],
-    ['04', 'Decision layer', `A draft briefing, ${openN} open exceptions and ${DB.reviewQueue.length} review items. Nothing is approved or executed by the system.`, 'briefing', 'IC briefing']
+    ['01', tr('ui.files'), tr('ui.a_of_b_files_match_their_fingerprint', { a: FMT.count(DB.manifest.verified), b: FMT.count(DB.manifest.inputsHashed) }), 'data', tr('ui.open_data_checks')],
+    ['02', tr('ui.data_checks'), tr('ui.format_age_and_consistency_are_checked_bef'), 'checks', tr('ui.open_technical_checks')],
+    ['03', tr('ui.rules_engine'), tr('ui.ranges_concentration_cap_cash_floor_stress'), 'policy', tr('ui.open_policy')],
+    ['04', tr('ui.decisions'), tr('ui.the_briefing_the_findings_and_the_decision'), 'briefing', tr('ui.open_briefing')]
   ];
   return `
   <div class="head">
     <div>
-      <div class="eyebrow">${sourceLine()}<span>Live view of the run on screen</span></div>
-      <h1 class="title">How it works</h1>
-      <p class="lede">From source files to a committee-ready draft, in four layers. Every number on the drawing is read from the run output; select a part to open it.</p>
+      <div class="eyebrow">${sourceLine()}</div>
+      <h1 class="title">${tr('ui.how_it_works')}</h1>
+      <p class="lede">${tr('ui.select_a_part_to_open_it')}</p>
     </div>
   </div>
   <section class="card c12 sm-wrap">${renderSystemMapSVG()}</section>
   <div class="sm-layers">${layers.map(([n, t, d, go, cta]) => `
     <div class="sm-layer"><div class="sm-n">${n}</div><div class="sm-lt">${t}</div><p>${esc(d)}</p>
-      <a href="#" data-goto="${go}" class="sm-go">${cta} →</a></div>`).join('')}
+      <a href="#" data-goto="${go}" class="sm-go">${cta}</a></div>`).join('')}
   </div>
   ${foot()}`;
 }

@@ -19,9 +19,9 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .amounts import money as _money
-from .amounts import signed_money
 from .briefing import decision_items
+from .formats import full as _money
+from .i18n import catalogue
 from .loader import Inputs
 from .rules import allocations, collect_exceptions, liquidity_outlook, manager_watchlist, open_exceptions
 from .stress import liquidity_stress, starting_cash
@@ -32,19 +32,7 @@ ENGINE_NAME = "cio-portfolio-briefing-agent"
 
 # What the engine's loader enforces before any rule runs. A run that reaches export passed all of them,
 # because the loader fails closed (InputError -> no briefing, no export).
-ENGINE_CHECKS = [
-    "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
-    "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
-    "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
-    "Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; "
-    "CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)",
-    "CSV: required columns present, files not empty, typed Pydantic row models",
-    "Numbers finite; market values, policy weights and flows non-negative",
-    "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",
-    "Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100",
-    "Valuation dates not future-dated and not older than max_valuation_age_days",
-    "Liquidity periods unique and not before cutoff; manager names and compliance IDs unique",
-]
+ENGINE_CHECKS = [catalogue("en")[f"engine.check{n}"] for n in range(1, 11)]
 
 
 def utc_label(value: datetime) -> str:
@@ -185,7 +173,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
                 severity=None, materiality=None, owner=d["owner"] if d else "Treasury / CIO",
                 rule="liquidity_floor", ruleRef="CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
                 observed=_money(p.projected_cash, s.currency), permitted=f"≥ {_money(s.liquidity_floor, s.currency)}",
-                deviation=f"{signed_money(p.projected_cash - s.liquidity_floor, s.currency)} vs floor",
+                deviation=f"{_money(p.projected_cash - s.liquidity_floor, s.currency)} vs floor",
                 source="liquidity.csv / portfolio.csv",
                 risk=d["rationale"] if d else
                 f"Projected cash {_money(p.projected_cash, s.currency)} below floor {_money(s.liquidity_floor, s.currency)}",
@@ -266,6 +254,8 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
             "cutoffLocal": s.data_cutoff.isoformat(),
             "committeeDate": s.committee_date.isoformat(),
             "currency": s.currency,
+            "language": s.language,
+            **({"place": s.place} if s.place else {}),
             "engineVersion": f"{ENGINE_NAME} v{__version__}",
             "runId": run_id,
             "datasetId": manifest.dataset_id,

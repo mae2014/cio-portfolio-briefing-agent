@@ -6,7 +6,7 @@ const artText = (p, t) => `<text class="art-t" x="${p[0].toFixed(1)}" y="${p[1].
 
 /* While the engine runs: the files cross the checks and the engine up to the briefing. */
 function runArt() {
-  const P = isoK(160, 236, .92), z = [0, 62, 124], names = ['Your files', 'Checks', 'Engine'];
+  const P = isoK(160, 236, .92), z = [0, 62, 124], names = [tr('ui.files'), tr('ui.checks'), tr('ui.engine')];
   let s = '';
   z.forEach((h, i) => {
     s += gSlab(P, 78, h, 8) + artText([P(78, -78, h)[0] + 16, P(78, -78, h)[1] + 4], names[i]);
@@ -14,11 +14,11 @@ function runArt() {
     if (i === 2) s += gBox(P, 0, 0, h, 40, 20, 'sm-node');
   });
   const top = P(0, 0, 124)[1] - P(0, 0, 196)[1];
-  s += gPanel(P, 0, 0, 196, 112, 78) + artText([P(56, -39, 196)[0] + 18, P(56, -39, 196)[1] + 4], 'Briefing');
+  s += gPanel(P, 0, 0, 196, 112, 78) + artText([P(56, -39, 196)[0] + 18, P(56, -39, 196)[1] + 4], tr('ui.briefing'));
   [[-42, 42], [0, 48], [42, 42], [-42, -6], [42, -6]].forEach(([x, y], i) => { s += `<g class="run-file" style="--d:${i * .42}s;--up:${(-(P(0, 0, 0)[1] - P(0, 0, 186)[1])).toFixed(1)}px">${gBox(P, x, y, 2, 22, 7, 'sm-file')}</g>`; });
-  return `<svg class="sm sm-mini run-art" viewBox="0 0 420 330" role="img" aria-label="Your files go through the checks and the engine, up to the briefing" data-top="${top.toFixed(0)}">${s}</svg>`;
+  return `<svg class="sm sm-mini run-art" viewBox="0 0 420 330" role="img" aria-label="${esc(tr('ui.from_the_files_to_the_briefing'))}" data-top="${top.toFixed(0)}">${s}</svg>`;
 }
-const runBox = () => `<div class="run-box">${runArt()}<p role="status">Checking your files and preparing the draft. If one check fails, nothing is drafted and you are told why.</p></div>`;
+const runBox = () => `<div class="run-box">${runArt()}<p role="status">${tr('ui.checking_the_files_and_preparing_the_brief')}</p></div>`;
 
 /* A recorded decision: a block joins the register, linked to the previous one. */
 function decArt(item) {

@@ -24,6 +24,9 @@ cio-control = "cio_agent.server:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+cio_agent = ["locales/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "contract/tests"]
 addopts = "-ra"

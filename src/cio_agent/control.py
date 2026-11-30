@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 
 from . import ledger
+from .formats import LANGUAGES
 from .sourced import FORMATS, SourceError, references, render
 
 FILENAME = "controls.jsonl"
@@ -155,7 +156,7 @@ def _excerpt(text: str, start: int, end: int) -> str:
     return "".join(c if c in ALLOWED and c != "\n" else c.encode("unicode_escape", "replace").decode("ascii") for c in text[start:min(end, start + 40)])
 
 
-def _examine(text: object, run: dict, rules: Rules, displayed: object) -> tuple[list[Violation], str | None]:
+def _examine(text: object, run: dict, rules: Rules, displayed: object, lang: str = "en") -> tuple[list[Violation], str | None]:
     """All the checks. Returns (violations, rendered text); the rendered text is None as soon as one check fails."""
     found: dict[tuple[str, int, int], Violation] = {}
     source = text if isinstance(text, str) else ""
@@ -225,7 +226,7 @@ def _examine(text: object, run: dict, rules: Rules, displayed: object) -> tuple[
         pieces.extend((c, last + i) for i, c in enumerate(text[last:r.start]))
         last = r.end
         try:
-            pieces.extend((c, r.start) for c in render(run, r.body, rules.fields))
+            pieces.extend((c, r.start) for c in render(run, r.body, rules.fields, lang))
         except SourceError as exc:
             refuse(exc.code, str(exc), r.start, r.end)
     pieces.extend((c, last + i) for i, c in enumerate(text[last:]))
@@ -281,7 +282,7 @@ def verify_journal(review: Path, expected_head: str | None = None) -> dict:
 
 
 def control_text(text: object, review: Path, agent: str, *, displayed: object = None, config: Path = CONFIG,
-                 journal_excerpts: bool = True) -> ControlResult:
+                 journal_excerpts: bool = True, lang: str = "en") -> ControlResult:
     """Accept or refuse a text for the committee, record the verdict, and return the text only if it is accepted.
 
     ``review`` is the folder of a saved review; the run is read from it, never supplied by the caller. ``displayed``
@@ -290,6 +291,8 @@ def control_text(text: object, review: Path, agent: str, *, displayed: object = 
     """
     if not isinstance(agent, str) or not AGENT.match(agent):
         raise ControlUnavailable("The calling agent must be named")
+    if lang not in LANGUAGES:
+        raise ControlUnavailable("Unknown language")
     rules = load_rules(config)
     try:
         raw = (review / "run_output.json").read_bytes()
@@ -300,7 +303,7 @@ def control_text(text: object, review: Path, agent: str, *, displayed: object = 
     if not isinstance(run_id, str) or not RUN_ID.match(run_id) or run_id != review.name:
         raise ControlUnavailable("The saved run does not belong to this review")
 
-    violations, rendered = _examine(text, run, rules, displayed)
+    violations, rendered = _examine(text, run, rules, displayed, lang)
     shown = violations[:MAX_VIOLATIONS]
     content = text if isinstance(text, str) else ""
 

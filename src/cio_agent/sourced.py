@@ -5,8 +5,8 @@
 A reference is ``{{format:pointer}}``: a declared format and an RFC 6901 JSON pointer. ``count`` also accepts equality
 filters on a list of objects: ``{{count:/exceptions?category=Compliance&materiality=HIGH}}``.
 
-Formatting follows the rest of the tool. The engine (Python) and the interface (JavaScript) round exact ties
-differently; a value they would display differently is refused rather than displayed in one of the two ways.
+Formatting is the single formatter (``formats``), in the language asked for. An exact tie, which Python and JavaScript
+would round differently by themselves, is still refused.
 
 This module is internal to the Control. Text for a reader comes only from ``control.control_text``.
 """
@@ -20,11 +20,12 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from .amounts import abbreviate, money
+from . import formats
+from .i18n import scenario
 
 REFERENCE = re.compile(r"\{\{([^{}]*)\}\}")
-FORMATS = ("pct", "pct.pp", "money", "money.m", "date", "date.day", "count", "text", "text.cap")
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+FORMATS = ("pct", "pct.pp", "money", "money.m", "date", "date.day", "count", "count.words", "count.words.f",
+           "text", "text.cap")
 MAX_ABS = 1e15
 MAX_TEXT = 200
 
@@ -130,7 +131,18 @@ def allowed(pointer: str, patterns: list[str]) -> bool:
     return any(len(p.split("/")) == len(parts) and all(a in ("*", b) for a, b in zip(p.split("/"), parts)) for p in patterns)
 
 
-def render(run: dict, body: str, fields: dict[str, list[str]]) -> str:
+def _limits(run: dict) -> tuple[list[float], float | None]:
+    """The limits a figure must not be mistaken for: ranges, concentration cap, cash floor."""
+    def ok(v: object) -> bool:
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    policy, rules = run.get("policy"), run.get("validationPolicy")
+    rules = rules if isinstance(rules, dict) else {}
+    weights = [p[k] for p in policy if isinstance(p, dict) for k in ("min", "max") if ok(p.get(k))] if isinstance(policy, list) else []
+    cap, floor = rules.get("concentrationCapPct"), rules.get("liquidityFloor")
+    return weights + ([cap] if ok(cap) else []), floor if ok(floor) else None
+
+
+def render(run: dict, body: str, fields: dict[str, list[str]], lang: str = "en") -> str:
     """Value of one reference, formatted as the tool formats it."""
     fmt, colon, target = body.partition(":")
     if not colon:
@@ -138,36 +150,43 @@ def render(run: dict, body: str, fields: dict[str, list[str]]) -> str:
     if fmt not in FORMATS:
         raise SourceError("UNKNOWN_FORMAT", f"Unknown format: {fmt[:20]}")
     pointer, question, query = target.partition("?")
-    if question and fmt != "count":
+    if question and not fmt.startswith("count"):
         raise SourceError("MALFORMED_REFERENCE", "Only count accepts a filter")
     value = resolve(run, pointer)
     if not allowed(pointer, fields[fmt]):
         raise SourceError("FIELD_NOT_ALLOWED", f"{pointer} cannot be cited as {fmt}")
     if fmt == "pct":
-        return f"{_fixed2(_number(value))}%"
-    if fmt == "pct.pp":  # as on screen: typographic minus, no sign on zero
         v = _number(value)
-        return ("+" if v > 0 else "−" if v < 0 else "") + _fixed2(abs(v)) + " pp"
-    if fmt == "money":
+        _fixed2(v)
+        return formats.pct(v, lang, _limits(run)[0])
+    if fmt == "pct.pp":
         v = _number(value)
-        return money(v, _currency(run), _whole(v))
-    if fmt == "money.m":
-        return abbreviate(_number(value))
+        _fixed2(v)
+        return formats.points(v, lang)
+    if fmt in ("money", "money.m"):
+        v = _number(value)
+        if fmt == "money":
+            _whole(v)
+            return formats.money(v, _currency(run), lang, _limits(run)[1])
+        return formats.short(v, lang, _limits(run)[1])
     if fmt == "date":
-        return _iso(value).isoformat()
+        return formats.day_year(_iso(value), lang)
     if fmt == "date.day":
-        d = _iso(value)
-        return f"{d.day} {MONTHS[d.month - 1]}"
-    if fmt == "count":
+        return formats.day(_iso(value), lang)
+    if fmt.startswith("count"):
         if question:
-            return str(len(_filtered(value, query)))
-        if isinstance(value, list):
-            return str(len(value))
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            n = len(_filtered(value, query))
+        elif isinstance(value, list):
+            n = len(value)
+        elif isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise SourceError("WRONG_TYPE", "The field is neither a list nor a whole number")
-        return str(value)
+        else:
+            n = value
+        return formats.count(n, lang) if fmt == "count" else formats.words(n, lang, fmt.endswith(".f"))
     if not isinstance(value, str) or not value.strip() or len(value) > MAX_TEXT:
         raise SourceError("WRONG_TYPE", "The field is not a short text")
     if any(unicodedata.category(c)[0] == "C" or unicodedata.category(c) in ("Zl", "Zp") for c in value):
         raise SourceError("INVISIBLE_CHARACTER", "The field contains invisible characters")
+    if re.fullmatch(r"/liquidityStress/[0-9]+/name", pointer):
+        value = scenario(value, lang)
     return value[0].upper() + value[1:] if fmt == "text.cap" else value

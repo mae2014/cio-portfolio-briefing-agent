@@ -35,6 +35,7 @@ from .analyst import AnalystError, generate, load_config, payload, sent_fields, 
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
 from .decisions import ChainError, DecisionError, append_decision, parse_request, verify_chain
+from .formats import LANGUAGES
 from .providers import Provider, make_provider
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
@@ -91,6 +92,14 @@ def _iso_date(settings: dict, key: str) -> str:
         raise RequestError(f"Setting must be a date (YYYY-MM-DD): {key}") from exc
 
 
+def _language(value: object) -> str:
+    if value in (None, ""):
+        return "en"
+    if value not in LANGUAGES:
+        raise RequestError("Setting must be en or fr: language")
+    return str(value)
+
+
 def build_config(settings: dict) -> tuple[dict, datetime]:
     """Translate the setup form into the engine's YAML configuration. Every value is checked here first."""
     cutoff_raw = _text(settings, "data_cutoff")
@@ -108,6 +117,8 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
             "data_cutoff": cutoff.isoformat(),
             "committee_date": _iso_date(settings, "committee_date"),
             "currency": _text(settings, "currency", limit=8).upper(),
+            "language": _language(settings.get("language")),
+            **({"place": _text(settings, "place", limit=60)} if str(settings.get("place") or "").strip() else {}),
         },
         "monitoring": {
             "allocation_watch_buffer_pp": _number(settings, "allocation_watch_buffer_pp", 1.0),
@@ -413,10 +424,11 @@ class Handler(BaseHTTPRequestHandler):
                 target = json.loads(raw.decode("utf-8"))
             except (ValueError, RecursionError):
                 target = None
-            if not isinstance(target, dict) or not set(target) <= {"kind", "id"}:
+            lang = target.pop("lang", "en") if isinstance(target, dict) else None
+            if not isinstance(target, dict) or not set(target) <= {"kind", "id"} or lang not in LANGUAGES:
                 return HTTPStatus.BAD_REQUEST, {"ok": False, "code": "BAD_REQUEST", "error": "Expected {kind, id}"}
             config = load_config()
-            result = generate(self.server.workspace, found[0], target, self.server.provider or make_provider(config.provider), config)
+            result = generate(self.server.workspace, found[0], target, self.server.provider or make_provider(config.provider), config, lang=lang)
             accepted = result["status"] == "ACCEPTED"
             return (HTTPStatus.OK if accepted else HTTPStatus.UNPROCESSABLE_ENTITY), {"ok": accepted, **result}
         self._analyst(action)
