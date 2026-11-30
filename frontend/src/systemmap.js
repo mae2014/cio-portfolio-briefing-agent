@@ -156,7 +156,7 @@ function renderSystemMapSVG() {
       <text class="sm-card-id" x="${cx0 + 14}" y="${cy0 + 36}">${esc(ex0.id)}</text>
       ${rows.map(([k, v, hot], i) => `<text class="sm-card-l" x="${cx0 + 14}" y="${cy0 + 62 + i * 21}">${esc(k)}</text>
         <circle class="sm-dot ${hot ? 'crit' : 'ok'}" cx="${cx0 + 104}" cy="${cy0 + 58 + i * 21}" r="3"/>
-        <text class="sm-card-v" x="${cx0 + 114}" y="${cy0 + 62 + i * 21}">${esc(String(v).slice(0, 24))}</text>`).join('')}
+        <text class="sm-card-v" x="${cx0 + 114}" y="${cy0 + 62 + i * 21}">${esc(String(v).length > 26 ? String(v).slice(0, 25) + '…' : v)}</text>`).join('')}
     </g>`;
     const lead = smP(N.exc.x, N.exc.y, Z_ENG);
     card += `<path class="sm-lead" d="M${cx0 + w} ${cy0 + 30} L${cx0 + w + 40} ${cy0 + 30} L${lead[0].toFixed(1)} ${lead[1].toFixed(1)}"/>`;

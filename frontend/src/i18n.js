@@ -40,10 +40,10 @@ const FMT = {
   full: v => FMT.num(v, Number.isInteger(v) ? 0 : 2) + FX.NB + DB.reporting.currency,
   column(values, limit = FX.limit()) {
     const top = Math.max(0, ...values.map(Math.abs)), U = FX.units[LANG];
-    let [unit, name] = [...U].reverse().find(([u]) => top >= u * 100) || [1, ''];
-    if (!name && Math.floor(top + .5) >= 1e6) [unit, name] = U[0];
+    const [unit, name] = [...U].reverse().find(([u]) => Math.floor(top + .5) >= u) || [1, ''];
     let d = name ? 2 : 0;
     const raw = v => FMT.num(v / unit, d);
+    while (d && d < 4 && values.some(v => v && !/[1-9]/.test(raw(v)))) d++;
     if (limit != null) while (d < 9 && values.some(v => v !== limit && raw(v) === raw(limit))) d++;
     return { header: (LANG === 'en' ? [DB.reporting.currency, name] : [name, DB.reporting.currency]).filter(Boolean).join(' '), cell: (v, plus = false) => FMT.num(v / unit, d, plus) };
   },

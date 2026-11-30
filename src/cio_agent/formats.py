@@ -83,12 +83,12 @@ class Column:
     def __init__(self, values: Iterable[float], currency: str, lang: str = "en", limit: float | None = None):
         values = list(values)
         top = max((abs(v) for v in values), default=0)
-        unit, name = next(((u, n) for u, n in reversed(UNITS[lang]) if top >= u * 100), (1.0, ""))
-        if not name and math.floor(top + 0.5) >= 1_000_000:
-            unit, name = UNITS[lang][0]
+        unit, name = next(((u, n) for u, n in reversed(UNITS[lang]) if math.floor(top + 0.5) >= u), (1.0, ""))
         self.unit, self.lang = unit, lang
         self.header = " ".join(x for x in ((currency, name) if lang == "en" else (name, currency)) if x)
         self.decimals = 2 if name else 0
+        while self.decimals and self.decimals < 4 and any(v and not re.search(r"[1-9]", self.cell(v)) for v in values):
+            self.decimals += 1   # a small amount in a large unit keeps a significant digit
         if limit is not None:
             while self.decimals < 9 and any(v != limit and self.cell(v) == self.cell(limit) for v in values):
                 self.decimals += 1

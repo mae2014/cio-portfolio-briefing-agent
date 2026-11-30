@@ -84,6 +84,18 @@
         },
         "totalMarketValue": {
           "type": "number"
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "fr"
+          ],
+          "description": "Language of the review and of its briefing (docs/EDITORIAL.md). Optional; absent means en."
+        },
+        "place": {
+          "type": "string",
+          "description": "Place that names the local time of the data cutoff, as given in the settings. Optional; never inferred."
         }
       },
       "additionalProperties": true

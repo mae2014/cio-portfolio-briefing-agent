@@ -14,7 +14,7 @@ function liqChart() {
   LC.points = [{ label: tr('ui.start'), full: tr('ui.start_at_the_data_cutoff'), period: null, floor: vp.liquidityFloor },
     ...DB.liquidity.map(l => ({ label: fmtDay(l.period), full: FMT.dayYear(l.period), period: l.period, floor: l.floor }))];
   const worst = facts().worstStress;
-  const series = LC.series = [{ name: tr('ui.forecast'), v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' },
+  const series = LC.series = [{ name: tr('ui.forecast'), id: 'forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' },
     ...(DB.liquidityStress || []).map(s => ({ name: scenName(s.name), id: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }))];
   const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
@@ -30,7 +30,7 @@ function liqChart() {
   const endY = s => ends.find(e => e.s === s).y , fl = y(vp.liquidityFloor);
   /* where a curve first goes below the floor, as a share of the width: the zone pulses once when the drawing gets there */
   const cross = series.reduce((best, s) => { for (let i = 1; i < n; i++) if (s.v[i - 1] >= LC.points[i - 1].floor && s.v[i] < LC.points[i].floor) { const at = (i - 1 + (s.v[i - 1] - vp.liquidityFloor) / ((s.v[i - 1] - s.v[i]) || 1)) / (n - 1); return best === null ? at : Math.min(best, at); } return best; }, null);
-  const group = (s, k) => `<g class="lc-s ${LC.hidden.has(s.name) ? 'off' : ''}" data-series="${esc(s.name)}">
+  const group = (s, k) => `<g class="lc-s ${LC.hidden.has(s.id) ? 'off' : ''}" data-series="${esc(s.id)}">
       <path class="lc-l ${s.cls}" d="${s.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ')}"/>
       ${s.v.map((v, i) => `<circle class="lc-d ${s.cls}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${s.cls === 'base' ? 3.4 : 2.4}"/>`).join('')}
       <text class="lc-end ${s.cls}" x="${W - R + 8}" y="${(endY(s) + 4).toFixed(1)}">${moneyM(s.v.at(-1))}</text>
@@ -49,16 +49,16 @@ function liqChart() {
       <line class="lc-cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       ${series.map((s, k) => [s, k]).reverse().map(([s, k]) => group(s, k)).join('')}
     </svg><div class="lc-veil" style="left:${((L - 8) / W * 100).toFixed(2)}%;right:${((R - 8) / W * 100).toFixed(2)}%;top:${((T - 6) / H * 100).toFixed(2)}%;bottom:${(B / H * 100).toFixed(2)}%"></div><div class="lc-guide" style="top:${(T / H * 100).toFixed(2)}%;height:${((H - T - B) / H * 100).toFixed(2)}%"></div><div class="lc-tip"></div></div>
-    <div class="lc-leg"><span class="base"><i></i>${tr('ui.forecast')}</span>${series.slice(1).map(s => `<button type="button" class="${s.cls}" data-lc-toggle="${esc(s.name)}" aria-pressed="${!LC.hidden.has(s.name)}"><i></i>${esc(s.name)}</button>`).join('')}<span class="floor"><i></i>${tr('ui.cash_floor')}</span></div>
+    <div class="lc-leg"><span class="base"><i></i>${tr('ui.forecast')}</span>${series.slice(1).map(s => `<button type="button" class="${s.cls}" data-lc-toggle="${esc(s.id)}" aria-pressed="${!LC.hidden.has(s.id)}"><i></i>${esc(s.name)}</button>`).join('')}<span class="floor"><i></i>${tr('ui.cash_floor')}</span></div>
     <div class="sr-only" aria-live="polite"></div>
     <figcaption>${tr('ui.solid_line_forecast_dashed_stress_scenario')}</figcaption>
   </figure>`;
 }
 LC.show = i => {
   const tip = document.querySelector('.lc-tip'), cur = document.querySelector('.lc-cursor'); if (!tip || !LC.points[i]) return;
-  const p = LC.points[i], rows = LC.series.filter(s => !LC.hidden.has(s.name)), found = lcFinding(p.period) && rows.some(s => s.v[i] < p.floor);
+  const p = LC.points[i], rows = LC.series.filter(s => !LC.hidden.has(s.id)), found = lcFinding(p.period) && rows.some(s => s.v[i] < p.floor);
   LC.i = i;
-  tip.innerHTML = `<b>${esc(p.full)}</b><table><thead><tr><th></th><th>${tr('ui.cash')}</th><th>${esc(tr('ui.against_the_cash_floor_of_floor', { floor: money(p.floor) }))}</th></tr></thead><tbody>${rows.map(s => `<tr data-tip="${esc(s.name)}"><td>${esc(s.name)}</td><td>${money(s.v[i])}</td><td class="${s.v[i] < p.floor ? 't-crit' : ''}">${lcSigned(s.v[i] - p.floor)}</td></tr>`).join('')}</tbody></table>${found ? `<span>${tr('ui.enter_open_the_finding')}</span>` : ''}`;
+  tip.innerHTML = `<b>${esc(p.full)}</b><table><thead><tr><th></th><th>${tr('ui.cash')}</th><th>${esc(tr('ui.against_the_cash_floor_of_floor', { floor: money(p.floor) }))}</th></tr></thead><tbody>${rows.map(s => `<tr data-tip="${esc(s.id)}"><td>${esc(s.name)}</td><td>${money(s.v[i])}</td><td class="${s.v[i] < p.floor ? 't-crit' : ''}">${lcSigned(s.v[i] - p.floor)}</td></tr>`).join('')}</tbody></table>${found ? `<span>${tr('ui.enter_open_the_finding')}</span>` : ''}`;
   tip.dataset.i = i;
   const px = LC.geo.x(i); cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.classList.add('on');
   tip.classList.add('on');
@@ -66,8 +66,8 @@ LC.show = i => {
   tip.style.left = Math.max(0, Math.min(w - tw, at + 12 + tw > w ? at - 12 - tw : at + 12)) + 'px';
 };
 LC.hide = () => { LC.i = null; document.querySelector('.lc-tip')?.classList.remove('on'); document.querySelector('.lc-cursor')?.classList.remove('on'); document.querySelector('.lc-guide')?.classList.remove('on'); };
-LC.say = () => { const l = document.querySelector('#liq-chart [aria-live]'), p = LC.points[LC.i]; if (l && p) l.textContent = `${p.full}. ` + LC.series.filter(s => !LC.hidden.has(s.name)).map(s => tr('ui.name_cash_gap_against_the_cash_floor', { name: s.name, cash: money(s.v[LC.i]), gap: lcSigned(s.v[LC.i] - p.floor) })).join('. '); };
-LC.open = i => { const p = LC.points[i], f = p && lcFinding(p.period); if (f && LC.series.some(s => !LC.hidden.has(s.name) && s.v[i] < p.floor)) goto('exceptions', f.id); };
+LC.say = () => { const l = document.querySelector('#liq-chart [aria-live]'), p = LC.points[LC.i]; if (l && p) l.textContent = `${p.full}. ` + LC.series.filter(s => !LC.hidden.has(s.id)).map(s => tr('ui.name_cash_gap_against_the_cash_floor', { name: s.name, cash: money(s.v[LC.i]), gap: lcSigned(s.v[LC.i] - p.floor) })).join('. '); };
+LC.open = i => { const p = LC.points[i], f = p && lcFinding(p.period); if (f && LC.series.some(s => !LC.hidden.has(s.id) && s.v[i] < p.floor)) goto('exceptions', f.id); };
 document.addEventListener('pointermove', e => {
   const plot = e.target.closest && e.target.closest('.lc-plot');
   if (!plot) { if (LC.i !== null && document.activeElement !== document.querySelector('.lc-plot')) LC.hide(); return; }

@@ -29,7 +29,7 @@ function setupDefaults() {
   const mon = new Date(fri); mon.setDate(fri.getDate() - 4);
   const com = new Date(now); com.setDate(now.getDate() + 3);
   return { institution: '', currency: 'USD', reporting_period_start: isoDay(mon), reporting_period_end: isoDay(fri),
-    data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '',
+    data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '', floor_unit: 1e6,
     max_asset_class_concentration_pct: 45, allocation_watch_buffer_pp: 1, max_valuation_age_days: 7,
     cash_asset_class: 'Cash', allocation_decision_owner: tr('ui.investment_committee'), place: '', standard_stress: true };
 }
@@ -62,6 +62,9 @@ async function setupProbe() {
       const keep = ['institution', 'currency', 'liquidity_floor', 'max_asset_class_concentration_pct', 'allocation_watch_buffer_pp',
         'max_valuation_age_days', 'cash_asset_class', 'allocation_decision_owner', 'standard_stress'];
       keep.forEach(k => { if (last.settings && last.settings[k] != null) SETUP.s[k] = last.settings[k]; });
+      if (last.settings?.committee_date >= isoDay(new Date())) SETUP.s.committee_date = last.settings.committee_date;   // the committee already set stays the one shown
+      const unit = FLOOR_UNITS.includes(+last.settings?.floor_unit) ? +last.settings.floor_unit : 1;   // saved before units existed: the full amount
+      if (SETUP.s.liquidity_floor !== '') { SETUP.s.floor_unit = unit; SETUP.s.liquidity_floor = +SETUP.s.liquidity_floor / unit; }
       if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); SETUP.checked = true; if (MODE === 'setup') render(); return; }
     }
   }
@@ -109,7 +112,7 @@ function setupArt() {
       if (nextEmpty < 0) nextEmpty = i;
       s += `<polygon class="su-slot" points="${smPts([P(sx - q, sy - q, 0), P(sx + q, sy - q, 0), P(sx + q, sy + q, 0), P(sx - q, sy + q, 0)])}"/>`;
     }
-    s += smText(P(sx - q, sy + q + 4, 0), x.f.replace('.csv', ''), 't', 'sm-lbl su-lbl');
+    s += smText(P(sx - q, sy + q + 4, 0), x.t, 't', 'sm-lbl su-lbl');
   });
   s += gBox(P, 0, -62, 0, 40, 26, 'sm-node');
   s += smPill(P(0, -62, 64), Object.keys(SETUP.files).length === 5 ? tr('ui.ready') : tr('ui.engine'), Object.keys(SETUP.files).length === 5 ? 'ok' : '');
@@ -138,7 +141,7 @@ function setupFileRow(x) {
 
 function renderSetup() {
   const s = SETUP.s, n = Object.values(SETUP.files).filter(x => !x.err).length;
-  const formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && +s.liquidity_floor >= 0;
+  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && +s.liquidity_floor >= 0 && (!odd || s.floor_ok);
   const ready = n === 5 && formOk && SETUP.server && !SETUP.running;
   const field = (k, l, type = 'text', extra = '') => `<label class="su-field"><span>${l}</span><input name="${k}" type="${type}" value="${esc(s[k])}" ${extra}></label>`;
   return `
@@ -156,7 +159,9 @@ function renderSetup() {
           ${field('reporting_period_end', tr('ui.period_end'), 'date')}
           ${field('data_cutoff', tr('ui.data_cutoff_local_time'), 'datetime-local')}
           ${field('committee_date', tr('ui.committee_date'), 'date')}
-          ${field('liquidity_floor', tr('ui.cash_floor_currency', { currency: esc(s.currency) }), 'number', 'min="0" step="any" required')}
+          ${field('liquidity_floor', tr('setup.floor'), 'number', 'min="0" step="any" required')}
+          <label class="su-field"><span>${tr('setup.unit')} · ${esc(s.currency)}</span><select name="floor_unit">${FLOOR_UNITS.map((u, i) => `<option value="${u}" ${+s.floor_unit === u ? 'selected' : ''}>${esc(tr('setup.units').split('|')[i])}</option>`).join('')}</select></label>
+          <p class="su-floor" id="su-floor" aria-live="polite"><span class="mut3">${esc(tr('setup.floor_unit_hint', { currency: s.currency }))}</span> ${floorLine()}</p>
           ${field('max_asset_class_concentration_pct', tr('ui.concentration_cap'), 'number', 'min="0" max="100" step="any"')}
           <details class="su-more"><summary>${tr('ui.more_settings')}</summary><div class="su-form inner">
             ${field('allocation_watch_buffer_pp', tr('ui.watch_margin_points'), 'number', 'min="0" step="any"')}
@@ -180,7 +185,7 @@ function renderSetup() {
         ${SETUP.error ? `<div class="callout su-block"><b>${tr('ui.checks_failed')}.</b> ${esc(srvMsg(SETUP.error) || tr('ui.compare_the_file_with_its_template'))}<div class="su-hint mono" lang="en">${esc(SETUP.error)}</div></div>` : ''}
         ${SETUP.running ? runBox() : ''}${!SETUP.checked ? `<p class="note">${tr('ui.loading')}</p>` : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? tr('ui.checking') : tr('ui.start_review')}</button>
-             <span class="note">${!formOk ? tr('ui.add_the_institution_and_the_cash_floor') + ' ' : ''}${n < 5 ? trn('ui.1_file_to_add_n_files_to_add', 5 - n) : ''}</span></div>`
+             <span class="note">${!formOk ? (odd && !s.floor_ok ? tr('setup.confirm_floor') : tr('ui.add_the_institution_and_the_cash_floor')) + ' ' : ''}${n < 5 ? trn('ui.1_file_to_add_n_files_to_add', 5 - n) : ''}</span></div>`
           : `<div class="callout su-off"><b>${tr('ui.the_local_engine_is_needed')}</b> ${tr('ui.in_a_terminal_from_the_project_folder')}
              <pre class="mono">pip install -e .\ncio-control serve</pre><span class="mono">http://127.0.0.1:8765</span></div>`}
       </section>
@@ -242,9 +247,30 @@ function setupTemplate(f) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = f; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+/* The cash floor is typed with its unit and shown in full words before the run; an amount far from the portfolio
+   (below 0.1 % of the portfolio) must be confirmed. The engine receives the full amount. */
+const FLOOR_UNITS = [1, 1e6, 1e9];
+const floorAmount = () => +SETUP.s.liquidity_floor * (+SETUP.s.floor_unit || 1);
+function portfolioTotal() {
+  const f = SETUP.files['portfolio.csv']; if (!f || f.err) return null;
+  const lines = f.text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()), head = lines[0].split(',').map(h => h.trim()), k = head.indexOf('market_value');
+  const sum = lines.slice(1).reduce((a, l) => a + (+l.split(',')[k] || 0), 0);
+  return sum > 0 ? sum : null;
+}
+function floorOdd() {
+  const v = floorAmount(), total = portfolioTotal();
+  return String(SETUP.s.liquidity_floor).trim() !== '' && v >= 0 && total ? v < total / 1000 : false;   // below 0.1 % of the portfolio
+}
+const setupMoney = v => FMT.short(v, null) + FX.NB + SETUP.s.currency;
+function floorLine() {
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() >= 0)) return '';
+  const said = esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }));
+  return floorOdd() ? `<span class="t-warn">${esc(tr('setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
+    <label class="su-check"><input type="checkbox" name="floor_ok" ${SETUP.s.floor_ok ? 'checked' : ''}> ${esc(tr('setup.floor_confirm'))}</label>` : said;
+}
 async function setupRun() {
   const s = SETUP.s;
-  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: +s.liquidity_floor };
+  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorAmount() };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -272,7 +298,8 @@ function wireSetup() {
   form?.addEventListener('input', e => {
     const el = e.target; if (!el.name) return;
     SETUP.s[el.name] = el.type === 'checkbox' ? el.checked : el.value;
-    if (['institution', 'liquidity_floor', 'currency', 'standard_stress'].includes(el.name)) {
+    if (el.name === 'liquidity_floor' || el.name === 'floor_unit') SETUP.s.floor_ok = false;   // a new amount is confirmed again
+    if (['institution', 'liquidity_floor', 'floor_unit', 'floor_ok', 'currency', 'standard_stress'].includes(el.name)) {
       const pos = el.selectionStart; render(); const again = $(`#su-form [name="${el.name}"]`);
       if (again) { again.focus(); try { if (pos != null) again.setSelectionRange(pos, pos); } catch (_) {} }
     }

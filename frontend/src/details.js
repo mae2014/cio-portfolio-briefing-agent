@@ -3,14 +3,14 @@
    Technical facts live here: identifiers, states, fingerprints, sources. Main screens use plain words only.
    ============================================================ */
 const DETAIL_PAGES = () => [['runs', tr('ui.runs_and_audit')], ['checks', tr('ui.technical_checks')], ['system', tr('ui.how_it_works')]];
-const dtRow = (k, v) => `<div><div class="k">${esc(k)}</div><div class="v m">${v}</div></div>`;
+const dtRow = (k, v) => `<div><div class="k">${/^<span/.test(k) ? k : esc(k)}</div><div class="v m">${v}</div></div>`;
 const dtCopy = (v, what) => v ? `${esc(v)} <button class="btn ghost sm" data-copy="${esc(v)}" data-copy-what="${esc(what)}">${tr('ui.copy')}</button>` : '—';
 
 function detailsReview() {
   const r = DB.reporting, blocked = V.state === 'BLOCKED_DATA_QUALITY';
   return `<section><h3>${tr('ui.this_review')}</h3>
     <div id="sys"><div class="vstate ${blocked ? 'blocked' : ''}">
-      <span class="a ${blocked ? 't-crit' : V.state === 'BUNDLED_SAMPLE' ? 't-warn' : 't-info'}">${V.state}</span>
+      <span class="a mono ${blocked ? 't-crit' : V.state === 'BUNDLED_SAMPLE' ? 't-warn' : 't-info'}">${V.state}</span>
       <span class="b">${esc(VSTATE_TEXT[V.state]())}</span></div>
       <div class="sys">${SOURCE.kind === 'bundled' ? tr('ui.sample_data') : SOURCE.kind === 'local' ? tr('ui.your_files') : `${tr('ui.opened_from_a_file')}: ${esc(SOURCE.name)}`}</div>
       <div class="sys">${tr('ui.engine')} ${esc(r.engineVersion.replace(/^.* v/, 'v'))}</div>
@@ -20,8 +20,8 @@ function detailsReview() {
       ${dtRow(tr('ui.dataset'), esc(r.datasetId || '—'))}${dtRow(tr('ui.policy_version'), esc(r.policyVersion ?? '—'))}
       ${r.totalMarketValue != null ? dtRow(tr('ui.market_value'), esc(FMT.full(r.totalMarketValue))) : ''}${dtRow(tr('ui.cash_floor'), esc(FMT.full(DB.validationPolicy.liquidityFloor)))}
       ${dtRow(tr('ui.engine'), esc(r.engineVersion))}${dtRow(tr('ui.contract'), 'v' + esc(DB.contractVersion))}
-      ${dtRow(`${DB.artifacts?.briefing || 'briefing.md'} SHA-256`, dtCopy(DB.artifacts?.briefingSha256, 'SHA-256'))}
-      ${dtRow('data_manifest.json SHA-256', dtCopy(DB.manifest.fullHash, 'SHA-256'))}
+      ${dtRow(`<span class="mono">${esc(DB.artifacts?.briefing || 'briefing.md')}</span> SHA-256`, dtCopy(DB.artifacts?.briefingSha256, 'SHA-256'))}
+      ${dtRow('<span class="mono">data_manifest.json</span> SHA-256', dtCopy(DB.manifest.fullHash, 'SHA-256'))}
       ${dtRow(tr('ui.audit_record'), esc(DB.artifacts?.audit || '—'))}${dtRow(tr('ui.files_matching_their_fingerprint'), `${FMT.count(DB.manifest.verified)}/${FMT.count(DB.manifest.inputsHashed)}`)}
     </div></section>`;
 }
