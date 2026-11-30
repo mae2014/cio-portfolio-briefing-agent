@@ -4,6 +4,14 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Changed
+- **Editorial standard** (`docs/EDITORIAL.md`): English and French catalogues for every visible text, language selector in the header, briefing written in the language of the review; Analyst sentences and Overview headline in both languages, checked by the Control in both. One formatter for amounts (1.50 bn XAF · 1,50 Md XAF), percentages, points, ranges and dates; ISO dates, UTC and offsets only in Details. One term per concept; limits said once (footer, briefing section “Scope and limits”, Analyst line). Texts from the files quoted in labelled fields.
+- Amounts no longer carry the exact figure in brackets; a figure that would read like a limit it does not equal takes more decimals. The full amount is in Details and exports.
+- Every date says what it is: “Committee · 28 Nov”, “Data cutoff · 25 Nov”, each from one field.
+- The cash floor is typed with its unit (units, millions, billions); a floor below 0.1 % of the portfolio must be confirmed before the review starts.
+- Consent to the Analyst is asked again: the text shown before consenting changed.
+
+
 ### Added
 - **Living interface**: key figures arrive one after another, policy bars fill and the current weight lands at its place, liquidity curves are drawn and a line follows the pointer, the zone below the floor pulses once. Three original drawings (files falling into place, files crossing the layers during a run, a block stacked and chained when a decision is recorded). Short directional page transitions. Only transform and opacity move, no displayed figure changes, everything stops with reduced motion; only the alert's slow light and the run drawing loop.
 - `scripts/film.py` records the films of `docs/media/` (synthetic sample, neutral folder).
