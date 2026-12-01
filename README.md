@@ -240,6 +240,7 @@ cio-portfolio-briefing-agent/
 | --- | --- |
 | `make install` | Install project plus developer tools |
 | `make test` | Run unit, contract, end-to-end and (if Playwright is installed) frontend parity tests |
+| `make hooks` | Refuse any push unless `make check` passes (pre-push hook; interpreter from `CIO_PY`) |
 | `make install-ui-test` | Optional: Playwright + Chromium for the frontend parity tests |
 | `make e2e` | Only the integration chain: engine → export → contract → interface |
 | `make lint` | Run Ruff static lint checks |

@@ -29,7 +29,7 @@ function setupDefaults() {
   const mon = new Date(fri); mon.setDate(fri.getDate() - 4);
   const com = new Date(now); com.setDate(now.getDate() + 3);
   return { institution: '', currency: 'USD', reporting_period_start: isoDay(mon), reporting_period_end: isoDay(fri),
-    data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '', floor_unit: 1e6,
+    data_cutoff: `${isoDay(now)}T${pad2(now.getHours())}:00`, committee_date: isoDay(com), liquidity_floor: '', floor_unit: 1,
     max_asset_class_concentration_pct: 45, allocation_watch_buffer_pp: 1, max_valuation_age_days: 7,
     cash_asset_class: 'Cash', allocation_decision_owner: tr('ui.investment_committee'), place: '', standard_stress: true };
 }
@@ -264,8 +264,8 @@ function floorOdd() {
 const setupMoney = v => FMT.short(v, null) + FX.NB + SETUP.s.currency;
 function floorLine() {
   if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() >= 0)) return '';
-  const said = esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }));
-  return floorOdd() ? `<span class="t-warn">${esc(tr('setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
+  const said = `<b data-floor-said>${esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }))}</b>`;
+  return floorOdd() ? `${said} <span class="t-warn">${esc(tr('setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
     <label class="su-check"><input type="checkbox" name="floor_ok" ${SETUP.s.floor_ok ? 'checked' : ''}> ${esc(tr('setup.floor_confirm'))}</label>` : said;
 }
 async function setupRun() {

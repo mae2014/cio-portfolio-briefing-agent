@@ -1,0 +1,6 @@
+#!/bin/sh
+# Blocks a push unless the whole local check is green (tests, lint, dependency advisories).
+# Install once: make hooks. The interpreter can be chosen with CIO_PY (default: python3).
+cd "$(git rev-parse --show-toplevel)" || exit 1
+echo "pre-push: make check" >&2
+make check PY="${CIO_PY:-python3}" >&2 || { echo "pre-push: make check failed, push refused" >&2; exit 1; }

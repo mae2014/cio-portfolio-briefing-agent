@@ -219,8 +219,12 @@ def test_a_refused_run_ends_the_drawing_and_says_why(empty, monkeypatch):
     page = empty()
     add_files(page)
     page.locator(".su-file.ok").nth(4).wait_for()
-    page.click("#su-run")
-    page.wait_for_selector(".su-block", timeout=10000)
+    state = "({form: JSON.stringify(SETUP.s), disabled: document.querySelector('#su-run')?.disabled, files: Object.keys(SETUP.files).length, running: SETUP.running, error: SETUP.error})"
+    try:   # same waits as before; a failure now says in which state the form was (it failed twice in full runs, never alone)
+        page.click("#su-run")
+        page.wait_for_selector(".su-block", timeout=10000)
+    except Exception as exc:
+        raise AssertionError(f"setup state: {page.evaluate(state)}") from exc
     assert page.locator("svg.run-art").count() == 0
 
 

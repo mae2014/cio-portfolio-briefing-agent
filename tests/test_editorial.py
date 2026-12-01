@@ -424,7 +424,7 @@ def test_cash_floor_is_typed_with_its_unit_and_an_odd_one_is_confirmed(browser, 
     page.evaluate("t => setupAddFiles([new File([t], 'portfolio.csv')])", portfolio)
     page.fill("[name=institution]", "Fondation")
     page.select_option("[name=currency]", "EUR")
-    page.select_option("[name=floor_unit]", "1")
+    assert page.input_value("[name=floor_unit]") == "1"   # by default the full amount, as before units existed
     page.fill("[name=liquidity_floor]", "9")
     line = page.inner_text("#su-floor").replace(" ", " ")
     assert "9 EUR" in line and "30.0 bn EUR" in line and "0.1 %" in line and "In EUR" in line and page.locator("[name=floor_ok]").count() == 1
@@ -477,3 +477,26 @@ def test_committee_date_has_one_source_everywhere(start, tmp_path, lang):  # noq
         said += page.evaluate("[...document.querySelectorAll('#page *')].filter(e => !e.children.length).map(e => e.textContent)")
     committee_texts = [t.replace(" ", " ") for t in said if re.search(r"Committee ·|Comité ·", t)]
     assert committee_texts and all(committee.replace(" ", " ") in t for t in committee_texts), committee_texts
+
+
+@pytest.mark.parametrize("unit, typed", [("1", "1500000000"), ("1000000", "1500"), ("1000000000", "1.5")])
+@pytest.mark.parametrize("lang, said", [("en", "= 1.50 bn XAF"), ("fr", "= 1,50 Md XAF")])
+def test_cash_floor_shows_its_converted_value_for_every_unit(browser, tmp_path, unit, typed, lang, said):  # noqa: F811
+    """Full amount by default; whatever the unit, the value sent to the engine is shown in words next to the field."""
+    import threading
+
+    from cio_agent.server import make_server
+    server = make_server(0, tmp_path / "ws", provider=FakeProvider())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.wait_for_selector(".su")
+    page.click(f"[data-lang={lang}]")
+    assert page.input_value("[name=floor_unit]") == "1"
+    page.select_option("[name=currency]", "XAF")
+    page.select_option("[name=floor_unit]", unit)
+    page.fill("[name=liquidity_floor]", typed)
+    assert page.inner_text("[data-floor-said]").replace("\u00a0", " ").replace("\u202f", " ") == said
+    assert page.evaluate("floorAmount()") == 1_500_000_000
+    page.context.close()
+    server.shutdown()

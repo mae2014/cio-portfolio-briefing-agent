@@ -3,7 +3,7 @@ CONFIG ?= config/example.yaml
 DATA ?= data/sample
 OUT ?= output
 
-.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo examples serve
+.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo examples serve hooks
 
 install:            ## engine, contract validator and developer tools
 	$(PY) -m pip install -e '.[dev]'
@@ -47,3 +47,6 @@ serve: frontend     ## open the local workspace at http://127.0.0.1:8765 (your f
 
 examples:           ## regenerate contract/examples from real engine runs
 	$(PY) contract/examples/regenerate.py
+
+hooks:  ## Refuse any push unless make check passes
+	git config core.hooksPath scripts/hooks
