@@ -25,13 +25,19 @@ def fake_python(path: Path, has_pytest: bool) -> Path:
     return path
 
 
+GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+
+
 @pytest.fixture()
 def repo(tmp_path):
     root = tmp_path / "repo"
     (root / "scripts" / "hooks").mkdir(parents=True)
     shutil.copy(HOOK, root / "scripts" / "hooks" / "pre-push")
     (root / "Makefile").write_text("check:\n\t@echo \"$(PY)\" > used.txt\n")
+    (root / ".gitignore").write_text(".venv/\nused.txt\n")
     subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run([*GIT, "add", "-A"], cwd=root, check=True)
+    subprocess.run([*GIT, "commit", "-q", "-m", "start"], cwd=root, check=True)
     return root
 
 
@@ -47,14 +53,16 @@ def run(repo: Path, tmp_path: Path, system_has_pytest: bool, cio_py: str | None 
     return done, used
 
 
+# ---------- which interpreter ----------
+
 def test_without_a_venv_the_system_python3_is_used(repo, tmp_path):
     done, used = run(repo, tmp_path, system_has_pytest=True)
-    assert done.returncode == 0 and used == "python3"
+    assert done.returncode == 0 and used == "python3", done.stderr
 
 
-def test_the_project_venv_is_preferred_to_the_system_python(repo, tmp_path):
+def test_the_project_venv_is_used_when_it_exists(repo, tmp_path):
     fake_python(repo / ".venv" / "bin" / "python", True)
-    done, used = run(repo, tmp_path, system_has_pytest=False)
+    done, used = run(repo, tmp_path, system_has_pytest=True)
     assert done.returncode == 0 and used == ".venv/bin/python", done.stderr
 
 
@@ -62,31 +70,55 @@ def test_cio_py_comes_before_the_venv(repo, tmp_path):
     fake_python(repo / ".venv" / "bin" / "python", True)
     chosen = fake_python(tmp_path / "chosen" / "python", True)
     done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(chosen))
-    assert done.returncode == 0 and used == str(chosen)
+    assert done.returncode == 0 and used == str(chosen), done.stderr
 
 
-def test_a_venv_without_pytest_falls_back_to_python3_that_has_it(repo, tmp_path):
+# ---------- refused, with the reason ----------
+
+def test_a_venv_without_pytest_refuses_the_push_and_says_why(repo, tmp_path):
+    """Regression: the hook called the system python3 although .venv had only the [llm] extra, and failed without a reason."""
     fake_python(repo / ".venv" / "bin" / "python", False)
-    done, used = run(repo, tmp_path, system_has_pytest=True)
-    assert done.returncode == 0 and used == "python3"
-
-
-def test_no_interpreter_with_pytest_refuses_the_push_and_says_why(repo, tmp_path):
-    """Regression: the hook called the system python3, which had no pytest, and make check failed without a reason."""
-    fake_python(repo / ".venv" / "bin" / "python", False)
-    done, used = run(repo, tmp_path, system_has_pytest=False)
+    done, used = run(repo, tmp_path, system_has_pytest=True)   # no silent fallback to python3
     assert done.returncode == 1 and used is None                  # make check never ran
-    assert "push refused: no Python interpreter with pytest" in done.stderr
-    assert ".venv/bin/python" in done.stderr and "python3" in done.stderr and "CIO_PY" in done.stderr
+    assert "push refused: .venv/bin/python (the project's .venv) cannot import pytest" in done.stderr
+    assert 'uv pip install --python .venv/bin/python -e ".[dev,ui-test]"' in done.stderr and "CIO_PY" in done.stderr
+
+
+def test_a_system_python3_without_pytest_is_refused(repo, tmp_path):
+    done, used = run(repo, tmp_path, system_has_pytest=False)
+    assert done.returncode == 1 and used is None and "python3" in done.stderr and "cannot import pytest" in done.stderr
 
 
 def test_a_cio_py_without_pytest_is_refused_not_replaced(repo, tmp_path):
     fake_python(repo / ".venv" / "bin" / "python", True)
     chosen = fake_python(tmp_path / "chosen" / "python", False)
     done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(chosen))
-    assert done.returncode == 1 and used is None and str(chosen) in done.stderr
+    assert done.returncode == 1 and used is None and f"{chosen} (CIO_PY) cannot import pytest" in done.stderr
 
 
 def test_a_missing_cio_py_is_refused(repo, tmp_path):
     done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(tmp_path / "nowhere" / "python"))
     assert done.returncode == 1 and used is None and "nowhere" in done.stderr
+
+
+# ---------- the folder must hold what is pushed ----------
+
+@pytest.mark.parametrize("change", ["modified", "staged", "new file"])
+def test_changes_not_committed_refuse_the_push(repo, tmp_path, change):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    if change == "new file":
+        (repo / "tests_new.py").write_text("x = 1\n")
+    else:
+        (repo / "Makefile").write_text((repo / "Makefile").read_text() + "# edited\n")
+        if change == "staged":
+            subprocess.run([*GIT, "add", "Makefile"], cwd=repo, check=True)
+    done, used = run(repo, tmp_path, system_has_pytest=True)
+    assert done.returncode == 1 and used is None
+    assert "push refused: the folder has changes that are not committed" in done.stderr
+    assert ("tests_new.py" if change == "new file" else "Makefile") in done.stderr
+
+
+def test_ignored_files_do_not_count_as_changes(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", True)      # .venv/ is ignored
+    done, used = run(repo, tmp_path, system_has_pytest=True)
+    assert done.returncode == 0 and used == ".venv/bin/python", done.stderr

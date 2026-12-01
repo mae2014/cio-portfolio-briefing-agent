@@ -1,35 +1,38 @@
 #!/bin/sh
 # Blocks a push unless the whole local check is green (tests, lint, dependency advisories).
 # Install once: make hooks.
-# Interpreter: CIO_PY when set (and only it); otherwise .venv/bin/python when that folder exists, then python3.
-# The first of these that can import pytest runs make check; when none can, the push is refused with the reason.
+# - The folder must hold exactly what is committed: any change not committed (modified, staged or new file not
+#   ignored) refuses the push, since make check would otherwise test something other than what is pushed.
+# - Interpreter: CIO_PY when set; otherwise .venv/bin/python when the .venv folder exists; otherwise python3.
+#   The one chosen must import pytest, or the push is refused with the reason (no silent fallback to another one).
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-if [ -n "${CIO_PY:-}" ]; then
-  candidates="$CIO_PY"
-else
-  candidates=""
-  [ -d .venv ] && candidates=".venv/bin/python"
-  candidates="$candidates python3"
-fi
-
-py=""
-tried=""
-for c in $candidates; do
-  if "$c" -c "import pytest" >/dev/null 2>&1; then py="$c"; break; fi
-  tried="$tried
-  - $c"
-done
-
-if [ -z "$py" ]; then
+changes=$(git status --porcelain --untracked-files=all)
+if [ -n "$changes" ]; then
   {
-    echo "pre-push: push refused: no Python interpreter with pytest was found."
-    echo "Tried:$tried"
-    echo "Install the developer tools in one of them (make install PY=<python>),"
-    echo "or point CIO_PY to a Python that has them: CIO_PY=/path/to/python git push"
+    echo "pre-push: push refused: the folder has changes that are not committed."
+    echo "make check would test them, not what is pushed. Commit or stash them, then push again:"
+    echo "$changes" | sed 's/^/  /'
   } >&2
   exit 1
 fi
 
-echo "pre-push: make check with $py" >&2
+if [ -n "${CIO_PY:-}" ]; then
+  py="$CIO_PY"; from="CIO_PY"
+elif [ -d .venv ]; then
+  py=".venv/bin/python"; from="the project's .venv"
+else
+  py="python3"; from="python3 on the PATH (no .venv folder, no CIO_PY)"
+fi
+
+if ! "$py" -c "import pytest" >/dev/null 2>&1; then
+  {
+    echo "pre-push: push refused: $py ($from) cannot import pytest."
+    echo "Install the developer tools in it: uv pip install --python $py -e \".[dev,ui-test]\""
+    echo "(or: $py -m pip install -e \".[dev,ui-test]\"), or point CIO_PY to a Python that has them."
+  } >&2
+  exit 1
+fi
+
+echo "pre-push: make check with $py ($from)" >&2
 make check PY="$py" >&2 || { echo "pre-push: make check failed, push refused" >&2; exit 1; }

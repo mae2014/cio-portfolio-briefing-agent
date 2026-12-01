@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 1,215 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 352 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 1,219 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 352 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 Short films, synthetic sample: [Overview](docs/media/overview.webm) · [a run](docs/media/run.webm) · [a decision](docs/media/decision.webm). Recorded by `scripts/film.py`.
@@ -244,7 +244,7 @@ cio-portfolio-briefing-agent/
 | --- | --- |
 | `make install` | Install project plus developer tools |
 | `make test` | Run unit, contract, end-to-end and (if Playwright is installed) frontend parity tests |
-| `make hooks` | Refuse any push unless `make check` passes (pre-push hook). Interpreter: `CIO_PY` when set; otherwise `.venv/bin/python` when that folder exists, then `python3`; the first that has pytest is used, and the push is refused with the reason when none has it |
+| `make hooks` | Refuse any push unless `make check` passes (pre-push hook). Refused too when the folder has changes not committed (new files included), since they would be tested instead of what is pushed. Interpreter: `CIO_PY` when set; otherwise `.venv/bin/python` when `.venv` exists; otherwise `python3`. It must have pytest (`uv pip install --python .venv/bin/python -e ".[dev,ui-test]"`), or the push is refused with the reason |
 | `make install-ui-test` | Optional: Playwright + Chromium for the frontend parity tests |
 | `make e2e` | Only the integration chain: engine → export → contract → interface |
 | `make lint` | Run Ruff static lint checks |
