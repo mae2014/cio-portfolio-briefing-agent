@@ -55,9 +55,9 @@ def test_reopening_never_shows_the_empty_setup(slow):
     page = slow()
     page.wait_for_selector(".loading")
     # read in one go: three separate reads let the review finish opening between them under load
-    role, loading, body, nav = page.evaluate("() => { const l = document.querySelector('.loading'); return [l && l.getAttribute('role'), l && l.innerText, document.body.innerText, document.querySelector('#nav').innerText]; }")
+    role, loading, body, menu = page.evaluate("() => { const l = document.querySelector('.loading'); return [l && l.getAttribute('role'), l && l.innerText, document.body.innerText, document.querySelector('#nav').innerText]; }")
     assert role == "status"
-    assert not re.search(r"\d", loading) and "Set up" not in body and "New review" not in nav
+    assert not re.search(r"\d", loading) and "Set up" not in body and "New review" not in menu
     page.wait_for_selector("#prep", timeout=15000)
     assert not any(s.startswith("true") for s in page.evaluate("window.__seen"))
 
