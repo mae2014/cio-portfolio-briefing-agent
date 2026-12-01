@@ -500,3 +500,35 @@ def test_cash_floor_shows_its_converted_value_for_every_unit(browser, tmp_path, 
     assert page.evaluate("floorAmount()") == 1_500_000_000
     page.context.close()
     server.shutdown()
+
+
+@pytest.mark.parametrize("lang, warn", [("en", "more than the whole portfolio"), ("fr", "plus que tout le portefeuille")])
+@pytest.mark.parametrize("width", [390, 1280])
+def test_a_cash_floor_above_the_portfolio_is_flagged_and_the_unit_comes_first(browser, tmp_path, lang, warn, width):  # noqa: F811
+    """1,500,000,000 typed in millions is 1,500 tn: more than the portfolio, so it is said, and must be confirmed."""
+    import threading
+
+    from cio_agent.server import make_server
+    server = make_server(0, tmp_path / "ws", provider=FakeProvider())
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
+    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.wait_for_selector(".su")
+    page.click(f"[data-lang={lang}]")
+    unit, amount = page.locator("[name=floor_unit]").bounding_box(), page.locator("[name=liquidity_floor]").bounding_box()
+    assert unit["y"] < amount["y"] - 1 or (abs(unit["y"] - amount["y"]) < 2 and unit["x"] < amount["x"])   # before or beside, never below
+    portfolio = "asset_class,market_value,period_return_pct,benchmark_return_pct,valuation_asof\nCash,3000000000,0,0,2026-11-20\nBonds,27000000000,0,0,2026-11-20\n"
+    page.evaluate("t => setupAddFiles([new File([t], 'portfolio.csv')])", portfolio)
+    page.fill("[name=institution]", "Fondation")
+    page.select_option("[name=currency]", "XAF")
+    page.select_option("[name=floor_unit]", "1000000")
+    page.fill("[name=liquidity_floor]", "1500000000")
+    said = page.inner_text("#su-floor").replace("\u00a0", " ").replace("\u202f", " ")
+    assert warn in said and page.get_attribute("[data-floor-warn]", "data-floor-warn") == "big" and page.locator("[name=floor_ok]").count() == 1
+    assert page.evaluate("[floorOdd(), floorAmount()]") == [True, 1.5e15]
+    page.fill("[name=liquidity_floor]", "30000")
+    assert not page.evaluate("floorOdd()")                     # exactly the portfolio: not above it
+    page.fill("[name=liquidity_floor]", "30001")
+    assert page.evaluate("floorCase()") == "big"
+    page.context.close()
+    server.shutdown()

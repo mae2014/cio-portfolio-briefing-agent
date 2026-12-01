@@ -87,6 +87,7 @@
  "rule.W06": "Le nombre de constats correspond à l’exécution",
  "setup.confirm_floor": "Confirmez le plancher de trésorerie.",
  "setup.floor": "Plancher de trésorerie",
+ "setup.floor_big": "Le plancher de trésorerie est de {amount}, plus que tout le portefeuille ({total}). Vérifiez l’unité.",
  "setup.floor_confirm": "Je confirme ce plancher de trésorerie",
  "setup.floor_is": "= {amount}",
  "setup.floor_odd": "Le plancher de trésorerie est de {amount}, moins de 0,1 % du portefeuille ({total}). Vérifiez l’unité.",

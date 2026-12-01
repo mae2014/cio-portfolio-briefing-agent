@@ -87,6 +87,7 @@
  "rule.W06": "The number of findings agrees with the run",
  "setup.confirm_floor": "Confirm the cash floor.",
  "setup.floor": "Cash floor",
+ "setup.floor_big": "The cash floor is {amount}, more than the whole portfolio ({total}). Check the unit.",
  "setup.floor_confirm": "I confirm this cash floor",
  "setup.floor_is": "= {amount}",
  "setup.floor_odd": "The cash floor is {amount}, less than 0.1 % of the portfolio ({total}). Check the unit.",

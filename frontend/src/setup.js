@@ -85,7 +85,7 @@ async function openReview(id) {
     if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.folder, bytes: null, sha256: null, loadedAt: null };
-    MODE = 'app'; resetState(); goto('overview'); guideBoot();
+    MODE = 'app'; resetState(); goto('overview');
   } catch (err) { toast(tr('ui.the_review_could_not_be_opened')); }
 }
 const fmtReview = r => `${esc(r.institution || tr('ui.review'))} · ${esc(periodOf(r.period))}`;
@@ -159,8 +159,8 @@ function renderSetup() {
           ${field('reporting_period_end', tr('ui.period_end'), 'date')}
           ${field('data_cutoff', tr('ui.data_cutoff_local_time'), 'datetime-local')}
           ${field('committee_date', tr('ui.committee_date'), 'date')}
-          ${field('liquidity_floor', tr('setup.floor'), 'number', 'min="0" step="any" required')}
           <label class="su-field"><span>${tr('setup.unit')} · ${esc(s.currency)}</span><select name="floor_unit">${FLOOR_UNITS.map((u, i) => `<option value="${u}" ${+s.floor_unit === u ? 'selected' : ''}>${esc(tr('setup.units').split('|')[i])}</option>`).join('')}</select></label>
+          ${field('liquidity_floor', tr('setup.floor'), 'number', 'min="0" step="any" required')}
           <p class="su-floor" id="su-floor" aria-live="polite"><span class="mut3">${esc(tr('setup.floor_unit_hint', { currency: s.currency }))}</span> ${floorLine()}</p>
           ${field('max_asset_class_concentration_pct', tr('ui.concentration_cap'), 'number', 'min="0" max="100" step="any"')}
           <details class="su-more"><summary>${tr('ui.more_settings')}</summary><div class="su-form inner">
@@ -248,8 +248,8 @@ function setupTemplate(f) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 /* The cash floor is typed with its unit and shown in full words before the run; an amount far from the portfolio
-   (below 0.1 % of the portfolio) must be confirmed. The engine receives the full amount. */
-const FLOOR_UNITS = [1, 1e6, 1e9];
+   (below 0.1 % of the portfolio, or above the whole portfolio) must be confirmed. The engine receives the full amount. */
+const FLOOR_UNITS = [1, 1e6, 1e9];   // the unit is chosen before the amount, in the field just before it
 const floorAmount = () => +SETUP.s.liquidity_floor * (+SETUP.s.floor_unit || 1);
 function portfolioTotal() {
   const f = SETUP.files['portfolio.csv']; if (!f || f.err) return null;
@@ -257,15 +257,18 @@ function portfolioTotal() {
   const sum = lines.slice(1).reduce((a, l) => a + (+l.split(',')[k] || 0), 0);
   return sum > 0 ? sum : null;
 }
-function floorOdd() {
+/* 'small' below 0.1 % of the portfolio, 'big' above the whole portfolio, otherwise null. */
+function floorCase() {
   const v = floorAmount(), total = portfolioTotal();
-  return String(SETUP.s.liquidity_floor).trim() !== '' && v >= 0 && total ? v < total / 1000 : false;   // below 0.1 % of the portfolio
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(v >= 0) || !total) return null;
+  return v < total / 1000 ? 'small' : v > total ? 'big' : null;
 }
+const floorOdd = () => floorCase() !== null;
 const setupMoney = v => FMT.short(v, null) + FX.NB + SETUP.s.currency;
 function floorLine() {
   if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() >= 0)) return '';
   const said = `<b data-floor-said>${esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }))}</b>`;
-  return floorOdd() ? `${said} <span class="t-warn">${esc(tr('setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
+  return floorOdd() ? `${said} <span class="t-warn" data-floor-warn="${floorCase()}">${esc(tr(floorCase() === 'big' ? 'setup.floor_big' : 'setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
     <label class="su-check"><input type="checkbox" name="floor_ok" ${SETUP.s.floor_ok ? 'checked' : ''}> ${esc(tr('setup.floor_confirm'))}</label>` : said;
 }
 async function setupRun() {
@@ -290,7 +293,7 @@ async function setupRun() {
     SETUP.running = false; SETUP.error = String(err.message); render();
   }
 }
-function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); guideBoot(); }
+function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); }
 function startOver() { MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {
