@@ -54,8 +54,10 @@ def slow(browser, tmp_path, monkeypatch):  # noqa: F811
 def test_reopening_never_shows_the_empty_setup(slow):
     page = slow()
     page.wait_for_selector(".loading")
-    assert page.get_attribute(".loading", "role") == "status"
-    assert not re.search(r"\d", page.inner_text(".loading")) and "Set up" not in page.inner_text("body") and "New review" not in page.inner_text("#nav")
+    # read in one go: three separate reads let the review finish opening between them under load
+    role, loading, body, nav = page.evaluate("() => { const l = document.querySelector('.loading'); return [l && l.getAttribute('role'), l && l.innerText, document.body.innerText, document.querySelector('#nav').innerText]; }")
+    assert role == "status"
+    assert not re.search(r"\d", loading) and "Set up" not in body and "New review" not in nav
     page.wait_for_selector("#prep", timeout=15000)
     assert not any(s.startswith("true") for s in page.evaluate("window.__seen"))
 

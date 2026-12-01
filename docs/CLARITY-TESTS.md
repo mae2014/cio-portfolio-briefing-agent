@@ -34,3 +34,11 @@ New checks are in `tests/test_clarity.py` (49 tests).
 | `tests/test_alive.py` | `test_alert_text_stays_readable_under_the_strongest_light`: contrast under the light | `test_alert_text_stays_readable_on_its_colour`: same 4.5:1 contrast, on the alert colour, and no light rule left |
 | `tests/test_motion_plus.py` | `test_light_follows_the_pointer_on_the_alert_and_text_stays_readable` | `test_nothing_follows_the_pointer_on_the_alert_and_text_stays_readable`: nothing follows; same contrast check |
 | `tests/test_motion_plus.py` | `test_the_alert_recedes_while_it_leaves_and_comes_back_intact` | `test_the_alert_stays_still_while_the_page_scrolls` |
+
+## Race in a test, seen once under load
+
+| File | Before | After |
+|---|---|---|
+| `tests/test_alive.py` | `test_reopening_never_shows_the_empty_setup` read the waiting screen, the page and the menu in three calls | the same four facts read in one call, in the same instant; the waiting time (1.2 s) and every assertion are unchanged |
+
+Seen once in a full `make check` (the review had finished opening between the first and the last read); 16 of 16 runs passed alone before the change.
