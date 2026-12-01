@@ -10,6 +10,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Every date says what it is: “Committee · 28 Nov”, “Data cutoff · 25 Nov”, each from one field.
 - The cash floor is the full amount by default; millions or billions can be chosen, and the converted value is shown next to the field (“= 1.50 bn XAF”). A floor below 0.1 % of the portfolio must be confirmed before the review starts.
 - `make hooks`: a pre-push hook refuses any push unless `make check` passes.
+- The guide opens by itself only right after the first review is created, at once and never over an open panel; reopening a review, the sample or a file never opens it (Help does). Its veil could catch a click made about a second after a saved review reopened.
+- A cash floor above the whole portfolio is flagged and must be confirmed, like one below 0.1 %; the unit is chosen before the amount.
+- Control: refuses "consider"/"envisager", "disposal"/"dispose", "divest"/"désinvestir", "sale"/"vente" and other pairs, so that each term has its equivalent in the other language (tests/test_control_symmetry.py); new category "false assurance" ("no action needed", "tout est conforme"…), applied when the run holds an open finding.
 - Consent to the Analyst is asked again: the text shown before consenting changed.
 
 

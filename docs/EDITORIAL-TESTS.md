@@ -65,3 +65,11 @@ Where the old text disappeared from the product on purpose (limits said once, se
 | `tests/test_decisions_ui.py` | `assert f"1 of {total} decided" in page.inner_text("#dec-progress")  (x2)` | `assert f"1 of {total} recorded" in page.inner_text("#dec-progress")  (x2)` |
 | `tests/test_workspace_ui.py` | `assert "Test Foundation · review 9–13 Nov 2026" in page.inner_text(".ws")` | `assert "Test Foundation · 9–13\u00a0Nov\u00a02026" in page.inner_text(".ws")` |
 | `tests/test_decisions_ui.py` † | `assert "Ada <b>Chair</b>" in text and "self-declared" in text and "<img src=x" in text and "UTC" in text` | `assert "Ada <b>Chair</b>" in text and "name given by the person" in text and "<img src=x" in text and re.search(r"\d{1,2}\u00a0\w{3}\u00a0\d{4}, \d{2}:\d{2}", text)` |
+| `tests/test_control.py` | ``lambda t: t.replace(r"fr: ['\\bgarant\\w*', '\\bsans (?:aucun )?risques?\\b']", "fr: []")`` | ``lambda t: t.replace(r"fr: ['\\bgarant\\w*', '\\bsans (?:aucun )?risques?\\b', '\\b(?:rendement\|revenu\|gain\|profit)s? (?:est \|sera \|sont \|seront )?assures?\\b']", "fr: []")`` (same line of control.yaml, now longer) |
+
+## Behaviour changed on request (not a text)
+
+| File | Before | After |
+|---|---|---|
+| `tests/test_frontend_parity.py` | `test_first_visit_guide_opens_closes_and_stays_closed`: the sample opened the guide by itself | `test_first_visit_guide_opens_only_on_demand_closes_and_stays_closed`: the guide opens only after a review is created, or from Help; same checks of Escape and of the next visit |
+
