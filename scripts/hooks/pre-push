@@ -5,7 +5,29 @@
 #   ignored) refuses the push, since make check would otherwise test something other than what is pushed.
 # - Interpreter: CIO_PY when set; otherwise .venv/bin/python when the .venv folder exists; otherwise python3.
 #   The one chosen must import pytest, or the push is refused with the reason (no silent fallback to another one).
+# - Only what the folder holds can be pushed: every commit sent (read from standard input, one line per ref:
+#   "<local ref> <local sha> <remote ref> <remote sha>") must be HEAD. Pushing another branch from here
+#   (git push origin main while on fix/...) would test one commit and send another. Deleting a remote ref sends
+#   no commit and is not checked.
 cd "$(git rev-parse --show-toplevel)" || exit 1
+
+head=$(git rev-parse HEAD)
+here=$(git symbolic-ref --short -q HEAD || echo "a detached HEAD at $(git rev-parse --short HEAD)")
+zero="0000000000000000000000000000000000000000"
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ] && continue
+  sent=$(git rev-parse -q --verify "$local_sha^{commit}" 2>/dev/null || echo "$local_sha")
+  if [ "$sent" != "$head" ]; then
+    name=${local_ref#refs/heads/}; name=${name#refs/tags/}
+    {
+      echo "pre-push: push refused: $local_ref ($(git rev-parse --short "$sent")) is not what this folder holds."
+      echo "The folder is on $here; make check would test that, not what is pushed to $remote_ref."
+      echo "Check out what you push first, then push again:"
+      echo "  git checkout $name"
+    } >&2
+    exit 1
+  fi
+done
 
 changes=$(git status --porcelain --untracked-files=all)
 if [ -n "$changes" ]; then

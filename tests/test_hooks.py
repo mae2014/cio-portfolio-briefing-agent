@@ -41,14 +41,14 @@ def repo(tmp_path):
     return root
 
 
-def run(repo: Path, tmp_path: Path, system_has_pytest: bool, cio_py: str | None = None):
+def run(repo: Path, tmp_path: Path, system_has_pytest: bool, cio_py: str | None = None, pushed: str = ""):
     bin_dir = tmp_path / "bin"
     fake_python(bin_dir / "python3", system_has_pytest)
     env = {k: v for k, v in os.environ.items() if k != "CIO_PY"}
     env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
     if cio_py:
         env["CIO_PY"] = cio_py
-    done = subprocess.run(["sh", "scripts/hooks/pre-push"], cwd=repo, env=env, capture_output=True, text=True, timeout=60)
+    done = subprocess.run(["sh", "scripts/hooks/pre-push"], cwd=repo, env=env, input=pushed, capture_output=True, text=True, timeout=60)
     used = (repo / "used.txt").read_text().strip() if (repo / "used.txt").exists() else None
     return done, used
 
@@ -121,4 +121,71 @@ def test_changes_not_committed_refuse_the_push(repo, tmp_path, change):
 def test_ignored_files_do_not_count_as_changes(repo, tmp_path):
     fake_python(repo / ".venv" / "bin" / "python", True)      # .venv/ is ignored
     done, used = run(repo, tmp_path, system_has_pytest=True)
+    assert done.returncode == 0 and used == ".venv/bin/python", done.stderr
+
+
+# ---------- only what the folder holds can be pushed ----------
+
+ZERO = "0" * 40
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.run([*GIT, *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+
+@pytest.fixture()
+def other(repo):
+    """A branch "other" one commit ahead, while the folder stays on the first branch."""
+    here = git(repo, "symbolic-ref", "--short", "HEAD")
+    git(repo, "checkout", "-q", "-b", "other")
+    (repo / "more.txt").write_text("more\n")
+    git(repo, "add", "more.txt")
+    git(repo, "commit", "-q", "-m", "more")
+    sha = git(repo, "rev-parse", "HEAD")
+    git(repo, "checkout", "-q", here)
+    return here, sha
+
+
+def test_pushing_the_branch_the_folder_is_on_runs_the_check(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    head, here = git(repo, "rev-parse", "HEAD"), git(repo, "symbolic-ref", "--short", "HEAD")
+    done, used = run(repo, tmp_path, True, pushed=f"refs/heads/{here} {head} refs/heads/{here} {ZERO}\n")
+    assert done.returncode == 0 and used == ".venv/bin/python", done.stderr
+
+
+@pytest.mark.parametrize("remote", ["refs/heads/other", "refs/heads/main"])   # git push origin other / other:main
+def test_pushing_another_branch_than_the_folder_is_refused(repo, tmp_path, other, remote):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    here, sha = other
+    done, used = run(repo, tmp_path, True, pushed=f"refs/heads/other {sha} {remote} {ZERO}\n")
+    assert done.returncode == 1 and used is None                  # make check never ran
+    assert "push refused: refs/heads/other" in done.stderr and f"The folder is on {here}" in done.stderr
+    assert "git checkout other" in done.stderr
+
+
+def test_one_ref_out_of_several_that_is_not_head_refuses_the_push(repo, tmp_path, other):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    here, sha = other
+    head = git(repo, "rev-parse", "HEAD")
+    lines = f"refs/heads/{here} {head} refs/heads/{here} {ZERO}\nrefs/heads/other {sha} refs/heads/other {ZERO}\n"
+    done, used = run(repo, tmp_path, True, pushed=lines)
+    assert done.returncode == 1 and used is None and "git checkout other" in done.stderr
+
+
+def test_a_tag_on_head_is_accepted_and_a_tag_elsewhere_refused(repo, tmp_path, other):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    _, sha = other
+    git(repo, "tag", "-a", "-m", "here", "v1")                 # annotated: its own object, peeled to HEAD
+    git(repo, "tag", "-a", "-m", "there", "v2", sha)
+    ok, used = run(repo, tmp_path, True, pushed=f"refs/tags/v1 {git(repo, 'rev-parse', 'v1')} refs/tags/v1 {ZERO}\n")
+    assert ok.returncode == 0 and used == ".venv/bin/python", ok.stderr
+    (repo / "used.txt").unlink()
+    no, used = run(repo, tmp_path, True, pushed=f"refs/tags/v2 {git(repo, 'rev-parse', 'v2')} refs/tags/v2 {ZERO}\n")
+    assert no.returncode == 1 and used is None and "git checkout v2" in no.stderr
+
+
+def test_deleting_a_remote_branch_sends_no_commit_and_is_not_refused(repo, tmp_path, other):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    _, sha = other
+    done, used = run(repo, tmp_path, True, pushed=f"(delete) {ZERO} refs/heads/other {sha}\n")
     assert done.returncode == 0 and used == ".venv/bin/python", done.stderr
