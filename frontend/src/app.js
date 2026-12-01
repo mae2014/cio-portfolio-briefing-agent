@@ -1158,5 +1158,4 @@ applyStatic();
 render();
 if(MODE==='app'){ moEnter('first'); MO.arrived = true; moRemember(); }
 moBoot();
-guideBoot();
 setupProbe();

@@ -99,3 +99,29 @@ def test_engine_refusal_is_explained_in_the_setup_screen(browser, port, tmp_path
     assert "100%" in text and "policy.csv" in text
     assert page.is_visible(".su")                     # still on setup, files kept
     ctx.close()
+
+
+def test_guide_opens_at_once_after_the_first_review_and_never_on_a_reopened_one(browser, port):
+    """The guide's veil once caught a click made about a second after a saved review reopened. It now opens only right
+    after a review is created, in the same turn as the review appears, never over an open panel and never on reopening."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Africa/Nairobi")
+    page = ctx.new_page()
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector(".su")
+    fill_and_add(page, ROOT / "data" / "sample")
+    page.click("#su-run")
+    page.wait_for_selector("#prep", timeout=20000)
+    assert page.evaluate("TOUR.open && document.querySelector('#scrim').classList.contains('open')")   # at once, no timer
+    page.keyboard.press("Escape")
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector("#prep", timeout=20000)
+    page.wait_for_timeout(1500)
+    assert not page.evaluate("TOUR.open || document.querySelector('#scrim').classList.contains('open')")
+    page.evaluate("localStorage.removeItem('cio.tour.v1')")
+    page.goto(f"http://127.0.0.1:{port}/")
+    page.wait_for_selector("#prep", timeout=20000)
+    page.wait_for_timeout(1500)
+    assert not page.evaluate("TOUR.open")                       # a reopened review never opens it, even when it was never seen
+    page.evaluate("detailsOpen(); guideBoot()")
+    assert not page.evaluate("TOUR.open")                       # never over an open panel
+    ctx.close()

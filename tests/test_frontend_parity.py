@@ -158,13 +158,18 @@ def test_bundled_page_shows_a_cleared_engine_run(browser):
     page.close()
 
 
-def test_first_visit_guide_opens_closes_and_stays_closed(browser):
-    """A first-time visitor gets the guide; Escape closes it; it does not reopen on the next visit."""
+def test_first_visit_guide_opens_only_on_demand_closes_and_stays_closed(browser):
+    """Opening the sample never opens the guide by itself; Help opens it; Escape closes it; it does not reopen on the next visit."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 1000})
     page = ctx.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{PAGE.as_uri()}?sample#overview")
+    page.wait_for_selector("#prep")
+    page.wait_for_timeout(800)
+    assert not page.is_visible("#tour.open") and not page.is_visible("#scrim.open")
+    page.click("#help-btn")
+    page.click("#help-menu [data-tour-open]")
     page.wait_for_selector("#tour.open")
     assert "1 / 4" in page.inner_text("#tour .tour-k")
     page.click("[data-tour-next]")

@@ -176,7 +176,10 @@ function guideAfterRender(route) {
   guideTrack(route);
   
 }
+/* The guide opens by itself once: right after the first review is created, at once and only if nothing else is open.
+   Reopening a saved review, the sample or a file never opens it; Help opens it on demand. No timer: a click made
+   after the review appears can never land on its veil. */
 function guideBoot() {
-  if (MODE !== 'app') return;
-  if (!store.get('cio.tour.v1') && !/[?&]notour\b/.test(location.search)) setTimeout(() => tourOpen(0), REDUCED() ? 0 : 450);
+  if (MODE !== 'app' || store.get('cio.tour.v1') || /[?&]notour\b/.test(location.search) || anyOverlay()) return;
+  tourOpen(0);
 }
