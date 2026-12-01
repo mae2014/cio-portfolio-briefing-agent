@@ -45,19 +45,18 @@ function moCards() {
 }
 document.addEventListener('focusin', e => { const w = e.target.closest && e.target.closest('.rv-wait'); if (w) moReveal(w); });
 
-/* ---------- light on the alert ---------- */
-document.addEventListener('pointermove', e => {
-  if (e.pointerType === 'touch' || REDUCED()) return;
-  const p = e.target.closest && e.target.closest('.summary.alarm'); if (!p) return;
-  const r = p.getBoundingClientRect(); p.style.setProperty('--mx', `${Math.round(e.clientX - r.left)}px`); p.style.setProperty('--my', `${Math.round(e.clientY - r.top)}px`);
-}, { passive: true });
+/* ---------- attention: what just changed is lit once; nothing moves for decoration ---------- */
+function moAttend(el) {
+  if (!el || REDUCED()) return;
+  el.classList.remove('attend'); void el.offsetWidth; el.classList.add('attend');
+  clearTimeout(el._at); el._at = setTimeout(() => el.classList.remove('attend'), 1200);
+}
 
 /* ---------- header, alert pill, back to top ---------- */
 function moScroll() {
   const m = moMain(), y = m.scrollTop, max = m.scrollHeight - m.clientHeight;
   document.body.classList.toggle('scrolled', y > 8);
   const panel = document.querySelector('.summary.alarm'), gone = panel ? panel.getBoundingClientRect().bottom < 88 : true;
-  if (panel && !REDUCED()) { const k = Math.min(1, y / Math.max(1, panel.offsetTop + panel.offsetHeight)); panel.style.transform = k > 0 ? `scale(${(1 - k * .06).toFixed(4)})` : ''; }   // it steps back as it leaves
   $('#attn').classList.toggle('on', moAlarm() && gone);
   if (Math.abs(y - MO.y) > 6) { MO.up = y < MO.y; MO.y = y; }          // offered on the way up, never over what is being read
   $('#totop').classList.toggle('on', MODE === 'app' && MO.up && y > m.clientHeight * 1.2);

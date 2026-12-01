@@ -110,7 +110,7 @@ async function decSubmit(item) {
   } catch (_) { error = tr('ui.the_local_engine_did_not_answer_reload_bef'); }
   if (DEC.id !== id) return;
   DEC.saving = false;
-  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else { decRefresh(); DEC.stacked.fresh = false; decReveal(item); }
+  if (error) { DEC.errors[item] = error; await decisionsLoad(id); } else { decRefresh(); DEC.stacked.fresh = false; decReveal(item); moAttend(document.querySelector(`[data-due="${CSS.escape(item)}"]`)); moAttend(document.getElementById('dec-progress')?.closest('.stat')); }
 }
 document.addEventListener('submit', e => {
   const f = e.target.closest && e.target.closest('[data-dec-form]'); if (!f) return;

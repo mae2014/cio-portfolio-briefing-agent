@@ -147,29 +147,12 @@ document.addEventListener('keydown', e => {
 function prepSeen() { return store.get('cio.prep.' + DB.reporting.runId) || {}; }
 function prepMark(k) { const s = prepSeen(); if (!s[k]) { s[k] = 1; store.set('cio.prep.' + DB.reporting.runId, s); } }
 function guideTrack(route) { if (['exceptions', 'briefing', 'data'].includes(route)) prepMark(route); }
-function renderPrep() {
-  const F = facts(), seen = prepSeen(), ex0 = DB.exceptions[0], worst = F.worstStress;
-  const steps = [
-    { k: 'exceptions', t: ex0 ? tr('ui.review_the_first_finding') : tr('ui.review_the_findings'), s: ex0 ? esc(viewLabel(ex0)) : tr('ui.no_findings'), attr: ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"' },
-    { k: 'liq', t: tr('ui.check_the_cash_floor'), s: worst ? esc(tr('ui.name_amount', { name: scenName(worst.name), amount: money(worst.lowestCash) })) : esc(money(DB.validationPolicy.liquidityFloor)), attr: 'data-prep-liq' },
-    { k: 'briefing', t: tr('ui.read_the_briefing'), s: trn('ui.1_section_n_sections', BRIEF_SECTIONS().length), attr: 'data-goto="briefing"' },
-    { k: 'data', t: tr('ui.confirm_data_checks'), s: tr('ui.a_of_b_passed', { a: FMT.count(V.checks.length - V.failing.length), b: FMT.count(V.checks.length) }), attr: 'data-goto="data"' }
-  ];
-  const done = steps.filter(s => seen[s.k]).length;
-  return `<section class="prep" id="prep" aria-label="${esc(tr('ui.committee_preparation'))}">
-    <div class="prep-h"><div><div class="card-t">${tr('ui.committee_of_date', { date: FMT.dayYear(DB.reporting.committeeDate) })}</div>
-      <div class="card-s">${tr('ui.committee_preparation_a_of_b_done', { a: FMT.count(done), b: FMT.count(steps.length) })}</div></div>
-      <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${steps.length}" aria-valuenow="${done}"><i style="transform:scaleX(${done / steps.length})"></i></div></div>
-    <ol class="prep-steps">${steps.map((s, i) => `<li><button class="prep-s ${seen[s.k] ? 'done' : ''}" ${s.attr}>
-      <span class="prep-n">${seen[s.k] ? '✓' : i + 1}</span><span class="prep-t">${s.t}</span><span class="prep-x">${s.s}</span></button></li>`).join('')}</ol>
-  </section>`;
-}
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-prep-liq]'); if (!b) return;
   e.preventDefault(); prepMark('liq');
   const c = document.getElementById('liq-chart'); c?.scrollIntoView({ block: 'center', behavior: REDUCED() ? 'auto' : 'smooth' });
   c?.classList.remove('flash'); void c?.offsetWidth; c?.classList.add('flash');
-  b.classList.add('done'); b.querySelector('.prep-n').textContent = '✓';
+  const x = b.querySelector('.x'); if (x && facts().constraints.length) x.innerHTML = stateLine('done', tr('ui.cash_floor_checked'));
 });
 
 function guideAfterRender(route) {

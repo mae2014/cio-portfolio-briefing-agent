@@ -78,7 +78,7 @@ def test_figures_come_one_after_another(start):  # noqa: F811
     page = start(height=1400)
     page.evaluate("const s = document.querySelector('#page .stats'); s.classList.remove('rv-in'); void s.offsetWidth; s.classList.add('rv-in')")
     d = page.evaluate("[...document.querySelectorAll('#page .stat')].map(e => e.getAnimations().map(a => a.effect.getComputedTiming().delay)[0])")
-    assert [round(b - a) for a, b in zip(d, d[1:])] == [80] * 4
+    assert [round(b - a) for a, b in zip(d, d[1:])] == [80] * 2
 
 
 def test_range_bars_fill_and_the_marker_lands_where_it_belongs(start):  # noqa: F811
@@ -97,12 +97,12 @@ def test_range_bars_fill_and_the_marker_lands_where_it_belongs(start):  # noqa: 
     assert page.evaluate("a => getComputedStyle(document.querySelector(`[data-asset=\"${a}\"] .cur`)).backgroundColor", breach) == crit
 
 
-def test_alert_light_is_slow_and_faint(start):  # noqa: F811
+def test_the_alert_has_no_ambient_light(start):  # noqa: F811
+    """Clarity: the slow light on the alert was decoration and is gone (docs/CLARITY.md)."""
     page = start()
-    a = page.evaluate("""() => { const x = document.getAnimations().find(a => a.animationName === 'alertLight'); const t = x.effect.getComputedTiming(); return [t.duration, t.iterations === Infinity, parseFloat(getComputedStyle(document.querySelector('.summary.alarm'), '::after').opacity)]; }""")
-    assert a[0] >= 12000 and a[1] and a[2] < .10
-    m = re.search(r"\.summary\.alarm::after\{[^}]*\}", CSS).group(0)
-    assert "opacity:.0" in m
+    assert page.evaluate("document.getAnimations().filter(a => a.animationName === 'alertLight').length") == 0
+    assert page.evaluate("getComputedStyle(document.querySelector('.summary.alarm'), '::after').content") in ("none", "normal")
+    assert "alertLight" not in CSS
 
 
 def test_row_rises_and_its_bar_thickens_on_hover(start):  # noqa: F811
@@ -284,9 +284,9 @@ def test_css_animates_only_transform_and_opacity():
                 assert p in ALLOWED, (name, p)
 
 
-def test_only_two_things_loop():
+def test_only_the_run_drawing_loops():
     loops = set(re.findall(r"animation:(\w+)[^;}]*infinite", CSS))
-    assert loops == {"alertLight", "runFile"}
+    assert loops == {"runFile"}
     assert "indefinite" not in SOURCES and "clipPath" not in re.sub(r"<clipPath.*?>", "", SOURCES)
 
 
@@ -385,8 +385,8 @@ def test_the_films_show_no_personal_path():
     assert "cio-demo" in (ROOT / "scripts" / "film.py").read_text(encoding="utf-8")
 
 
-def test_alert_text_stays_readable_under_the_strongest_light():
-    """Glow of the pointer and slow light at full strength, at the same point, under the paler text."""
+def test_alert_text_stays_readable_on_its_colour():
+    """The alert's text on its colour; no light moves over it any more (docs/CLARITY.md)."""
     css = (ROOT / "frontend" / "src" / "shell.html").read_text(encoding="utf-8")
 
     def colour(name):
@@ -398,9 +398,7 @@ def test_alert_text_stays_readable_under_the_strongest_light():
         c = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in c]
         return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
 
-    *glow, ga = [float(x) for x in re.search(r"--glow:rgba\(([^)]+)\)", css).group(1).split(",")]
-    light = float(re.search(r"\.summary\.alarm::after\{[^}]*opacity:([\d.]+)", css).group(1))
-    back = [(b * (1 - ga) + g * ga) * (1 - light) + 255 * light for b, g in zip(colour("accent"), glow)]
-    assert light < .1
+    assert "--glow" not in css and ".summary.alarm::after" not in css and ".summary.alarm::before" not in css
+    back = colour("accent")
     for name in ("on-accent", "on-accent-2"):
         assert (lum(colour(name)) + .05) / (lum(back) + .05) >= 4.5

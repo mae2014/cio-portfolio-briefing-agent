@@ -77,12 +77,17 @@ def fill(page, item, decision, comment, author="Ada <b>Chair</b>"):
     page.click(f"{form} [type=submit]")
 
 
+def recorded(page):
+    """The decisions figure: recorded out of requested."""
+    return page.evaluate("document.getElementById('dec-progress').closest('.stat').querySelector('.v').textContent")
+
+
 def test_record_reload_find_again_and_correct(page, workspace):
     port, folder, run = workspace
     total = len(run["reviewQueue"])
     before = {n: (folder / n).read_bytes() for n in ("run_output.json", "briefing.md")}
     open_overview(page, port)
-    assert f"0 of {total} recorded" in page.inner_text("#dec-progress")
+    assert recorded(page) == f"0/{total}"
 
     # From the review queue
     page.click('[data-dec-toggle="RE-01"]')
@@ -93,11 +98,11 @@ def test_record_reload_find_again_and_correct(page, workspace):
     assert not (folder / "decisions.jsonl").exists()
     fill(page, "RE-01", "DEFER", "Wait for the valuation\n<img src=x onerror=alert(1)>")
     page.wait_for_selector(f"{panel} [data-dec-seq='1']")
-    assert f"1 of {total} recorded" in page.inner_text("#dec-progress")
+    assert recorded(page) == f"1/{total}"
 
     # Reload: still there, in the detail of the exception too, and shown as text
     open_overview(page, port)
-    assert f"1 of {total} recorded" in page.inner_text("#dec-progress")
+    assert recorded(page) == f"1/{total}"
     assert "Defer" in page.inner_text('[data-dec-state="RE-01"]')
     page.click(f'tr[data-goto-exc="{run["reviewQueue"][0]["linked"]}"] .sub >> nth=0')
     page.wait_for_selector(f"#exc-detail {panel}")

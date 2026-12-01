@@ -308,7 +308,7 @@ def test_rewrites_are_in_the_catalogue(lang):
 def test_overview_in_the_words_of_the_standard(start):  # noqa: F811
     page = opened(start, "en")
     text = page.inner_text("#page").replace(" ", " ")
-    for words_ in ("Cash falls below the 5.00 m USD floor from 17 Nov.", "One compliance item is rated high.", "4 decisions requested, none recorded.", "0 of 4 recorded", "6 of 6 passed", "Committee preparation · 0 of 4 done"):
+    for words_ in ("Cash falls below the 5.00 m USD floor from 17 Nov.", "One compliance item is rated high.", "Decisions expected", "Record 4 decisions", "6 of 6 data checks passed", "Committee · 17 Nov 2026"):
         assert words_ in text, words_
 
 
@@ -321,10 +321,10 @@ def test_selector_is_remembered_and_changes_no_figure(start):  # noqa: F811
     assert page.evaluate("[document.documentElement.lang, localStorage.getItem('cio.lang')]") == ["fr", '"fr"']
     page.reload()
     page.wait_for_selector("#prep")
-    assert "Vue d’ensemble du portefeuille" in page.inner_text("#page") and page.get_attribute("[data-lang=fr]", "aria-pressed") == "true"
+    assert "Vue d’ensemble" in page.inner_text("#page") and page.get_attribute("[data-lang=fr]", "aria-pressed") == "true"
     assert page.evaluate("[DB.policy.map(p => p.current), DB.liquidity.map(l => l.projectedCash)]") == figures
     page.click("[data-lang=en]")
-    assert "Portfolio overview" in page.inner_text("#page")
+    assert "Overview" in page.inner_text("#page")
 
 
 def test_selector_is_reachable_on_a_phone(start):  # noqa: F811

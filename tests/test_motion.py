@@ -99,6 +99,7 @@ def test_no_alert_pill_when_nothing_requires_review(start):  # noqa: F811
 
 def test_back_to_top(start):  # noqa: F811
     page = start()
+    nav(page, "briefing")                                     # the overview fits two screens now: the longest page
     assert not page.is_visible("#totop")
     scroll(page, 2000)
     assert not page.is_visible("#totop")                     # reading down: nothing covers the figures
@@ -146,7 +147,7 @@ def test_chart_draws_when_it_is_reached_and_only_once(start):  # noqa: F811
 
 def test_browser_back_and_forward_move_between_pages_and_restore_the_place(start):  # noqa: F811
     page = start()
-    scroll(page, 900)
+    scroll(page, 600)
     nav(page, "policy")
     until(page, f"{TOP} < 5")
     nav(page, "briefing")
@@ -154,7 +155,7 @@ def test_browser_back_and_forward_move_between_pages_and_restore_the_place(start
     until(page, "currentRoute === 'policy'")
     page.go_back()
     until(page, "currentRoute === 'overview'")
-    until(page, f"Math.abs({TOP} - 900) < 30")
+    until(page, f"Math.abs({TOP} - 600) < 30")
     page.go_forward()
     until(page, "currentRoute === 'policy'")
 

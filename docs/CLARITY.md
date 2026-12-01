@@ -1,0 +1,47 @@
+# Clarity
+
+Every screen reads at a glance and loses nothing. This changes the screens only: the committee briefing,
+`run_output.json` and the journals are unchanged.
+
+## Principles
+
+- **One screen, one question.** The overview answers "what is to be decided, and by when?".
+- **Said once.** A piece of information appears once on a screen; elsewhere it is a link or a panel.
+- **Detail in a side panel**, never at the bottom of a long page (`#panel`, opened by *Details*).
+- **A state is followed by its action**: "To do · Check the cash floor", "Done · 6 of 6 data checks passed".
+- **A badge most rows share is said once above the list** ("Unless stated: Open · Not rated") and shown only on the
+  rows that differ. When every row shares it, the column goes ("All: …").
+- **Motion serves attention only**: the next step is marked, and what just changed is lit once (`.attend`, 1.1 s).
+  The slow light on the alert, the light that followed the pointer and the alert that shrank while scrolling were
+  decoration and are gone.
+
+## Overview, top to bottom
+
+| Part | Shows | Moved to |
+|---|---|---|
+| Alert | The headline sentence; each decision requested with its due date and its action (*Record decision*, or *Open finding* when decisions cannot be recorded). The next one is outlined. | — |
+| Figures (3) | Open findings, lowest projected cash, decisions recorded; each with one "state · action" line. | Allocation breaches and data checks no longer have a figure: the allocation card and the checks line say them. |
+| Allocation | Asset class with its current weight, position in the range (bar and bounds), state + *View*. | Target and drift: on hover (row title) and in the *Details* panel; concentration in one sentence above the table. |
+| Liquidity | The chart, with its lowest point and the first date below the floor written on it. | Dated rows and the stress table: *Details* panel (the stress table no longer cuts its last column). |
+| To decide | Findings and decision requests as one list: finding, due date, state + action. | Observed values and quotes: the findings register. |
+| Lines | Data checks, managers on the watch list, the Analyst when off: one line each, unfolding on demand. | The briefing card is gone: *Review the briefing* is the main button of the page. |
+
+## Other screens
+
+- **Findings register**: search, and a *Filter* button that opens the filters (it shows how many are on).
+- **Policy**: the concentration table appears only when a class is above the cap; otherwise one sentence.
+- **New review**: the drawing names only the slot that waits for the next file; the five names along the edges ran
+  into one another.
+
+## Checks (tests/test_clarity.py)
+
+In English and French, at 360 and 1440 px:
+
+- overview height ≤ 2 × 900 px at 1440 × 900;
+- no table on the overview wider than four columns;
+- a finding is named at most twice on the overview, the register and the policy screen (and at least once on the overview);
+- every state badge or state word is inside an action or next to one;
+- the stress table in the panel cuts no cell; the setup drawing has no overlapping text with 0 to 5 files;
+- no animation runs forever on the page; a recorded decision is lit once.
+
+Captures: `docs/media/clarity/before` and `after`, made with `python scripts/captures.py <folder>`.

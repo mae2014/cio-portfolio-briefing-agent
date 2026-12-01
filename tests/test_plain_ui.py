@@ -158,7 +158,7 @@ def test_bars_are_light_and_the_review_is_named(start):
     side = page.inner_text("#side")
     for words in ("How it works", "Runs & audit", "Saved on this computer", "processed on this computer", "Active run"):
         assert words not in side
-    assert "Private Equity: outside range" in page.inner_text("section.summary")
+    assert "Policy breach: Private Equity" in page.inner_text("section.summary")
 
 
 def test_details_keeps_everything_and_is_keyboard_friendly(start):

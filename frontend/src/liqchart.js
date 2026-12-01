@@ -18,7 +18,7 @@ function liqChart() {
     ...(DB.liquidityStress || []).map(s => ({ name: scenName(s.name), id: s.name, v: [s.startingCash, ...s.path.map(p => p.projectedCash)], cls: s === worst ? 'worst' : 'stress' }))];
   const all = series.flatMap(s => s.v).concat([vp.liquidityFloor, 0]);
   const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * 0.08;
-  const W = 440, H = 220, L = 56, R = 58, T = 14, B = 26, n = LC.points.length;
+  const W = innerWidth < 600 ? 340 : 440, H = innerWidth < 600 ? 240 : 220, L = 56, R = 58, T = 14, B = 26, n = LC.points.length;
   const x = i => L + i * (W - L - R) / (n - 1);
   const y = v => T + (hi + pad - v) / (hi - lo + 2 * pad) * (H - T - B);
   LC.geo = { x, W };
@@ -46,6 +46,7 @@ function liqChart() {
       <text class="lc-ax" x="${L - 8}" y="10" text-anchor="end">${esc(axis.header)}</text>
       ${LC.points.map((p, i) => `<text class="lc-ax" x="${x(i).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(p.label)}</text>`).join('')}
       ${cross === null ? '' : `<rect class="lc-pulse" style="--p:${(.2 + cross * 1.3).toFixed(2)}s" x="${L}" y="${fl.toFixed(1)}" width="${W - L - R}" height="${(H - B - fl).toFixed(1)}"/>`}
+      ${lcNotes(series[0], x, y, T, H - B, W - R)}
       <line class="lc-cursor" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/>
       ${series.map((s, k) => [s, k]).reverse().map(([s, k]) => group(s, k)).join('')}
     </svg><div class="lc-veil" style="left:${((L - 8) / W * 100).toFixed(2)}%;right:${((R - 8) / W * 100).toFixed(2)}%;top:${((T - 6) / H * 100).toFixed(2)}%;bottom:${(B / H * 100).toFixed(2)}%"></div><div class="lc-guide" style="top:${(T / H * 100).toFixed(2)}%;height:${((H - T - B) / H * 100).toFixed(2)}%"></div><div class="lc-tip"></div></div>
@@ -53,6 +54,21 @@ function liqChart() {
     <div class="sr-only" aria-live="polite"></div>
     <figcaption>${tr('ui.solid_line_forecast_dashed_stress_scenario')}</figcaption>
   </figure>`;
+}
+/* Written on the chart itself: the forecast's lowest point and the first date below the floor. */
+function lcNotes(s, x, y, top, bottom, right) {
+  const v = s.v, low = v.indexOf(Math.min(...v)), below = v.findIndex((c, i) => i > 0 && c < LC.points[i].floor);
+  let out = '';
+  if (below > 0) {
+    const px = x(below), end = px > right - 120;
+    out += `<line class="lc-mark" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${top}" y2="${bottom}"/>
+      <text class="lc-note crit" data-note="below" x="${(px + (end ? -6 : 6)).toFixed(1)}" y="${(bottom - 6).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.below_from', { date: LC.points[below].label }))}</text>`;
+  }
+  if (low > 0) {
+    const px = x(low), py = y(v[low]), up = py > bottom - 34, end = px > right - 90;
+    out += `<text class="lc-note" data-note="low" x="${(px + (end ? -8 : 8)).toFixed(1)}" y="${(up ? py - 10 : py + 16).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.lowest_on', { date: LC.points[low].label }))}</text>`;
+  }
+  return out;
 }
 LC.show = i => {
   const tip = document.querySelector('.lc-tip'), cur = document.querySelector('.lc-cursor'); if (!tip || !LC.points[i]) return;

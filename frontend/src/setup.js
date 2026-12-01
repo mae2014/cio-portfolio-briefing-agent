@@ -112,8 +112,9 @@ function setupArt() {
       if (nextEmpty < 0) nextEmpty = i;
       s += `<polygon class="su-slot" points="${smPts([P(sx - q, sy - q, 0), P(sx + q, sy - q, 0), P(sx + q, sy + q, 0), P(sx - q, sy + q, 0)])}"/>`;
     }
-    s += smText(P(sx - q, sy + q + 4, 0), x.t, 't', 'sm-lbl su-lbl');
   });
+  /* one name only, on the slot that waits for the next file: names along five edges ran into one another */
+  if (nextEmpty >= 0) { const [sx, sy] = slots[nextEmpty], at = P(sx, sy, 0); s += `<g class="su-next">${smPill([at[0], at[1] + 30], SETUP_FILES[nextEmpty].t)}</g>`; }
   s += gBox(P, 0, -62, 0, 40, 26, 'sm-node');
   s += smPill(P(0, -62, 64), Object.keys(SETUP.files).length === 5 ? tr('ui.ready') : tr('ui.engine'), Object.keys(SETUP.files).length === 5 ? 'ok' : '');
   if (nextEmpty >= 0 && !REDUCED()) {

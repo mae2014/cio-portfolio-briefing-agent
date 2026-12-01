@@ -97,7 +97,12 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
     for p in data["policy"]:
         row = page.locator(f'tr[data-asset="{p["asset"]}"]')
         assert row.locator('[data-k="current"]').inner_text() == f"{p['current']:.2f}\u00a0%"
-        assert row.locator('[data-k="status"]').inner_text().strip() == STATUS_LABEL[p["status"]]
+        shown = row.locator('[data-k="status"]')                   # a state most classes share is said once above the table
+        if shown.count():
+            assert shown.inner_text().strip() == STATUS_LABEL[p["status"]]
+        else:
+            assert f"Unless stated: {STATUS_LABEL[p['status']]}" in page.inner_text("#alloc .card-s")
+    page.click("#liq [data-panel=liquidity]")                     # dated rows and stress table: in the liquidity panel
     for r in data["liquidity"]:
         shown = page.locator(f'.liq-row[data-period="{r["period"]}"] [data-k="projectedCash"]').inner_text()
         assert shown == money_m(r["projectedCash"])
@@ -107,11 +112,12 @@ def test_imported_engine_run_is_displayed_exactly(browser, engine_run):
         stress = [v for s in data["liquidityStress"] for v in (s["lowestCash"], s["fundingGap"])]
         assert row.locator('[data-k="lowestCash"]').inner_text() == column(stress, st["lowestCash"])
         assert row.locator('[data-k="fundingGap"]').inner_text() == column(stress, st["fundingGap"])
+    page.keyboard.press("Escape")
     stats = page.locator(".stat .v").all_inner_texts()
     assert stats[0] == str(len(data["exceptions"]))
-    assert stats[1] == str(sum(p["status"] == "BREACH" for p in data["policy"]))
-    assert stats[2] == money_m(min(r["projectedCash"] for r in data["liquidity"]))
-    assert stats[4] == str(len(data["reviewQueue"]))
+    assert page.locator(f'#alloc tbody [data-k="status"]:has-text("{STATUS_LABEL["BREACH"]}")').count() == sum(p["status"] == "BREACH" for p in data["policy"])
+    assert stats[1] == money_m(min(r["projectedCash"] for r in data["liquidity"]))
+    assert stats[2] == str(len(data["reviewQueue"]))
 
     page.click('[data-nav="exceptions"]')
     ids = page.locator(".ri").evaluate_all("els => els.map(e => e.dataset.exc)")

@@ -83,6 +83,10 @@ function anBody(t) {
 function analystCard() {
   if (!decReview()) return '';
   const s = AN.status, last = s && s.active ? s.history[s.history.length - 1] : null;
+  /* off: a quiet line, not a card; it becomes the card while what is sent is shown */
+  if (!AN.error && (!s || (!s.active && !AN.open))) return `<div class="line an-line" id="analyst" aria-label="${esc(tr('ui.analyst_summary'))}">${s
+    ? `<span title="${esc(tr('ui.nothing_is_sent_until_you_enable_it'))}">${tr('ui.analyst_summary_off')}${s.registerOk ? '' : ` <span class="t-crit">${tr('ui.the_consent_register_was_altered')}</span>`}</span><button class="lk" data-an-consent-open>${tr('ui.view_what_is_sent')}</button>`
+    : `<span class="note">${tr('ui.loading')}</span>`}</div>`;
   return `<section class="card an" id="analyst" aria-label="${esc(tr('ui.analyst_summary'))}">
     <div class="card-h"><div><div class="card-t">${!s || s.active ? tr('ui.analyst_summary') : tr('ui.analyst_summary_off')}</div>${s && s.active ? `<div class="card-s">${esc(AN_LABEL())}</div>` : ''}</div></div>
     <div class="card-b">${anBody({ kind: 'summary' })}

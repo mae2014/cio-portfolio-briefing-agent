@@ -74,29 +74,31 @@ def test_prints_everything(start):  # noqa: F811
     assert page.evaluate(f"[...document.querySelectorAll('#page .card')].every({ALPHA.replace('return o;', 'return o > .99;')})")
 
 
-def test_light_follows_the_pointer_on_the_alert_and_text_stays_readable(start):  # noqa: F811
+def test_nothing_follows_the_pointer_on_the_alert_and_text_stays_readable(start):  # noqa: F811
+    """Clarity: the light that followed the pointer was decoration and is gone (docs/CLARITY.md)."""
     page = start()
     page.wait_for_timeout(1400)
     b = page.locator(".summary.alarm").bounding_box()
     page.mouse.move(b["x"] + 100, b["y"] + 60)
     page.wait_for_timeout(120)
-    first = page.evaluate("document.querySelector('.summary.alarm').style.getPropertyValue('--mx')")
     page.mouse.move(b["x"] + 500, b["y"] + 200)
     page.wait_for_timeout(120)
-    assert first and first != page.evaluate("document.querySelector('.summary.alarm').style.getPropertyValue('--mx')")
-    worst = page.evaluate("""() => { const p = getComputedStyle(document.documentElement), rgb = v => { const d = document.createElement('i'); d.style.color = v; document.body.append(d); const m = getComputedStyle(d).color.match(/[\\d.]+/g).map(Number); d.remove(); return m; };
+    assert page.evaluate("document.querySelector('.summary.alarm').style.getPropertyValue('--mx')") == ""
+    assert page.evaluate("getComputedStyle(document.querySelector('.summary.alarm'), '::before').content") in ("none", "normal")
+    worst = page.evaluate("""() => { const rgb = v => { const d = document.createElement('i'); d.style.color = v; document.body.append(d); const m = getComputedStyle(d).color.match(/[\\d.]+/g).map(Number); d.remove(); return m; };
         const lum = c => { const f = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * f[0] + .7152 * f[1] + .0722 * f[2]; };
-        const glow = rgb('var(--glow)'), acc = rgb('var(--accent)'), a = glow[3] ?? 1, mix = [0, 1, 2].map(i => glow[i] * a + acc[i] * (1 - a)), t = rgb('var(--on-accent-2)'); const x = lum(mix), y = lum(t); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }""")
+        const x = lum(rgb('var(--accent)')), y = lum(rgb('var(--on-accent-2)')); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }""")
     assert worst >= 4.5
 
 
-def test_the_alert_recedes_while_it_leaves_and_comes_back_intact(start):  # noqa: F811
+def test_the_alert_stays_still_while_the_page_scrolls(start):  # noqa: F811
+    """Clarity: the alert no longer shrinks as it leaves (decoration)."""
     page = start()
     page.wait_for_timeout(1500)
     scroll(page, 300)
-    assert page.evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.summary.alarm')).transform).a") < 1
+    assert page.evaluate("getComputedStyle(document.querySelector('.summary.alarm')).transform") == "none"
     scroll(page, 0)
-    until(page, "new DOMMatrix(getComputedStyle(document.querySelector('.summary.alarm')).transform).a === 1")
+    until(page, "getComputedStyle(document.querySelector('.summary.alarm')).transform === 'none'")
 
 
 def test_the_page_steps_back_behind_an_overlay(start):  # noqa: F811
