@@ -1,0 +1,92 @@
+"""The pre-push hook (scripts/hooks/pre-push) picks an interpreter that has pytest, or refuses the push and says why.
+
+Each case runs the real hook in a throw-away git repository whose Makefile only records the interpreter it was given,
+with fake interpreters that can or cannot import pytest.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import stat
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HOOK = Path(__file__).resolve().parents[1] / "scripts" / "hooks" / "pre-push"
+pytestmark = pytest.mark.skipif(not (shutil.which("git") and shutil.which("make") and shutil.which("sh")), reason="needs git, make and sh")
+
+
+def fake_python(path: Path, has_pytest: bool) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"#!/bin/sh\n[ \"$1\" = \"-c\" ] && exit {0 if has_pytest else 1}\nexit 0\n")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return path
+
+
+@pytest.fixture()
+def repo(tmp_path):
+    root = tmp_path / "repo"
+    (root / "scripts" / "hooks").mkdir(parents=True)
+    shutil.copy(HOOK, root / "scripts" / "hooks" / "pre-push")
+    (root / "Makefile").write_text("check:\n\t@echo \"$(PY)\" > used.txt\n")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    return root
+
+
+def run(repo: Path, tmp_path: Path, system_has_pytest: bool, cio_py: str | None = None):
+    bin_dir = tmp_path / "bin"
+    fake_python(bin_dir / "python3", system_has_pytest)
+    env = {k: v for k, v in os.environ.items() if k != "CIO_PY"}
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env['PATH']}"
+    if cio_py:
+        env["CIO_PY"] = cio_py
+    done = subprocess.run(["sh", "scripts/hooks/pre-push"], cwd=repo, env=env, capture_output=True, text=True, timeout=60)
+    used = (repo / "used.txt").read_text().strip() if (repo / "used.txt").exists() else None
+    return done, used
+
+
+def test_without_a_venv_the_system_python3_is_used(repo, tmp_path):
+    done, used = run(repo, tmp_path, system_has_pytest=True)
+    assert done.returncode == 0 and used == "python3"
+
+
+def test_the_project_venv_is_preferred_to_the_system_python(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    done, used = run(repo, tmp_path, system_has_pytest=False)
+    assert done.returncode == 0 and used == ".venv/bin/python", done.stderr
+
+
+def test_cio_py_comes_before_the_venv(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    chosen = fake_python(tmp_path / "chosen" / "python", True)
+    done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(chosen))
+    assert done.returncode == 0 and used == str(chosen)
+
+
+def test_a_venv_without_pytest_falls_back_to_python3_that_has_it(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", False)
+    done, used = run(repo, tmp_path, system_has_pytest=True)
+    assert done.returncode == 0 and used == "python3"
+
+
+def test_no_interpreter_with_pytest_refuses_the_push_and_says_why(repo, tmp_path):
+    """Regression: the hook called the system python3, which had no pytest, and make check failed without a reason."""
+    fake_python(repo / ".venv" / "bin" / "python", False)
+    done, used = run(repo, tmp_path, system_has_pytest=False)
+    assert done.returncode == 1 and used is None                  # make check never ran
+    assert "push refused: no Python interpreter with pytest" in done.stderr
+    assert ".venv/bin/python" in done.stderr and "python3" in done.stderr and "CIO_PY" in done.stderr
+
+
+def test_a_cio_py_without_pytest_is_refused_not_replaced(repo, tmp_path):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    chosen = fake_python(tmp_path / "chosen" / "python", False)
+    done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(chosen))
+    assert done.returncode == 1 and used is None and str(chosen) in done.stderr
+
+
+def test_a_missing_cio_py_is_refused(repo, tmp_path):
+    done, used = run(repo, tmp_path, system_has_pytest=True, cio_py=str(tmp_path / "nowhere" / "python"))
+    assert done.returncode == 1 and used is None and "nowhere" in done.stderr

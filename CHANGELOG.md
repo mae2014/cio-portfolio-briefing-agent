@@ -4,6 +4,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- A review is drawn once when it opens. The overview used to be drawn three times within a few milliseconds (then again when the decision register answered, then again when the Analyst state answered); each redraw replaced every row, which could leave a row just pointed at out of the page ("Element is not attached to the DOM" in `test_row_rises_and_its_bar_thickens_on_hover`). Both answers are now read before the first drawing (`openReview`, `frontend/src/setup.js`); tests in `tests/test_stable_render.py`.
+- The pre-push hook called the system `python3` even when it had no pytest, and failed without saying why. It now uses `CIO_PY` when set (and only it), otherwise `.venv/bin/python` when that folder exists, then `python3`: the first that can import pytest runs `make check`; when none can, the push is refused with the interpreters tried and how to fix it (`tests/test_hooks.py`).
+
 ### Changed
 - **Editorial standard** (`docs/EDITORIAL.md`): English and French catalogues for every visible text, language selector in the header, briefing written in the language of the review; Analyst sentences and Overview headline in both languages, checked by the Control in both. One formatter for amounts (1.50 bn XAF · 1,50 Md XAF), percentages, points, ranges and dates; ISO dates, UTC and offsets only in Details. One term per concept; limits said once (footer, briefing section “Scope and limits”, Analyst line). Texts from the files quoted in labelled fields.
 - Amounts no longer carry the exact figure in brackets; a figure that would read like a limit it does not equal takes more decimals. The full amount is in Details and exports.

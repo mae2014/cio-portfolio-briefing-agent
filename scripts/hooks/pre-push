@@ -1,6 +1,35 @@
 #!/bin/sh
 # Blocks a push unless the whole local check is green (tests, lint, dependency advisories).
-# Install once: make hooks. The interpreter can be chosen with CIO_PY (default: python3).
+# Install once: make hooks.
+# Interpreter: CIO_PY when set (and only it); otherwise .venv/bin/python when that folder exists, then python3.
+# The first of these that can import pytest runs make check; when none can, the push is refused with the reason.
 cd "$(git rev-parse --show-toplevel)" || exit 1
-echo "pre-push: make check" >&2
-make check PY="${CIO_PY:-python3}" >&2 || { echo "pre-push: make check failed, push refused" >&2; exit 1; }
+
+if [ -n "${CIO_PY:-}" ]; then
+  candidates="$CIO_PY"
+else
+  candidates=""
+  [ -d .venv ] && candidates=".venv/bin/python"
+  candidates="$candidates python3"
+fi
+
+py=""
+tried=""
+for c in $candidates; do
+  if "$c" -c "import pytest" >/dev/null 2>&1; then py="$c"; break; fi
+  tried="$tried
+  - $c"
+done
+
+if [ -z "$py" ]; then
+  {
+    echo "pre-push: push refused: no Python interpreter with pytest was found."
+    echo "Tried:$tried"
+    echo "Install the developer tools in one of them (make install PY=<python>),"
+    echo "or point CIO_PY to a Python that has them: CIO_PY=/path/to/python git push"
+  } >&2
+  exit 1
+fi
+
+echo "pre-push: make check with $py" >&2
+make check PY="$py" >&2 || { echo "pre-push: make check failed, push refused" >&2; exit 1; }
