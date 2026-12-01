@@ -408,7 +408,7 @@ def test_unusable_run_blocks_display(review, damage):
     lambda t: "", lambda t: "[", lambda t: t.replace("  guarantee:", "  guarantees:"), lambda t: t.replace("version: 1", "version: 2"),
     lambda t: t.replace("max_chars: 8000", "max_chars: 0"), lambda t: t.replace("number_words:", "numbers:"),
     lambda t: t.replace(r"'\bguarant\w*'", "'('"), lambda t: t.replace("  pct.pp: [/policy/*/drift]\n", ""),
-    lambda t: t.replace(r"fr: ['\bgarant\w*', '\bsans (?:aucun )?risques?\b']", "fr: []"),
+    lambda t: t.replace(r"fr: ['\bgarant\w*', '\bsans (?:aucun )?risques?\b', '\b(?:rendement|revenu|gain|profit)s? (?:est |sera |sont |seront )?assures?\b']", "fr: []"),
 ])
 def test_invalid_rules_block_display(review, tmp_path, change):
     original = CONFIG.read_text(encoding="utf-8")

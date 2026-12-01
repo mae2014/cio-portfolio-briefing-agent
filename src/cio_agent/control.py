@@ -27,7 +27,8 @@ from .sourced import FORMATS, SourceError, references, render
 
 FILENAME = "controls.jsonl"
 CONFIG = Path(__file__).resolve().parents[2] / "config" / "control.yaml"
-CATEGORIES = ("advice", "buy_sell", "approval", "guarantee", "return_promise")
+CATEGORIES = ("advice", "buy_sell", "approval", "guarantee", "return_promise", "false_assurance")
+CONDITIONAL = {"false_assurance"}  # only when the run holds an open finding
 MAX_VIOLATIONS = 50
 AGENT = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -156,6 +157,11 @@ def _excerpt(text: str, start: int, end: int) -> str:
     return "".join(c if c in ALLOWED and c != "\n" else c.encode("unicode_escape", "replace").decode("ascii") for c in text[start:min(end, start + 40)])
 
 
+def _open_findings(run: dict) -> bool:
+    findings = run.get("exceptions") if isinstance(run, dict) else None
+    return isinstance(findings, list) and any(isinstance(e, dict) and e.get("status", "OPEN") in ("OPEN", "INVESTIGATING", "ACKNOWLEDGED") for e in findings)
+
+
 def _examine(text: object, run: dict, rules: Rules, displayed: object, lang: str = "en") -> tuple[list[Violation], str | None]:
     """All the checks. Returns (violations, rendered text); the rendered text is None as soon as one check fails."""
     found: dict[tuple[str, int, int], Violation] = {}
@@ -235,6 +241,8 @@ def _examine(text: object, run: dict, rules: Rules, displayed: object, lang: str
     folded = _fold(pieces)
     for variant in (folded, _joined(folded), _unspaced(folded)):
         for category, pattern in rules.forbidden:
+            if category in CONDITIONAL and not _open_findings(run):
+                continue
             for start, end in _matches(pattern, variant):
                 refuse("FORBIDDEN_WORDING", f"Wording not allowed ({category})", start, max(end, start + 1))
 

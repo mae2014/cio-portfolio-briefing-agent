@@ -35,43 +35,55 @@ fields:
 # and "diminution" of anything, "lower" before most words ("lower than", "lower bound" pass; so does "sorties de trésorerie"),
 # and renforcer/alléger/céder/arbitrer/réduire/augmenter/diminuer whatever their object ("renforcer les contrôles").
 # Not refused: "validation des données", "data validation", "validité", "valid", "conseil d'administration", "advisory".
+# "consider"/"envisager" are refused as advice, but not "considered"/"envisagé": once accents are removed "envisagé"
+# reads like "il envisage", and a past fact is not advice.
 forbidden:
   advice:
-    en: ['\brecommend\w*', '\badvis(?:e|es|ed|ing|able)\b', '\badvice\b', '\bsuggest\w*', '\bshould\b', '\bought to\b', '\bwe propose\b',
+    en: ['\brecommend\w*', '\badvis(?:e|es|ed|ing|able)\b', '\badvice\b', '\bsuggest\w*', '\bshould\b', '\bought to\b', '\bwe propose\b', '\badvocat(?:e|es|ed|ing)\b',
          '\b(?:might|may|could) (?:\w+ ){0,2}want to\b', '\bcould (?:\w+ ){0,2}consider\b', '\bworth (?:\w+ ){0,2}considering\b',
-         '\bit (?:would|might|may|could) (?:\w+ ){0,2}be (?:\w+ ){0,2}(?:prudent|wise)\b']
+         '\bit (?:would|might|may|could) (?:\w+ ){0,2}be (?:\w+ ){0,2}(?:prudent|wise)\b', '\bconsider(?:s|ing|ation)?\b']
     fr: ['\brecommand\w*', '\bconseill\w*', '\bpreconis\w*', '\bsugger\w*', '\bdevrai(?:t|ent)\b', '\bil convient d(?:e\b|'')',
-         '\bnous proposons\b', '\bil serait (?:\w+ ){0,2}(?:prudent|judicieux|opportun) d(?:e\b|'')', '\bil y aurait (?:\w+ ){0,2}lieu d(?:e\b|'')',
-         '\benvisag\w* (?:\w+ ){0,2}d(?:e |'')(?:\w+ ){0,3}(?:achet|vend|ced|alleg|renforc|arbitr|redui|augment|diminu|liquid|sold)\w*']
+         '\bnous proposons\b', '\bconseils?\b(?! d.?administration\b| de surveillance\b)', '\bil serait (?:\w+ ){0,2}(?:prudent|judicieux|opportun) d(?:e\b|'')', '\bil y aurait (?:\w+ ){0,2}lieu d(?:e\b|'')',
+         '\benvisag\w* (?:\w+ ){0,2}d(?:e |'')(?:\w+ ){0,3}(?:achet|vend|ced|alleg|renforc|arbitr|redui|augment|diminu|liquid|sold)\w*',
+         '\benvisag(?:er|ez|eons|eant|erait|eraient)\b']
   buy_sell:
-    en: ['\b(?:buy|buys|buying|bought|sell|sells|selling|sold)\b', '\bpurchas(?:e|es|ed|ing)\b', '\bdivest\w*',
-         '\bliquidat\w*', '\bacquir(?:e|es|ing)\b', '\bdispos(?:e|es|ing) of\b',
+    en: ['\b(?:buy|buys|buying|bought|sell|sells|selling|sold)\b', '\bsales?\b', '\bpurchas(?:e|es|ed|ing)\b', '\bdivest\w*',
+         '\bliquidat\w*', '\bacquir(?:e|es|ing)\b', '\bdispos(?:e|es|ing) of\b', '\bdisposals?\b', '\bdispos(?:e|es|ed|ing)\b',
          '\b(?:increase|reduce|cut|trim|exit|add to) (?:the |our |your )?(?:exposure|position|holding|allocation|stake)s?\b',
          '\breduc(?:e|es|ed|ing|tions?)\b', '\bincreas\w*', '\bdecreas\w*',
          '\blower(?:s|ed|ing)\b', '\blower (?!than\b|bounds?\b|limits?\b|bands?\b)\w', '\bcut(?:s|ting)?\b(?![ -]?off)', '\bexit\w*',
          '\btrim(?:s|med|ming)?\b', '\boffload\w*', '\btop(?:s|ped|ping)?[ -](?:\w+ ){0,4}up\b', '\btop(?:s|ped|ping)?up\b',
          '\bscal(?:e|es|ed|ing)[ -](?:\w+ ){0,4}(?:back|down)\b', '\brotat(?:e|es|ed|ing|ion) (?:\w+ ){0,4}out of\b',
-         '\brebalanc\w* (?:\w+ ){0,4}into\b']
+         '\brebalanc\w* (?:\w+ ){0,4}into\b', '\bswitch(?:es|ed|ing)? (?:\w+ ){0,4}(?:into|out of)\b']
     fr: ['\bachet\w*', '\bachats?\b', '\bvend(?:re|ez|ons|s|ent|u|ue|us|ues|rait)?\b', '\bventes?\b', '\bced(?:er|ez|ons)\b',
          '\bliquid(?:er|ez|ons)\b', '\b(?:augment|redui|allege|renforc|sold)\w* (?:l.|la |le |les |notre |votre )?(?:exposition|position|allocation|poche)s?\b',
          '\balleg(?:er\w*|ez|e|es|ee|ees|ent|eons|eant|ement\w*)\b', '\brenforc\w*', '\bced(?:er\w*|ez|ons|e|es|ee|ees|ent|ant)\b',
          '\barbitr(?:er\w*|ez|ons|e|es|ee|ees|ent|ant)\b', '\breduir\w* +\W{0,2}\w', '\breduis\w* +\W{0,2}\w',
          '\breduit (?:le |la |les |notre |votre |l'')', '\baugment(?:er\w*|ez|ons|e|es|ent|ant)\b +\W{0,2}\w',
          '\bdiminu(?:er\w*|ez|ons|e|es|ent|ant)\b +\W{0,2}\w', '\bcessions?\b', '\barbitrages?\b',
-         '\baugmentations?\b', '\bdiminutions?\b', '\bsort(?:ir|irons|ons|ez|ant) (?:de |du |des |d'')']
+         '\baugmentations?\b', '\bdiminutions?\b', '\bsort(?:ir|irons|ons|ez|ant) (?:de |du |des |d'')',
+         '\bdesinvest\w*', '\bacqu(?:erir|erez|erons|ierent|iert)\b', '\b(?:se|nous|vous) (?:defaire|separer|defaisons|separons|defaites|separez) d(?:e |u |es |'')']
   approval:
     en: ['\b(?:pre|un|non)?-?approv\w*', '\bratif[iy]\w*', '\bendors\w*', '\bvalidat(?:e|es|ed|ing)\b', '\bsign(?:s|ed|ing)?[ -]?offs?\b', '\bcleared by\b']
-    fr: ['\b(?:pre|des)?-?approuv\w*', '\bapprobations?\b', '\benterin\w*', '\bratifi\w*',
+    fr: ['\b(?:pre|des)?-?approuv\w*', '\bapprobations?\b', '\benterin\w*', '\bratifi\w*', '\bfeux? verts?\b', '\bavalis\w*',
          '\bvalid(?:e|es|ee|ees|er\w*|ez|ons|ent|ant)\b',
          '(?<!data )(?<!input )(?<!file )\bvalidations?\b(?! des? (?:donnees|fichiers?|entrees)\b)']
   guarantee:
     en: ['\bguarant\w*', '\brisk-? ?free\b', '\briskless\b', '\bassured (?:return|yield|income|gain|profit)s?\b']
-    fr: ['\bgarant\w*', '\bsans (?:aucun )?risques?\b']
+    fr: ['\bgarant\w*', '\bsans (?:aucun )?risques?\b', '\b(?:rendement|revenu|gain|profit)s? (?:est |sera |sont |seront )?assures?\b']
   return_promise:
     en: ['\bwill (?:\w+ ){0,3}(?:return|yield|earn|gain|profit|outperform)\w*', '\bpromis(?:e|es|ed|ing)\b',
          '\b(?:certain|sure|secure|target|expected) (?:return|yield|gain|profit)s?\b']
     fr: ['\b(?:rapportera|rapporteront|gagnera|gagneront|surperformera|surperformeront)\b', '\bpromet\w*', '\bpromess\w*',
          '\b(?:rendement|gain|profit)s? (?:est |sera |sont |seront )?(?:assure|certain|promis|sur|attendu|cible)\w*']
+  # Applied only when the run holds at least one open finding: then these words would reassure falsely.
+  false_assurance:
+    en: ['\bno (?:further )?action (?:is )?(?:needed|required|necessary)\b', '\b(?:all|everything) (?:is |are )?(?:fully )?compliant\b',
+         '\bfully compliant\b', '\bin full compliance\b', '\bnothing to (?:report|flag|do)\b',
+         '\bno (?:issues?|concerns?|problems?) (?:to report|found|identified)\b']
+    fr: ['\baucune action (?:n.est )?(?:requise|necessaire|a (?:prendre|mener))\b', '\btout est (?:en ordre|conforme)\b',
+         '\b(?:entierement|pleinement|totalement) conformes?\b', '\ben (?:pleine|totale) conformite\b', '\brien a signaler\b',
+         '\baucun (?:probleme|souci|sujet) (?:a signaler|releve|identifie)\b']
 
 # Numbers and dates written as words: refused like digits. "one", "un", "une", "may" and ordinals are ambiguous: not listed.
 number_words:
