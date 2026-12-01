@@ -79,10 +79,17 @@ async function reviewsRefresh() {
   try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
   catch (_) { SETUP.reviews = []; }
 }
+let OPENING = 0;
 async function openReview(id) {
   try {
     const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
     if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
+    /* The decision register and the Analyst state are read before the first drawing: the review is drawn once,
+       complete, instead of being drawn again as each answer arrives (which also replaced every row under the pointer). */
+    const run = j.run.reporting.runId, turn = ++OPENING;
+    decReset(run); anReset(run);
+    await Promise.all([decisionsLoad(run, true), anLoad(true)]);
+    if (turn !== OPENING) return;   // another review was opened meanwhile
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.folder, bytes: null, sha256: null, loadedAt: null };
     MODE = 'app'; resetState(); goto('overview');

@@ -30,14 +30,15 @@ async function anCall(url, body) {
 function analystEnsure() {
   const id = decReview();
   if (id === AN.id) return;
-  Object.assign(AN, { id, status: null, error: null, open: false, preview: null, busy: null, results: {}, formError: null });
+  anReset(id);
   if (id) anLoad();
 }
-async function anLoad() {
+const anReset = id => Object.assign(AN, { id, status: null, error: null, open: false, preview: null, busy: null, results: {}, formError: null });
+async function anLoad(quiet = false) {
   const id = AN.id, j = await anCall('/api/analyst');
   if (AN.id !== id) return;
   AN.status = j.ok ? j : null; AN.error = j.ok ? null : j.code;
-  decRefresh();
+  if (!quiet) decRefresh();
 }
 function anFieldsHtml() {
   return `<table class="tbl tight"><thead><tr><th>${tr('ui.part_of_the_review')}</th><th>${tr('ui.fields_sent')}</th></tr></thead><tbody>${Object.entries(AN.status.fields).map(([k, v]) =>

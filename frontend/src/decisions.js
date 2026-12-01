@@ -13,10 +13,11 @@ const decUrl = id => `/api/reviews/${encodeURIComponent(id)}/decisions`;
 function decisionsEnsure() {
   const id = decReview();
   if (id === DEC.id) return;
-  Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null, stacked: null });
+  decReset(id);
   if (id) decisionsLoad(id);
 }
-async function decisionsLoad(id) {
+const decReset = id => Object.assign(DEC, { id, data: null, error: null, saving: false, drafts: {}, errors: {}, open: null, stacked: null });
+async function decisionsLoad(id, quiet = false) {
   let data = null, error = null;
   try {
     const r = await fetch(decUrl(id), { cache: 'no-store' }); const j = await r.json();
@@ -24,7 +25,7 @@ async function decisionsLoad(id) {
   } catch (_) { error = tr('ui.the_local_engine_did_not_answer'); }
   if (DEC.id !== id) return;
   Object.assign(DEC, { data, error });
-  decRefresh();
+  if (!quiet) decRefresh();
 }
 /* Re-render in place: keeps scroll, focus and drafts. */
 function decRefresh() {
