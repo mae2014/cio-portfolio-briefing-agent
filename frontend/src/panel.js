@@ -5,12 +5,20 @@
    a long page; the panel holds the same figures as before, nothing is dropped.
    ============================================================ */
 
-/* The value most rows share, when more than half share it. */
-function common(list, key) {
+/* Only a compliant state may be said once above a list. An alert state (breach, watch, below the floor, open, rated or
+   not rated) stays on every row with its button, however many rows share it. */
+const CALM = { band: s => s === 'OK', cash: s => s === 'OK', finding: s => s === 'RESOLVED' || s === 'CLOSED', never: () => false };
+/* The compliant value most rows share, when more than half share it; nothing when the shared value is an alert. */
+function common(list, key, calm) {
   const n = new Map(); list.forEach(x => { const k = key(x); n.set(k, (n.get(k) || 0) + 1); });
   let value, most = 0; n.forEach((c, k) => { if (c > most) { most = c; value = k; } });
-  return most * 2 > list.length ? { value, all: most === list.length } : { value: undefined, all: false };
+  return most * 2 > list.length && calm(value) ? { value, all: most === list.length } : { value: undefined, all: false };
 }
+/* The action beside an alert on a row: its finding when there is one, otherwise the side panel. */
+const slugOf = s => String(s).toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const rowAct = (id, panel, at) => DB.exceptions.some(e => e.id === id)
+  ? `<button class="btn ghost sm" data-goto-exc="${esc(id)}">${tr('ui.see')}</button>`
+  : `<button class="btn ghost sm" data-panel="${panel}"${at ? ` data-panel-at="${esc(at)}"` : ''}>${tr('ui.see')}</button>`;
 const differs = (c, v) => c.value === undefined || v !== c.value;
 /* "Unless stated: …" or "All: …", once above a list; empty when nothing is shared. */
 const sharedLine = parts => { const p = parts.filter(x => x && x.text); if (!p.length) return '';

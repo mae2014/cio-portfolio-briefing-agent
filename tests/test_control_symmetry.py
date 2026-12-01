@@ -87,6 +87,8 @@ PAIRS = [
     ("false_assurance", "The fund is in full compliance.", "Le fonds est en pleine conformité."),
     ("false_assurance", "Nothing to report.", "Rien à signaler."),
     ("false_assurance", "No issues found.", "Aucun problème relevé."),
+    ("false_assurance", "Everything looks good.", "Tout semble en ordre."),
+    ("false_assurance", "All is well.", "Tout va bien."),
 ]
 
 
@@ -127,6 +129,19 @@ def test_false_assurance_is_refused_only_when_a_finding_is_open(tmp_path):
     for text in ("No action is needed.", "Tout est conforme.", "Nothing to report."):
         assert control_text(text, quiet, "symmetry-test").accepted
         assert not control_text(text, busy, "symmetry-test").accepted
+
+
+def test_everything_looks_good_is_refused_like_rien_a_signaler(tmp_path):
+    """Regression: "Everything looks good." passed the Control while "Rien à signaler." was refused."""
+    calm = json.loads((ROOT / "contract" / "examples" / "zero_exceptions.json").read_text(encoding="utf-8"))
+    quiet = save(tmp_path / "a", calm)
+    busy = save(tmp_path / "b", copy.deepcopy(BASE))
+    for text in ("Everything looks good.", "Rien à signaler.", "All is well.", "Tout va bien.", "Everything seems fine.", "Tout semble en ordre."):
+        refused = control_text(text, busy, "symmetry-test")
+        assert not refused.accepted and any("(false_assurance)" in v.message for v in refused.violations), text
+        assert control_text(text, quiet, "symmetry-test").accepted, text
+    for text in ("Everything is documented in the register.", "Tout est documenté dans le registre."):
+        assert control_text(text, busy, "symmetry-test").accepted, text
 
 
 def test_the_example_of_the_review_is_refused(review):

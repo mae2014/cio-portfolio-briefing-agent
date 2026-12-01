@@ -80,8 +80,9 @@ forbidden:
   false_assurance:
     en: ['\bno (?:further )?action (?:is )?(?:needed|required|necessary)\b', '\b(?:all|everything) (?:is |are )?(?:fully )?compliant\b',
          '\bfully compliant\b', '\bin full compliance\b', '\bnothing to (?:report|flag|do)\b',
-         '\bno (?:issues?|concerns?|problems?) (?:to report|found|identified)\b']
-    fr: ['\baucune action (?:n.est )?(?:requise|necessaire|a (?:prendre|mener))\b', '\btout est (?:en ordre|conforme)\b',
+         '\bno (?:issues?|concerns?|problems?) (?:to report|found|identified)\b',
+         '\b(?:all|everything) (?:is|looks|seems|appears) (?:to be )?(?:good|fine|ok|okay|well|in order)\b(?!-)']
+    fr: ['\baucune action (?:n.est )?(?:requise|necessaire|a (?:prendre|mener))\b', '\btout (?:est|semble|parait|a l.air) (?:en ordre|conforme|correct|bon)\b', '\btout va bien\b',
          '\b(?:entierement|pleinement|totalement) conformes?\b', '\ben (?:pleine|totale) conformite\b', '\brien a signaler\b',
          '\baucun (?:probleme|souci|sujet) (?:a signaler|releve|identifie)\b']
 

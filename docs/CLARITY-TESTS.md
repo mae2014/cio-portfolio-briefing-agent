@@ -1,7 +1,7 @@
 # Old tests changed by Clarity
 
 No test was deleted or skipped, and no wait or tolerance was widened.
-New checks are in `tests/test_clarity.py` (49 tests).
+New checks are in `tests/test_clarity.py` (85 tests).
 
 ## Texts and formats
 
@@ -34,6 +34,19 @@ New checks are in `tests/test_clarity.py` (49 tests).
 | `tests/test_alive.py` | `test_alert_text_stays_readable_under_the_strongest_light`: contrast under the light | `test_alert_text_stays_readable_on_its_colour`: same 4.5:1 contrast, on the alert colour, and no light rule left |
 | `tests/test_motion_plus.py` | `test_light_follows_the_pointer_on_the_alert_and_text_stays_readable` | `test_nothing_follows_the_pointer_on_the_alert_and_text_stays_readable`: nothing follows; same contrast check |
 | `tests/test_motion_plus.py` | `test_the_alert_recedes_while_it_leaves_and_comes_back_intact` | `test_the_alert_stays_still_while_the_page_scrolls` |
+
+## Alert states are never folded (external review of 6807560)
+
+| File | Before | After |
+|---|---|---|
+| `tests/test_clarity.py` (added in this branch) | `assert "Unless stated: Open" in shared` · `assert open_badges == 0` · `assert page.locator("#reg-list .ri .tag").count() == rated` | `assert "Open" not in shared` · `assert open_badges == len(BASE["exceptions"])` · `assert page.locator("#reg-list .ri .tag").count() == 2 * len(BASE["exceptions"])` (an open finding is an alert: its state and its rating stay on every row) |
+
+New: `test_an_alert_state_stays_on_every_row_with_its_button` (24 cases: allocation on the overview, allocation and
+liquidity on Policy, register × 100 %, 60 %, 0 % in alert × EN, FR); 18 of them fail on 6807560.
+`test_no_button_beside_an_alert_is_cut` (12 cases, with the class names of B_tensions): no button of the allocation
+or "To decide" table is cut by its card; 3 fail with the CSS of 6807560 plus the fold fix.
+`tests/test_control_symmetry.py`: two pairs added ("Everything looks good." / « Tout semble en ordre. », "All is well." /
+« Tout va bien. ») and `test_everything_looks_good_is_refused_like_rien_a_signaler`.
 
 ## Race in a test, seen once under load
 

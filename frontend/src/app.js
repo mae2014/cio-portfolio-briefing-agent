@@ -334,7 +334,7 @@ function indicators(F){
 
 /* ---------- allocation: where each class sits in its range, its state and the action ---------- */
 function allocationCard(){
-  const vp = DB.validationPolicy, st = common(DB.policy, p=>p.status), over = DB.policy.filter(p=>p.concentrationStatus==='BREACH');
+  const vp = DB.validationPolicy, st = common(DB.policy, p=>p.status, CALM.band), over = DB.policy.filter(p=>p.concentrationStatus==='BREACH');
   const top = [...(DB.concentration||[])].sort((a,b)=>b.observed-a.observed)[0];
   const said = sharedLine([st.value !== undefined && { text: bandWord(st.value), all: st.all }]);
   const capSaid = over.length ? trn('ui.1_class_above_the_cap_n_classes_above_the_cap', over.length, {cap:FMT.one(vp.concentrationCapPct)})
@@ -365,7 +365,7 @@ function liquidityCard(){
 /* ---------- one list of what is to be decided: findings and decision requests together ---------- */
 function toDecideCard(F){
   const rows = F.ex.map(e=>({ e, r: DB.reviewQueue.find(r=>r.linked===e.id) })).concat(DB.reviewQueue.filter(r=>!findingOf(r)).map(r=>({ e:null, r })));
-  const sev = common(F.ex, e=>e.severity ?? null), sts = common(F.ex, e=>e.status);
+  const sev = common(F.ex, e=>e.severity ?? null, CALM.never), sts = common(F.ex, e=>e.status, CALM.finding);
   const said = sharedLine([sts.value !== undefined && { text: label(sts.value), all: sts.all }, sev.value !== undefined && { text: sev.value == null ? tr('ui.not_rated') : tr('ui.materiality_x', {x:matName(sev.value)}), all: sev.all }]);
   const cell = ({ e, r }) => {
     const badges = (e && differs(sts, e.status) ? stTag(e.status) : '') + (e && differs(sev, e.severity ?? null) ? sevTag(e.severity) : '') + (e ? provTag(e) : '');
@@ -422,7 +422,7 @@ function filteredExceptions(){
 /* A badge the rows share is said once above the list; only the rows that differ show it. */
 const REG_SHARED = { st:{}, sev:{} };
 function regShared(list){
-  REG_SHARED.st = common(list, e=>e.status); REG_SHARED.sev = common(list, e=>e.severity ?? null);
+  REG_SHARED.st = common(list, e=>e.status, CALM.finding); REG_SHARED.sev = common(list, e=>e.severity ?? null, CALM.never);
   return sharedLine([REG_SHARED.st.value !== undefined && { text: label(REG_SHARED.st.value), all: REG_SHARED.st.all },
     REG_SHARED.sev.value !== undefined && { text: REG_SHARED.sev.value == null ? tr('ui.not_rated') : tr('ui.materiality_x', {x:matName(REG_SHARED.sev.value)}), all: REG_SHARED.sev.all }]);
 }
@@ -520,7 +520,7 @@ function renderExceptions(){
           <select class="sel" id="f-sort" aria-label="${esc(tr('ui.sort_order'))}">${opt('ENGINE', tr('ui.review_order'), EXC_STATE.sort)}${opt('RATING', tr('ui.by_materiality'), EXC_STATE.sort)}${opt('DUE', tr('ui.by_due_date'), EXC_STATE.sort)}</select>
         </div></div>
       </div>
-      <div class="reg-meta"><span id="reg-count">${regCount(list)}</span><span>${[common(DB.exceptions, e=>e.status).all ? '' : trn('ui.1_open_n_open', DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length), provCount ? trn('ui.1_provisional_n_provisional', provCount) : ''].filter(Boolean).join(' · ')}</span></div>
+      <div class="reg-meta"><span id="reg-count">${regCount(list)}</span><span>${[common(DB.exceptions, e=>e.status, CALM.finding).all ? '' : trn('ui.1_open_n_open', DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length), provCount ? trn('ui.1_provisional_n_provisional', provCount) : ''].filter(Boolean).join(' · ')}</span></div>
       <div class="reg-meta reg-shared" id="reg-shared">${regShared(list)}</div>
       <div class="reg-list" id="reg-list" role="listbox" aria-label="${esc(tr('ui.findings'))}">${regItems(list, sel)}</div>
     </section>
@@ -938,7 +938,7 @@ function concentrationCard(){
 }
 function renderPolicy(){
   const vp = DB.validationPolicy;
-  const liqSame = common(DB.liquidity, l=>l.status);
+  const liqSame = common(DB.liquidity, l=>l.status, CALM.cash);
   const mv = DB.policy.map(p=>p.marketValue).filter(v=>v!=null), col = FMT.column(mv, null), cashCol = FMT.column(DB.liquidity.flatMap(l=>[l.projectedCash,l.floor]));
   return `
   <div class="head">
@@ -958,17 +958,17 @@ function renderPolicy(){
           <td class="num mut3">${pct(p.target)}</td><td class="num mut3">${FMT.span(p.min,p.max)}</td>
           <td class="num">${pct(p.current)}</td>
           <td class="num ${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':'mut3'}">${pp(p.drift)}</td>
-          <td>${rangebar(p)}</td><td>${bandTag(p)}</td></tr>`).join('')}
+          <td>${rangebar(p)}</td><td>${p.status==='OK' ? bandTag(p) : `<span class="sa">${bandTag(p)}${rowAct('ALLOC-'+slugOf(p.asset), 'allocation', p.asset)}</span>`}</td></tr>`).join('')}
         </tbody></table></div>
     </section>
     ${concentrationCard()}
     <section class="card c6">
-      <div class="card-h"><div><div class="card-t">${tr('ui.liquidity')}</div><div class="card-s">${tr('ui.cash_floor_floor', {floor:esc(money(vp.liquidityFloor))})}${liqSame.all?'. '+sharedLine([{ text: label(liqSame.value), all: true }]):''}</div></div></div>
+      <div class="card-h"><div><div class="card-t">${tr('ui.liquidity')}</div><div class="card-s">${tr('ui.cash_floor_floor', {floor:esc(money(vp.liquidityFloor))})}${liqSame.value!==undefined?'. '+sharedLine([{ text: label(liqSame.value), all: liqSame.all }]):''}</div></div></div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>${tr('ui.date')}</th><th class="num">${tr('ui.projected_cash')}<div class="sub">${esc(cashCol.header)}</div></th>${liqSame.all&&!liqProvisional()?'':`<th>${tr('ui.status')}</th>`}</tr></thead>
         <tbody>${DB.liquidity.map(l=>`<tr><td class="nw">${FMT.dayTable(l.period)}</td>
             <td class="num ${l.status==='CONSTRAINT'?'t-crit':''}">${esc(cashCol.cell(l.projectedCash))}</td>
-            ${liqSame.all&&!liqProvisional()?'':`<td>${liqSame.all?'':stTag(l.status)}${liqProvisional()?' '+badge(tr('ui.provisional'),'warn',false):''}</td>`}</tr>`).join('')}
+            ${liqSame.all&&!liqProvisional()?'':`<td>${!differs(liqSame, l.status)?'':l.status==='CONSTRAINT'?`<span class="sa">${stTag(l.status)}${rowAct('LIQ-'+l.period, 'liquidity')}</span>`:stTag(l.status)}${liqProvisional()?' '+badge(tr('ui.provisional'),'warn',false):''}</td>`}</tr>`).join('')}
         </tbody></table></div>
     </section>
     <section class="card c12">

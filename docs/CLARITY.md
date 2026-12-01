@@ -9,8 +9,12 @@ Every screen reads at a glance and loses nothing. This changes the screens only:
 - **Said once.** A piece of information appears once on a screen; elsewhere it is a link or a panel.
 - **Detail in a side panel**, never at the bottom of a long page (`#panel`, opened by *Details*).
 - **A state is followed by its action**: "To do · Check the cash floor", "Done · 6 of 6 data checks passed".
-- **A badge most rows share is said once above the list** ("Unless stated: Open · Not rated") and shown only on the
-  rows that differ. When every row shares it, the column goes ("All: …").
+- **Only a compliant state is said once above a list** ("Unless stated: Within range", "All: Above cash floor") and
+  then shown only on the rows that differ; when every row shares it, the column goes. Compliant: within range, above
+  the cash floor, below the cap, passed, closed.
+- **An alert state stays on every row, with its button, always**: breach, watch, below the cash floor, open, a rating
+  or no rating. Even when every row is in breach, each row shows "Breach" and *View* (the finding, or the panel when
+  there is none). `common(list, key, calm)` in `frontend/src/panel.js` only folds a value its `calm` test accepts.
 - **Motion serves attention only**: the next step is marked, and what just changed is lit once (`.attend`, 1.1 s).
   The slow light on the alert, the light that followed the pointer and the alert that shrank while scrolling were
   decoration and are gone.
@@ -41,7 +45,11 @@ In English and French, at 360 and 1440 px:
 - no table on the overview wider than four columns;
 - a finding is named at most twice on the overview, the register and the policy screen (and at least once on the overview);
 - every state badge or state word is inside an action or next to one;
+- with 100 %, 60 % and 0 % of rows in alert (allocation on the overview and on Policy, liquidity on Policy, register):
+  every alert row keeps its badge and its button, and no alert is said once above the list;
 - the stress table in the panel cuts no cell; the setup drawing has no overlapping text with 0 to 5 files;
 - no animation runs forever on the page; a recorded decision is lit once.
 
-Captures: `docs/media/clarity/before` and `after`, made with `python scripts/captures.py <folder>`.
+Captures: `docs/media/clarity/before` and `after`, made with `python scripts/captures.py <folder>`; on the essai
+B_tensions (three classes in breach): `docs/media/clarity/b_tensions/before` and `after`, made with
+`python scripts/captures.py <folder> --essai essais/B_tensions`.

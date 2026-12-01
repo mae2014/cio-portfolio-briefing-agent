@@ -199,11 +199,10 @@ def test_register_shows_filters_on_demand_and_shared_badges_once(start, lang, wi
     assert page.inner_text("#f-toggle").endswith("1")
     page.click("[data-reset]") if page.locator("[data-reset]").count() else page.select_option("#f-cat", "ALL")
     shared = page.inner_text("#reg-shared")
-    assert {"en": "Unless stated: Open", "fr": "Sauf mention : Ouvert"}[lang] in shared
+    assert {"en": "Open", "fr": "Ouvert"}[lang] not in shared        # an open finding is an alert: never said once above
     open_badges = page.evaluate("t => [...document.querySelectorAll('#reg-list .ri .tag')].filter(b => b.textContent.trim() === t).length", {"en": "Open", "fr": "Ouvert"}[lang])
-    assert open_badges == 0
-    rated = sum(e["severity"] is not None for e in BASE["exceptions"])
-    assert page.locator("#reg-list .ri .tag").count() == rated
+    assert open_badges == len(BASE["exceptions"])
+    assert page.locator("#reg-list .ri .tag").count() == 2 * len(BASE["exceptions"])    # its state and its rating, on every row
 
 
 # ---------- policy: the concentration table only when a class is above the cap ----------
@@ -259,3 +258,70 @@ def test_nothing_moves_for_decoration_and_a_recorded_decision_is_lit_once(start)
     page.click(f'[data-dec-panel="{item}"] [type=submit]')
     until(page, f"!!document.querySelector('[data-due=\"{item}\"].attend')")
     assert page.evaluate("!!document.getElementById('dec-progress').closest('.stat').classList.contains('attend')")
+
+
+# ---------- only a compliant state is said once; an alert stays on every row with its button ----------
+
+# Five rows in each list; the first `n` are in alert, the others compliant (100 %, 60 % and 0 % in alert).
+SHAPE = """([n, kind]) => {
+  if (kind === 'allocation') DB.policy.forEach((p, i) => { p.status = i < n ? 'BREACH' : 'OK'; });
+  if (kind === 'liquidity') { const l0 = DB.liquidity[0];
+    DB.liquidity = ['2026-11-17', '2026-12-01', '2026-12-15', '2026-12-29', '2027-01-12'].map((d, i) => ({ ...l0, period: d,
+      status: i < n ? 'CONSTRAINT' : 'OK', projectedCash: i < n ? l0.floor * 0.5 : l0.floor * 1.5 })); }
+  if (kind === 'register') { DB.exceptions = DB.exceptions.slice(0, 5);
+    DB.exceptions.forEach((e, i) => { e.status = i < n ? 'OPEN' : 'CLOSED'; e.severity = i < n ? 'HIGH' : e.severity; }); }
+  render(); }"""
+# Each row in alert: its badge text, and whether a button stands beside it.
+ROWS = {
+    "allocation": "() => [...document.querySelectorAll('#alloc tbody tr')].filter(r => DB.policy.find(p => p.asset === r.dataset.asset).status !== 'OK')"
+                  ".map(r => [r.querySelector('.tag')?.textContent.trim(), !!r.querySelector('.sa .tag') && !!r.querySelector('.sa button')])",
+    "policy": "() => [...document.querySelectorAll('#page table')[0].querySelectorAll('tbody tr')].filter((r, i) => DB.policy[i].status !== 'OK')"
+              ".map(r => [r.querySelector('.tag')?.textContent.trim(), !!r.querySelector('.sa button')])",
+    "liquidity": "() => [...document.querySelectorAll('#page table')].find(t => t.closest('.card').querySelector('.card-t').textContent === tr('ui.liquidity'))"
+                 ".querySelectorAll('tbody tr').length && [...[...document.querySelectorAll('#page table')].find(t => t.closest('.card').querySelector('.card-t').textContent === tr('ui.liquidity'))"
+                 ".querySelectorAll('tbody tr')].filter((r, i) => DB.liquidity[i].status !== 'OK').map(r => [r.querySelector('.tag')?.textContent.trim(), !!r.querySelector('.sa button')])",
+    "register": "() => [...document.querySelectorAll('#reg-list .ri')].filter(b => DB.exceptions.find(e => e.id === b.dataset.exc).status === 'OPEN')"
+                ".map(b => [[...b.querySelectorAll('.tag')].map(t => t.textContent.trim()).join(' + '), b.tagName === 'BUTTON'])",
+}
+ALERT = {"allocation": {"en": "Breach", "fr": "Dépassement"}, "policy": {"en": "Breach", "fr": "Dépassement"},
+         "liquidity": {"en": "Below cash floor", "fr": "Sous le plancher de trésorerie"}, "register": {"en": "Open + High", "fr": "Ouvert + Élevée"}}
+CALM_WORD = {"allocation": {"en": "Within range", "fr": "Dans la fourchette"}, "policy": {"en": "Within range", "fr": "Dans la fourchette"},
+             "liquidity": {"en": "Above cash floor", "fr": "Au-dessus du plancher de trésorerie"}, "register": {"en": "Closed", "fr": "Clos"}}
+SAID = {"allocation": "#alloc .card-s", "policy": "#page", "liquidity": "#page", "register": "#reg-shared"}
+ROUTE = {"allocation": "overview", "policy": "policy", "liquidity": "policy", "register": "exceptions"}
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("n", [5, 3, 0], ids=["100pc", "60pc", "0pc"])
+@pytest.mark.parametrize("kind", ["allocation", "policy", "liquidity", "register"])
+def test_an_alert_state_stays_on_every_row_with_its_button(start, lang, n, kind):  # noqa: F811
+    page = opened(start, lang, 1440)
+    page.evaluate("r => goto(r)", ROUTE[kind])
+    page.evaluate(SHAPE, [n, "allocation" if kind == "policy" else kind])
+    rows = page.evaluate(ROWS[kind])
+    assert len(rows) == n and all(text == ALERT[kind][lang] and act for text, act in rows), rows
+    said = page.inner_text(SAID[kind])
+    for prefix in ({"en": "Unless stated: ", "fr": "Sauf mention : "}[lang], {"en": "All: ", "fr": "Tous : "}[lang]):
+        assert prefix + ALERT[kind][lang].split(" + ")[0] not in said and prefix + {"en": "High", "fr": "Élevée"}[lang] not in said
+    if n == 0 and kind == "policy":   # the policy table states every row, compliant or not
+        tags = page.evaluate("() => [...document.querySelectorAll('#page table')[0].querySelectorAll('tbody tr .tag')].map(t => t.textContent.trim())")
+        assert tags == [CALM_WORD[kind][lang]] * 5
+    elif n == 0:   # every row compliant: said once, never on the rows
+        assert {"en": "All: ", "fr": "Tous : "}[lang] + CALM_WORD[kind][lang] in said
+
+
+CUT = """() => [...document.querySelectorAll('#alloc .scroll-x, #to-decide .scroll-x')].flatMap(s => { const box = s.getBoundingClientRect();
+  return [...s.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect())
+    .filter(r => r.right > box.right + 1 || r.left < box.left - 1).map(() => s.parentElement.id); })"""
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("n", [5, 3, 0], ids=["100pc", "60pc", "0pc"])
+def test_no_button_beside_an_alert_is_cut(start, lang, width, n):  # noqa: F811
+    page = opened(start, lang, width)
+    # the asset-class names and weights of essais/B_tensions, where the cut was seen
+    page.evaluate("""() => ['Private Equity', 'Obligations CEMAC', 'Cash', 'Actions cotées', 'Immobilier']
+      .forEach((a, i) => { DB.policy[i].asset = a; DB.policy[i].current = [17.25, 28.25, 4.75, 34.25, 15.5][i]; })""")
+    page.evaluate(SHAPE, [n, "allocation"])
+    assert page.evaluate(CUT) == []

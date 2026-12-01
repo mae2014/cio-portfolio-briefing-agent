@@ -744,7 +744,9 @@ svg.dec-art{width:220px;max-width:100%;margin-top:14px} .dec-art.go .block-new{a
 .due.next{box-shadow:inset 0 0 0 2px #fff}.summary.calm .due.next{box-shadow:inset 0 0 0 2px var(--ink)}
 .stat.next .x .sa-a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:currentColor}
 .card-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.tbl.alloc td{vertical-align:middle}.tbl.alloc .rbc{min-width:120px;width:44%}.tbl.alloc td .sa{gap:4px 6px} @media(min-width:1300px){.tbl.alloc td .sa{flex-wrap:nowrap}}
+.tbl.alloc td{vertical-align:middle}.tbl.alloc .rbc{min-width:120px;width:44%}.tbl.alloc td .sa{gap:4px 6px} @media(min-width:1300px){.tbl.alloc td .sa{flex-wrap:nowrap}.tbl.alloc .rbc{width:auto}.tbl.alloc td:last-child{width:1%;white-space:nowrap}#alloc td.nw{white-space:normal}#alloc td.nw .sub{white-space:nowrap}}
+/* an alert keeps its badge and its button on one line beside the finding */
+@media(min-width:900px){#to-decide tr.link td:last-child{width:1%;white-space:nowrap}#to-decide tr.link .dec-cell{flex-wrap:nowrap;margin-top:0}}
 #liq .card-b{padding-top:4px}#liq .lc{margin:0}
 .lc-note{font:500 10.5px var(--sans);fill:var(--ink-2);paint-order:stroke;stroke:var(--surface);stroke-width:3px}.lc-note.crit{fill:var(--crit)}
 .lc-mark{stroke:var(--crit);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
