@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 1,225 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 352 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 1,227 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 352 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 Short films, synthetic sample: [Overview](docs/media/overview.webm) · [a run](docs/media/run.webm) · [a decision](docs/media/decision.webm). Recorded by `scripts/film.py`.
@@ -271,6 +271,7 @@ For investment offices working across African markets, multi-currency valuation,
 
 - **v0.1.0** (first commit): original reference implementation by Maé Mpah, imported unchanged.
 - **v0.2.x**: integration of the CIO Control interface, the run-output contract, the liquidity stress module and the test suite, implemented with Claude (Anthropic) as an AI coding assistant, under the direction of Maé Mpah: requirements, financial and governance constraints (fail closed, no fabricated results, local-only processing, human approval outside the tool), acceptance criteria and independent reviews.
+- **v1.0.0-rc1**: first release candidate of v1.0, a local tool for one institution and one user; its limits and the conditions before any hosting are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#v10-scope-thirteen-dimensions).
 - Commits keep their real authorship; AI-assisted commits carry a `Co-Authored-By` trailer.
 
 ## License

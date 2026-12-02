@@ -4,6 +4,16 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.0-rc1] — 2026-12-03
+
+First release candidate of CIO Control v1.0: a local tool for one institution and one user (package version
+`1.0.0rc1`, the PEP 440 spelling of 1.0.0-rc1; not tagged yet).
+
+### Added
+- `docs/ARCHITECTURE.md`, section "v1.0 scope: thirteen dimensions": for front-end, API, storage, authentication,
+  hosting, cloud, CI/CD, security, rate limiting, cache and CDN, scaling, logs and recovery, what v1.0 does, what is
+  outside v1.0 and the condition to meet before any hosting.
+
 ### Fixed
 - A review is drawn once when it opens. The overview used to be drawn three times within a few milliseconds (then again when the decision register answered, then again when the Analyst state answered); each redraw replaced every row, which could leave a row just pointed at out of the page ("Element is not attached to the DOM" in `test_row_rises_and_its_bar_thickens_on_hover`). Both answers are now read before the first drawing (`openReview`, `frontend/src/setup.js`); tests in `tests/test_stable_render.py`.
 - The pre-push hook called the system `python3` although the project's `.venv` existed (with only the `[llm]` extra), and failed without saying why. It now uses `CIO_PY` when set, otherwise `.venv/bin/python` when `.venv` exists, otherwise `python3`; the one chosen must import pytest, or the push is refused with the reason and the install command (no silent fallback). It also refuses to run when the folder has changes not committed, new files included: `make check` would test them instead of what is pushed (`tests/test_hooks.py`). It reads the refs pushed on its standard input and refuses when a commit sent is not HEAD (pushing another branch than the one checked out, a tag elsewhere), and says to `git checkout` it first; deleting a remote branch is not checked.
