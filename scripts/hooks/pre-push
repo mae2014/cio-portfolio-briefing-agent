@@ -7,15 +7,20 @@
 #   The one chosen must import pytest, or the push is refused with the reason (no silent fallback to another one).
 # - Only what the folder holds can be pushed: every commit sent (read from standard input, one line per ref:
 #   "<local ref> <local sha> <remote ref> <remote sha>") must be HEAD. Pushing another branch from here
-#   (git push origin main while on fix/...) would test one commit and send another. Deleting a remote ref sends
-#   no commit and is not checked.
+#   (git push origin main while on fix/...) would test one commit and send another.
+# - A push that only deletes remote refs (git push origin --delete ...) sends no code: it is let through at once,
+#   without make check and whatever the folder holds. A push that also sends a commit is checked as above.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 head=$(git rev-parse HEAD)
 here=$(git symbolic-ref --short -q HEAD || echo "a detached HEAD at $(git rev-parse --short HEAD)")
 zero="0000000000000000000000000000000000000000"
+refs=0; sends=0
 while read -r local_ref local_sha remote_ref remote_sha; do
-  [ -z "$local_sha" ] || [ "$local_sha" = "$zero" ] && continue
+  [ -z "$local_sha" ] && continue
+  refs=$((refs + 1))
+  [ "$local_sha" = "$zero" ] && continue
+  sends=$((sends + 1))
   sent=$(git rev-parse -q --verify "$local_sha^{commit}" 2>/dev/null || echo "$local_sha")
   if [ "$sent" != "$head" ]; then
     name=${local_ref#refs/heads/}; name=${name#refs/tags/}
@@ -28,6 +33,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     exit 1
   fi
 done
+
+if [ "$refs" -gt 0 ] && [ "$sends" -eq 0 ]; then
+  echo "pre-push: only deletions of remote refs, no code sent: no check needed" >&2
+  exit 0
+fi
 
 changes=$(git status --porcelain --untracked-files=all)
 if [ -n "$changes" ]; then

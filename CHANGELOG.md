@@ -22,6 +22,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - The GitHub Pages workflow (manual) publishes the public demo instead of `frontend/index.html`, which opened on the
   empty setup screen.
 
+### Fixed
+- The pre-push hook refused `git push origin --delete …` when the folder held work not committed, and ran `make check` for it, though a deletion sends no code. A push whose refs are all deletions now passes at once; a push that also sends a commit is checked as before (`tests/test_hooks.py`).
+
 ## [1.0.0-rc1] — 2026-12-03
 
 First release candidate of CIO Control v1.0: a local tool for one institution and one user (package version

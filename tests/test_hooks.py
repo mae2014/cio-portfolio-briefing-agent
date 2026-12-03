@@ -188,4 +188,29 @@ def test_deleting_a_remote_branch_sends_no_commit_and_is_not_refused(repo, tmp_p
     fake_python(repo / ".venv" / "bin" / "python", True)
     _, sha = other
     done, used = run(repo, tmp_path, True, pushed=f"(delete) {ZERO} refs/heads/other {sha}\n")
+    assert done.returncode == 0 and used is None, done.stderr       # no code sent: make check is not run
+
+
+def test_a_push_of_deletions_only_passes_with_changes_not_committed(repo, tmp_path, other):
+    """Regression: git push origin --delete ... was refused when the folder held work not committed, though it sends no code."""
+    fake_python(repo / ".venv" / "bin" / "python", False)          # not even an interpreter with pytest is needed
+    _, sha = other
+    (repo / "Makefile").write_text((repo / "Makefile").read_text() + "# edited\n")
+    (repo / "tests_new.py").write_text("x = 1\n")
+    lines = f"(delete) {ZERO} refs/heads/other {sha}\n(delete) {ZERO} refs/tags/v0 {sha}\n"
+    done, used = run(repo, tmp_path, True, pushed=lines)
+    assert done.returncode == 0 and used is None, done.stderr
+    assert "only deletions of remote refs, no code sent" in done.stderr
+
+
+def test_a_deletion_with_a_commit_sent_is_still_checked(repo, tmp_path, other):
+    fake_python(repo / ".venv" / "bin" / "python", True)
+    here, sha = other
+    head = git(repo, "rev-parse", "HEAD")
+    lines = f"(delete) {ZERO} refs/heads/other {sha}\nrefs/heads/{here} {head} refs/heads/{here} {ZERO}\n"
+    (repo / "tests_new.py").write_text("x = 1\n")
+    refused, used = run(repo, tmp_path, True, pushed=lines)
+    assert refused.returncode == 1 and used is None and "changes that are not committed" in refused.stderr
+    (repo / "tests_new.py").unlink()
+    done, used = run(repo, tmp_path, True, pushed=lines)
     assert done.returncode == 0 and used == ".venv/bin/python", done.stderr

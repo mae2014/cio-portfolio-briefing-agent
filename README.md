@@ -244,7 +244,7 @@ cio-portfolio-briefing-agent/
 | --- | --- |
 | `make install` | Install project plus developer tools |
 | `make test` | Run unit, contract, end-to-end and (if Playwright is installed) frontend parity tests |
-| `make hooks` | Refuse any push unless `make check` passes (pre-push hook). Refused too when the folder has changes not committed (new files included), or when a commit pushed is not the folder's HEAD (`git push origin main` while on another branch): both would test something other than what is pushed. Interpreter: `CIO_PY` when set; otherwise `.venv/bin/python` when `.venv` exists; otherwise `python3`. It must have pytest (`uv pip install --python .venv/bin/python -e ".[dev,ui-test]"`), or the push is refused with the reason |
+| `make hooks` | Refuse any push unless `make check` passes (pre-push hook). Refused too when the folder has changes not committed (new files included), or when a commit pushed is not the folder's HEAD (`git push origin main` while on another branch): both would test something other than what is pushed. A push that only deletes remote refs (`git push origin --delete …`) sends no code and passes without the check. Interpreter: `CIO_PY` when set; otherwise `.venv/bin/python` when `.venv` exists; otherwise `python3`. It must have pytest (`uv pip install --python .venv/bin/python -e ".[dev,ui-test]"`), or the push is refused with the reason |
 | `make install-ui-test` | Optional: Playwright + Chromium for the frontend parity tests |
 | `make e2e` | Only the integration chain: engine → export → contract → interface |
 | `make lint` | Run Ruff static lint checks |
