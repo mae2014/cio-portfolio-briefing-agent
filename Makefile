@@ -3,7 +3,7 @@ CONFIG ?= config/example.yaml
 DATA ?= data/sample
 OUT ?= output
 
-.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo examples serve hooks
+.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo public-demo examples serve hooks
 
 install:            ## engine, contract validator and developer tools
 	$(PY) -m pip install -e '.[dev]'
@@ -41,6 +41,9 @@ frontend: run       ## rebuild frontend/index.html around a fresh engine run
 
 demo: frontend      ## rebuild, then open frontend/index.html in a browser
 	@echo "Open frontend/index.html in your browser, then import $(OUT)/run_output.json from the Data quality page."
+
+public-demo: run    ## build the public demo in dist/demo (static, fictitious review, no request; deploys nothing)
+	$(PY) scripts/build_demo.py
 
 serve: frontend     ## open the local workspace at http://127.0.0.1:8765 (your files stay on this computer)
 	$(PY) -m cio_agent.server

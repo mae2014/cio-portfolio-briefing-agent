@@ -65,7 +65,7 @@ function decHistoryHtml(item) {
     ${d.comment ? `<div class="w dec-comment" data-quote>${esc(d.comment)}</div>` : ''}</div></div>`).join('')}</div>`;
 }
 function decPanel(item) {
-  if (!decReview()) return `<p class="note">${tr('ui.decisions_are_recorded_on_a_review_saved_b')}</p>`;
+  if (!decReview()) return DEMO ? demoNote('ui.demo_decisions_off') : `<p class="note">${tr('ui.decisions_are_recorded_on_a_review_saved_b')}</p>`;
   if (DEC.error) return `<p class="note t-crit" role="alert">${esc(DEC.error)}</p><button class="btn sm" data-dec-retry>${tr('ui.try_again')}</button>`;
   if (!DEC.data) return `<p class="note">${tr('ui.loading')}</p>`;
   const d = DEC.drafts[item] || {}, author = d.author ?? DEC.author, dec = d.decision || '', need = !!dec && dec !== 'APPROVE';

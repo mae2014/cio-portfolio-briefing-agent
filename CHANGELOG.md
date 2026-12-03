@@ -4,6 +4,24 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- Public demo, a build separate from the local tool: `scripts/build_demo.py` (`make public-demo`) writes
+  `dist/demo/index.html`, its fonts and licences, and `vercel.json`. One fictitious review already open, in English and
+  French, with a band "Demo · fictitious data" / "Démo · données fictives" on every screen. Opening a file, a new
+  review, the Analyst and recording decisions are off, each with a note "For your data, install CIO Control locally"
+  and a link to the README. No request to anybody (`connect-src 'none'`); the headers of the local server in
+  `vercel.json`, the content policy in a meta tag for GitHub Pages, and the page hides itself inside a frame. The build
+  refuses a run not cleared or not synthetic. Tests: `tests/test_public_demo.py` (EN/FR, 360 and 1440 px, served as
+  Vercel and as GitHub Pages).
+- The demo carries its tab icon inside the page (an SVG in a `data:` address, allowed by `img-src`): browsers no longer
+  ask the host for `/favicon.ico`, which answered 404. Nothing is requested and the content policy is unchanged.
+
+### Changed
+- `scripts/build_frontend.py`: the page is assembled by `assemble()`, shared with the demo build. `frontend/index.html`
+  gains `const DEMO = null;` and the branches that the demo uses; the local tool behaves as before.
+- The GitHub Pages workflow (manual) publishes the public demo instead of `frontend/index.html`, which opened on the
+  empty setup screen.
+
 ## [1.0.0-rc1] — 2026-12-03
 
 First release candidate of CIO Control v1.0: a local tool for one institution and one user (package version

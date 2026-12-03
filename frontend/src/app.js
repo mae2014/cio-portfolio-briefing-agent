@@ -131,6 +131,7 @@ async function sha256Hex(buf){
   return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 async function loadFile(file){
+  if(DEMO){ demoRefuse(); return; }
   if(!file) return;
   if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:tr('ui.larger_than_5_mb')}]); return; }
   const buf = await file.arrayBuffer();
@@ -748,8 +749,8 @@ function renderData(){
     </section>`).join('')}
     <section class="card c12" id="run-source">
       <div class="card-h"><div><div class="card-t">${tr('ui.open_a_saved_review')}</div><div class="card-s">${tr('ui.read_on_this_computer_5_mb_at_most')}</div></div>
-        <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}<button class="btn primary sm" data-load>${tr('ui.choose_file')}</button></div></div>
-      <div class="card-b"><label class="drop" id="drop" for="file-in" tabindex="0">${tr('ui.drop_a_saved_review_file_here_or_press_ent')}</label></div>
+        <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}<button class="btn primary sm" data-load ${DEMO?'disabled':''}>${tr('ui.choose_file')}</button></div></div>
+      <div class="card-b">${DEMO ? demoNote('ui.demo_files_off') : `<label class="drop" id="drop" for="file-in" tabindex="0">${tr('ui.drop_a_saved_review_file_here_or_press_ent')}</label>`}</div>
     </section>
   </div>
   ${foot()}`;
@@ -774,7 +775,7 @@ function renderChecks(){
         <div class="actions">
           <button class="btn sm" data-copy-contract>${tr('ui.copy_example')}</button>
           ${SOURCE.kind!=='bundled'?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}
-          <button class="btn primary sm" data-load>${tr('ui.choose_file')}</button>
+          <button class="btn primary sm" data-load ${DEMO?'disabled':''}>${tr('ui.choose_file')}</button>
         </div></div>
       <div class="card-b"><div class="kv">
         ${kv(tr('ui.source'), SOURCE.kind==='bundled'?`<span class="t-warn">${tr('ui.sample_data')}</span> <span class="mono">${esc(DB.reporting.runId)}</span>`:SOURCE.kind==='local'?`${tr('ui.your_files')} · ${esc(SOURCE.name)}${SOURCE.folder?`<div class="mono" style="font-size:11.5px;color:var(--ink-3);margin-top:4px;word-break:break-all">${esc(SOURCE.folder)}</div>`:''}`:esc(SOURCE.name))}
@@ -991,7 +992,7 @@ function palIndex(){
     ...[...NAV(), [tr('ui.details'), DETAIL_PAGES()]].flatMap(([g,items])=>items.map(([k,l])=>({g:name.pages, t:l, s:g, act:()=>goto(k)}))),
     {g:name.actions, t:tr('ui.open_guide'), s:'', act:()=>{ overlaysClose(); tourOpen(0); }},
     {g:name.actions, t:tr('ui.new_review'), s:'', act:()=>startOver()},
-    {g:name.actions, t:tr('ui.open_a_saved_review'), s:'', act:()=>{ overlaysClose(); $('#file-in').click(); }},
+    {g:name.actions, t:tr('ui.open_a_saved_review'), s:'', act:()=>{ overlaysClose(); DEMO ? demoRefuse() : $('#file-in').click(); }},
     ...DB.exceptions.map(e=>({g:name.findings, t:excTitle(e), s:catName(e.category), k:e.id+' '+e.rule+' '+ownerName(e.owner,e)+' '+quotesOf(e).map(x=>x[1]).join(' '), act:()=>goto('exceptions', e.id)})),
     ...DB.reviewQueue.map(r=>({g:name.decisions, t:itemLabel(r), s:ownerName(r.owner, findingOf(r)), k:r.id, act:()=>goto('exceptions', r.linked)})),
     ...DB.runs.map(r=>({g:tr('ui.audit_record'), t:`${label(r.status)}, ${FMT.moment(r.started)}`, s:tr('ui.details'), k:r.id+' '+r.status, act:()=>{ RUN_STATE.sel=r.id; goto('runs'); }})),
@@ -1116,7 +1117,7 @@ document.addEventListener('click', e=>{
   if(t.closest('#scrim') || t.closest('#sheet-close') || t.closest('[data-close]') || t.closest('#details-close')){ overlaysClose(); return; }
   if(t.closest('#menu-btn')){ navOpen(); return; }
   if(t.closest('#open-palette')){ palOpen(); return; }
-  if(t.closest('[data-load]')){ $('#file-in').click(); return; }
+  if(t.closest('[data-load]')){ DEMO ? demoRefuse() : $('#file-in').click(); return; }
   if(t.closest('[data-revert]')){ revertBundled(); return; }
   if(t.closest('[data-copy-contract]')){ copyText(contractTemplate(), tr('ui.copy_example')); return; }
   const nav = t.closest('[data-nav]');        if(nav){ goto(nav.dataset.nav); return; }

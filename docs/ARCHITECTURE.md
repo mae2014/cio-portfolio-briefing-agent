@@ -82,8 +82,10 @@ For each dimension: what v1.0 does, what is outside v1.0, and the condition to m
   who decides and who administers, and decision records bound to the authenticated identity.
 
 ### 5. Hosting
-- **Done:** runs only on the user's computer (`cio-control serve`, `127.0.0.1`). The optional GitHub Pages workflow
-  publishes a static demo of the synthetic sample only, by manual trigger; it has no server and no user data.
+- **Done:** runs only on the user's computer (`cio-control serve`, `127.0.0.1`). A separate public demo
+  (`scripts/build_demo.py`, `dist/demo`) is a static page for Vercel or GitHub Pages: one fictitious review, no server,
+  no request (`connect-src 'none'`), files, new review, Analyst and decisions off; the build refuses a run that is not
+  synthetic. The GitHub Pages workflow publishes it by manual trigger only; nothing is deployed from this repository.
 - **Outside v1.0:** any hosted deployment.
 - **Before hosting:** every condition of this section met and reviewed by the institution's security function.
 

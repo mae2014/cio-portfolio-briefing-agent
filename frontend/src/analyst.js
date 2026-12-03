@@ -82,7 +82,7 @@ function anBody(t) {
   return anButton(t) + anResultHtml(t);
 }
 function analystCard() {
-  if (!decReview()) return '';
+  if (!decReview()) return DEMO ? `<div class="line an-line" id="analyst" aria-label="${esc(tr('ui.analyst_summary'))}">${demoNote('ui.demo_analyst_off')}</div>` : '';
   const s = AN.status, last = s && s.active ? s.history[s.history.length - 1] : null;
   /* off: a quiet line, not a card; it becomes the card while what is sent is shown */
   if (!AN.error && (!s || (!s.active && !AN.open))) return `<div class="line an-line" id="analyst" aria-label="${esc(tr('ui.analyst_summary'))}">${s

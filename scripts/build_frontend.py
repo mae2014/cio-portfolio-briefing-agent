@@ -32,6 +32,38 @@ def font_faces() -> str:
         for family, name, weights in FONTS)
 
 
+PARTS = ("i18n.js", "contract_rules.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
+         "liqchart.js", "details.js", "motion.js", "panel.js", "app.js")
+
+
+def assemble(data: dict, fonts: str, demo: dict | None = None) -> str:
+    """The page around a run output. ``demo`` (scripts/build_demo.py) adds the demo band and turns off every call;
+    without it DEMO is null and the page is the local tool."""
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    catalog = json.dumps({lang: json.loads((ROOT / "src" / "cio_agent" / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
+                          for lang in ("en", "fr")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    shell = (SRC / "shell.html").read_text(encoding="utf-8").rstrip()
+    if shell.count(FONT_MARK) != 1:
+        raise ValueError("shell.html must hold the font mark exactly once")
+    shell = shell.replace(FONT_MARK, fonts)
+    parts = list(PARTS)
+    if demo:
+        if shell.count("</style>") != 1:
+            raise ValueError("shell.html must hold exactly one style block")
+        shell = shell.replace("</style>", (SRC / "demo.css").read_text(encoding="utf-8") + "</style>")
+        parts.insert(parts.index("app.js"), "demo.js")
+    demo_js = json.dumps(demo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") if demo else "null"
+    return "".join([
+        shell,
+        "\n/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */\n",
+        f"const BUNDLED = {payload};\n",
+        f"const CATALOG = {catalog};\n",
+        f"const DEMO = {demo_js};\n",
+        *((SRC / name).read_text(encoding="utf-8") for name in parts),
+        "</script>\n</body>\n</html>\n",
+    ])
+
+
 def load_validator():
     spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "contract" / "validate_contract.py")
     module = importlib.util.module_from_spec(spec)
@@ -53,33 +85,11 @@ def main(argv: list[str] | None = None) -> int:
     if report["state"] != "DATA_QUALITY_CLEARED":
         print(f"Refusing to bundle {args.run_output}: contract state is {report['state']}", file=sys.stderr)
         return 1
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    catalog = json.dumps({lang: json.loads((ROOT / "src" / "cio_agent" / "locales" / f"{lang}.json").read_text(encoding="utf-8"))
-                          for lang in ("en", "fr")}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    shell = (SRC / "shell.html").read_text(encoding="utf-8").rstrip()
-    if shell.count(FONT_MARK) != 1:
-        print("shell.html must hold the font mark exactly once", file=sys.stderr)
+    try:
+        html = assemble(data, font_faces())
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
         return 1
-    html = "".join([
-        shell.replace(FONT_MARK, font_faces()),
-        "\n/* Bundled run output: a real engine run, embedded by scripts/build_frontend.py. Do not edit by hand. */\n",
-        f"const BUNDLED = {payload};\n",
-        f"const CATALOG = {catalog};\n",
-        (SRC / "i18n.js").read_text(encoding="utf-8"),
-        (SRC / "contract_rules.js").read_text(encoding="utf-8"),
-        (SRC / "systemmap.js").read_text(encoding="utf-8"),
-        (SRC / "guide.js").read_text(encoding="utf-8"),
-        (SRC / "setup.js").read_text(encoding="utf-8"),
-        (SRC / "decisions.js").read_text(encoding="utf-8"),
-        (SRC / "analyst.js").read_text(encoding="utf-8"),
-        (SRC / "art.js").read_text(encoding="utf-8"),
-        (SRC / "liqchart.js").read_text(encoding="utf-8"),
-        (SRC / "details.js").read_text(encoding="utf-8"),
-        (SRC / "motion.js").read_text(encoding="utf-8"),
-        (SRC / "panel.js").read_text(encoding="utf-8"),
-        (SRC / "app.js").read_text(encoding="utf-8"),
-        "</script>\n</body>\n</html>\n",
-    ])
     args.target.write_text(html, encoding="utf-8")
     print(f"Wrote {args.target.relative_to(ROOT) if args.target.is_relative_to(ROOT) else args.target} "
           f"(run {data['reporting']['runId']}, {len(data['exceptions'])} findings)")

@@ -33,7 +33,8 @@ function setupDefaults() {
     max_asset_class_concentration_pct: 45, allocation_watch_buffer_pp: 1, max_valuation_age_days: 7,
     cash_asset_class: 'Cash', allocation_decision_owner: tr('ui.investment_committee'), place: '', standard_stress: true };
 }
-let MODE = /[?&]sample\b/.test(location.search) ? 'app' : 'setup';
+/* DEMO: the public demo (scripts/build_demo.py) opens on its fictitious review and never asks a server; null in the local build. */
+let MODE = DEMO || /[?&]sample\b/.test(location.search) ? 'app' : 'setup';
 /* The owner proposed by default follows the language; a name the user typed does not. */
 function setupLang() { const own = ['en', 'fr'].map(l => CATALOG[l][OWNER_KEY]); if (own.includes(SETUP.s.allocation_decision_owner)) SETUP.s.allocation_decision_owner = tr(OWNER_KEY); }
 const OWNER_KEY = 'ui.investment_committee';
@@ -52,7 +53,7 @@ const srvMsg = m => m ? (SRV.find(([r]) => r.test(m)) || [])[1]?.() ?? null : nu
 const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
-  if (!/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
+  if (DEMO || !/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
   try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
   if (SETUP.server) {
@@ -73,7 +74,7 @@ async function setupProbe() {
   if (MODE === 'setup') moEnter('first');
 }
 /* Until the list of reviews has answered, neither the setup nor a review is shown. */
-const setupWaiting = () => MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
+const setupWaiting = () => !DEMO && MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
 const loadingHtml = () => `<div class="loading" role="status"><span></span><span></span><span></span><p>${tr('ui.opening_the_workspace')}</p></div>`;
 async function reviewsRefresh() {
   try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
@@ -302,7 +303,7 @@ async function setupRun() {
   }
 }
 function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); }
-function startOver() { MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
+function startOver() { if (DEMO) { demoRefuse(); return; } MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {
   const form = $('#su-form');

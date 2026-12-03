@@ -1,0 +1,12 @@
+/* Public demo only (scripts/build_demo.py): the band on every screen and the notes where a feature is off. */
+.is-demo{--demo-h:34px}
+.is-demo .work{margin-top:var(--demo-h);height:calc(100% - var(--demo-h))}
+.demo-bar{position:absolute;left:0;right:0;top:calc(-1 * var(--demo-h));height:var(--demo-h);z-index:52;display:flex;align-items:center;gap:12px;padding:0 24px 0 32px;
+  background:var(--warn-soft);color:var(--warn);border-bottom:1px solid rgba(125,79,0,.3);font-size:12.5px;line-height:1;white-space:nowrap;overflow:hidden}
+.demo-bar b{font-weight:600;flex:none}
+.demo-bar .demo-more{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.demo-bar a,.demo-note a{color:inherit;text-decoration:underline;text-underline-offset:2px;flex:none}
+.demo-note{color:var(--warn)}
+.an-line .demo-note{margin:0}
+@media(max-width:860px){.demo-bar{padding:0 12px;gap:10px}.demo-bar .demo-more{display:none}.demo-bar a{margin-left:auto}}
+.demo-framed body{display:none}

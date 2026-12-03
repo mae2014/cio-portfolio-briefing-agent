@@ -20,7 +20,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 1,227 tests: rules, stress, decision register, Control, Analyst, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 352 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 1,258 tests: rules, stress, decision register, Control, Analyst, public demo, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 368 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 Short films, synthetic sample: [Overview](docs/media/overview.webm) · [a run](docs/media/run.webm) · [a decision](docs/media/decision.webm). Recorded by `scripts/film.py`.
@@ -253,13 +253,22 @@ cio-portfolio-briefing-agent/
 | `make check-data` | Validate the sample data without a briefing |
 | `make run` | Draft, audit evidence, `run_output.json` and validation report (fails if verification is blocked) |
 | `make frontend` | Re-run the engine and rebuild `frontend/index.html` around that run |
+| `make public-demo` | Re-run the engine and build the public demo in `dist/demo/` (see Demo hosting); deploys nothing |
 | `make examples` | Regenerate `contract/examples/` from real engine runs |
 
 CI checks supported Python versions, runs the engine and the contract validator on the sample data, rebuilds the interface, runs all tests including browser parity, lint and dependency advisories on pushes and pull requests. Passing CI proves only those checks passed, **not** institutional compliance or production suitability.
 
 ## Demo hosting
 
-`.github/workflows/pages.yml` publishes `frontend/` to GitHub Pages **only when run manually** (Actions → Pages → Run workflow), after Pages is enabled for the repository (Settings → Pages → Source: GitHub Actions). Nothing is deployed on push. The page is fully static and processes imported files in the browser only.
+The public demo is a separate build: `make public-demo` (or `python scripts/build_demo.py` after `make run`) writes `dist/demo/index.html`, its three fonts with their licences, and `vercel.json`. `frontend/index.html`, the local tool, is not part of it.
+
+- **What it shows:** one fictitious review already open (the synthetic sample, "Illustrative Investment Office (synthetic)"): overview, findings register, policy and limits, committee briefing, data checks, in English and French. A band on every screen says "Demo · fictitious data" / "Démo · données fictives" and links to this README.
+- **What is off, with a note on screen:** opening a file, starting a new review, the Analyst, recording decisions (nothing is recorded, not even in the page's memory). Each note says "For your data, install CIO Control locally" and links here.
+- **No request:** no server, no `/api`, no other host, no tracker, no external font. The content policy has `connect-src 'none'`; `tests/test_public_demo.py` fails if the page calls anything but its own page and fonts.
+- **Refused data:** the build refuses a run that is not cleared by the contract or does not come from a synthetic data set (`dataset_type: synthetic_demo` in `meta.json`), so client data cannot end up in the demo.
+- **Vercel:** deploy the folder `dist/demo` as the project root (`vercel deploy dist/demo`); `vercel.json` sends the headers of the local server: content policy with the script's hash and `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`.
+- **GitHub Pages:** `.github/workflows/pages.yml` builds the demo and publishes `dist/demo` **only when run manually** (Actions → Pages → Run workflow), after Pages is enabled (Settings → Pages → Source: GitHub Actions). Pages sends no custom header: the content policy is in a meta tag, which cannot carry `frame-ancestors`, so the page hides itself when shown in a frame. Nothing is deployed on push.
+- **The guide link** points to `https://github.com/mae2014/cio-portfolio-briefing-agent#readme` (`--readme` to change it); visitors can open it only if that repository is public.
 
 ## Boundaries and roadmap
 
