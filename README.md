@@ -2,6 +2,12 @@
 
 **From portfolio data to a traceable investment-committee draft, and an interface that shows exactly what the engine computed.**
 
+**Demo (fictitious data, nothing to install):** <https://mae2014.github.io/cio-portfolio-briefing-agent/>
+
+> **Systelia receives, stores and sees none of your data.** CIO Control runs on your computer: no account, no sign-in, no server that receives data. The optional Analyst, off until you consent, sends listed fields of a review to the model provider you configure, with your own key, never to Systelia.
+>
+> **Systelia ne reçoit, ne stocke et ne voit aucune de vos données.** CIO Control fonctionne sur votre ordinateur : ni compte, ni connexion, aucun serveur qui reçoive des données. L’Analyste facultatif, désactivé tant que vous n’y consentez pas, envoie les champs listés d’une revue au fournisseur de modèle que vous configurez, avec votre propre clé, jamais à Systelia.
+
 A small, testable decision-support reference implementation for weekly monitoring of asset allocation, cash liquidity, liquidity stress, manager watch lists and compliance exceptions. Financial calculations and exception detection run in deterministic Python; no language model, transaction API or external portfolio connection is required. An optional Analyst, off by default, can arrange pre-written sentences with a language model.
 
 > **STATUS: REFERENCE MVP — NOT PRODUCTION-CERTIFIED.** Every briefing is a **DRAFT requiring authorized human review**. All included investment data are synthetic. Do not use this project for live investment decisions without independent controls, institutional approvals and data reconciliation.
@@ -20,7 +26,7 @@ A small, testable decision-support reference implementation for weekly monitorin
 
 - **Fails closed.** Stale, altered or inconsistent inputs stop the run: no briefing, no export, a `BLOCKED_DATA_QUALITY` audit record.
 - **One source of truth.** The interface computes nothing financial; it displays the engine's export and re-checks it against 20 contract rules shared with the Python validator.
-- **Proven, not claimed.** 1,258 tests: rules, stress, decision register, Control, Analyst, public demo, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 368 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
+- **Proven, not claimed.** 1,304 tests: rules, stress, decision register, Control, Analyst, public demo, backup and restore, integrity, error log, contract, end-to-end (CSV → engine → JSON → validator), Python/JavaScript rule parity, browser display parity, WCAG AA contrast. 373 of them drive a headless browser and are skipped unless Chromium is installed (`make install-ui-test`); CI installs it.
 - **Honest about limits.** Accepted, cleared and authentic are reported as three different guarantees.
 
 Short films, synthetic sample: [Overview](docs/media/overview.webm) · [a run](docs/media/run.webm) · [a decision](docs/media/decision.webm). Recorded by `scripts/film.py`.
@@ -48,7 +54,7 @@ Each run can also be exported as `run_output.json` and explored in **CIO Control
 
 ## Quick start
 
-Python 3.10+ required.
+Python 3.11+ required. Not a developer? Follow [docs/INSTALL.md](docs/INSTALL.md): macOS and Windows, step by step, with troubleshooting.
 
 ```bash
 cd cio-portfolio-briefing-agent
@@ -159,6 +165,31 @@ Accepted, cleared and *authentic* are three different guarantees. Passing the co
 
 Explore the [full sample briefing](docs/example-briefing.md) without running anything. Validate inputs without generating a briefing with `make check-data`.
 
+## Back up your reviews
+
+*Sauvegarder vos revues : la version française suit.*
+
+Everything CIO Control keeps is in the `workspace` folder on your computer: saved reviews, their settings and the five files, decision registers, Control journals and the Analyst journals. Back it up with:
+
+```bash
+cio-control backup                        # writes backups/cio-control-backup-<UTC time>.zip beside the workspace
+cio-control backup --out /Volumes/Safe    # or into a folder you choose
+```
+
+The archive holds every file of the workspace (the error log excepted) and `MANIFEST.json`, with the size and SHA-256 of each file. It holds client data: store it as you store the workspace. Nothing is sent anywhere.
+
+```bash
+cio-control restore backups/cio-control-backup-20261208T090000Z.zip
+```
+
+Restore checks the manifest, extracts every file into a temporary folder beside the workspace and checks its fingerprint, then verifies every decision register and journal of the copy; only then does the copy replace the workspace, in one rename. It never writes half a workspace. An altered archive is refused with the file named, and nothing is changed. A workspace that already holds files is never replaced without `--force`; with it, the current workspace is kept aside as `workspace.before-restore-<time>`, not deleted. The manifest is not signed: a person able to rewrite a file and its fingerprint is still caught by the hash chain of an edited register, not by the manifest.
+
+`cio-control verify` checks every chain (decision registers, Control journals, Analyst journals) and names the review of any one that fails, with its line; it exits with 1 if one does. `cio-control serve` runs the same check at start-up: a band on every screen names the review concerned, in English or French, and every other review opens as usual. A limit to know: changing only the last line of a register, or removing final lines, is detected only against a fingerprint recorded elsewhere (the register's control code, under Details, for the minutes).
+
+**En français.** Tout ce que CIO Control conserve est dans le dossier `workspace` de votre ordinateur. `cio-control backup` en écrit une archive horodatée avec un manifeste SHA-256 (dans `backups/`, ou `--out` pour un autre dossier) ; rien n’est envoyé nulle part. `cio-control restore <archive>` vérifie le manifeste, chaque fichier et chaque registre dans un dossier temporaire avant de remplacer l’espace de travail en une seule fois ; il refuse une archive altérée en nommant le fichier, et ne remplace jamais un espace qui contient des fichiers sans `--force` (l’ancien est alors conservé à côté, pas supprimé). `cio-control verify` vérifie toutes les chaînes et nomme la revue concernée ; la même vérification a lieu à l’ouverture, avec un bandeau sur chaque écran, et les autres revues restent lisibles.
+
+Errors are written to `workspace/logs/cio-control.log` (five files of 1 MB at most, then the oldest is dropped): event codes, routes, status codes, exception class names and `file.py:line` frames only; never a message, a file's content, an amount, an institution or a person's name, or a key.
+
 ## Controls demonstrated
 
 | Control | Implementation | Explicit limitation |
@@ -252,6 +283,7 @@ cio-portfolio-briefing-agent/
 | `make check` | All quality checks: pytest, ruff and pip-audit (network required) |
 | `make check-data` | Validate the sample data without a briefing |
 | `make run` | Draft, audit evidence, `run_output.json` and validation report (fails if verification is blocked) |
+| `cio-control backup` / `restore ARCHIVE [--force]` / `verify` | Back up the workspace, put an archive back, check every chain (see [Back up your reviews](#back-up-your-reviews)) |
 | `make frontend` | Re-run the engine and rebuild `frontend/index.html` around that run |
 | `make public-demo` | Re-run the engine and build the public demo in `dist/demo/` (see Demo hosting); deploys nothing |
 | `make examples` | Regenerate `contract/examples/` from real engine runs |

@@ -16,3 +16,6 @@ workspace/
 essais/
 .vercel
 .env*
+backups/
+*.before-restore-*/
+.cio-restore-*/

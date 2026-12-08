@@ -33,7 +33,7 @@ def font_faces() -> str:
 
 
 PARTS = ("i18n.js", "contract_rules.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
-         "liqchart.js", "details.js", "motion.js", "panel.js", "app.js")
+         "liqchart.js", "details.js", "motion.js", "panel.js", "integrity.js", "app.js")
 
 
 def assemble(data: dict, fonts: str, demo: dict | None = None) -> str:

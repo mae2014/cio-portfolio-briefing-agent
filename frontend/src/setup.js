@@ -57,7 +57,7 @@ async function setupProbe() {
   try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
   if (SETUP.server) {
-    await reviewsRefresh();
+    await Promise.all([reviewsRefresh(), integrityLoad()]);
     const last = SETUP.reviews[0];
     if (last) {
       const keep = ['institution', 'currency', 'liquidity_floor', 'max_asset_class_concentration_pct', 'allocation_watch_buffer_pp',

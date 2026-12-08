@@ -16,10 +16,13 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import errno
 import hashlib
 import io
 import json
+import logging
 import re
+import sys
 import tempfile
 import webbrowser
 from datetime import date, datetime, timezone
@@ -30,12 +33,14 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import __version__
+from . import __version__, errorlog
 from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
+from .backup import BackupError, backup, restore
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
 from .decisions import ChainError, DecisionError, append_decision, parse_request, verify_chain
 from .formats import LANGUAGES
+from .integrity import check_workspace
 from .providers import Provider, make_provider
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
@@ -286,6 +291,10 @@ class Handler(BaseHTTPRequestHandler):
         return True
 
     def _send(self, status: int, body: dict | bytes, content_type: str = "application/json") -> None:
+        self._answered = True
+        if status >= 500 or (status >= 400 and self.path.split("?")[0] == "/api/run"):
+            errorlog.log("HTTP_ERROR" if status >= 500 else "RUN_REFUSED", logging.ERROR if status >= 500 else logging.WARNING,
+                         method=self.command, route=errorlog.route(self.path), status=int(status))
         payload = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -298,7 +307,23 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def _guarded(self, handle) -> None:
+        """Run a request; an unexpected failure is logged (class and frames only) and answered 500 without detail."""
+        self._answered = False
+        try:
+            handle()
+        except Exception as exc:
+            errorlog.log_exception("UNEXPECTED", exc, method=self.command, route=errorlog.route(self.path))
+            if not self._answered:
+                self._send(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": "Internal error; see workspace/logs"})
+
     def do_GET(self) -> None:  # noqa: N802 (http.server naming)
+        self._guarded(self._get)
+
+    def do_POST(self) -> None:  # noqa: N802
+        self._guarded(self._post)
+
+    def _get(self) -> None:
         if not self._local_only():
             return
         path = self.path.split("?")[0]
@@ -310,6 +335,8 @@ class Handler(BaseHTTPRequestHandler):
             html = FRONTEND.read_bytes()
             self._csp = content_security_policy(html)
             self._send(HTTPStatus.OK, html, "text/html; charset=utf-8")
+        elif path == "/api/integrity":
+            self._send(HTTPStatus.OK, {"ok": True, "integrity": check_workspace(self.server.workspace)})
         elif path == "/api/health":
             self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES),
                                        "workspace": str(self.server.workspace)})
@@ -433,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
             return (HTTPStatus.OK if accepted else HTTPStatus.UNPROCESSABLE_ENTITY), {"ok": accepted, **result}
         self._analyst(action)
 
-    def do_POST(self) -> None:  # noqa: N802
+    def _post(self) -> None:
         if not self._local_only():
             return
         decisions = DECISIONS_PATH.match(self.path)
@@ -473,23 +500,52 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def make_server(port: int = 8765, workspace: Path | None = None, provider: Provider | None = None) -> ThreadingHTTPServer:
+    workspace = Path(workspace or DEFAULT_WORKSPACE).resolve()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.workspace = Path(workspace or DEFAULT_WORKSPACE).resolve()
+    server.workspace = workspace
     server.provider = provider  # tests only; otherwise the provider named in config/analyst.yaml
+    errorlog.setup(workspace)
+    server.integrity = check_workspace(workspace)  # every chain, once at start-up; /api/integrity verifies again
+    for problem in server.integrity["problems"]:
+        errorlog.log("INTEGRITY_FAILED", journal=problem["journal"], review=(problem["review"] or {}).get("id"), line=problem["line"])
     return server
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Open the CIO Control workspace on this computer (127.0.0.1 only).")
-    parser.add_argument("command", nargs="?", choices=["serve"], default="serve", help="serve (default)")
-    parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--no-browser", action="store_true", help="Do not open a browser window")
-    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved (default ./workspace)")
-    args = parser.parse_args(argv)
-    server = make_server(args.port, args.workspace)
-    url = f"http://127.0.0.1:{args.port}/"
+def review_name(review: dict | None) -> str:
+    """How a person recognises a review: institution and period, then its folder name."""
+    if not review:
+        return "this workspace"
+    return " · ".join(x for x in (review.get("institution"), review.get("period")) if x) + f" ({review['id']})" if review.get("institution") else review["id"]
+
+
+def print_integrity(state: dict, out=None) -> None:
+    out = out or sys.stdout
+    if state["ok"]:
+        print(f"Verified: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
+        return
+    print(f"VERIFICATION FAILED: {len(state['problems'])} journal(s) altered. The other reviews can be read as usual.", file=out)
+    for p in state["problems"]:
+        where = f", line {p['line']}" if p["line"] else ""
+        print(f"  - {review_name(p['review'])}: {p['file']}{where}: {p['error']}", file=out)
+
+
+def _serve(args) -> int:
+    try:
+        server = make_server(args.port, args.workspace)
+    except OSError as exc:
+        errorlog.log("SERVE_FAILED", error=type(exc).__name__, port=args.port)
+        if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", -1), 10048):
+            print(f"Port {args.port} is already in use: CIO Control may already be open (http://127.0.0.1:{args.port}/), "
+                  f"or another program uses it. Close it, or choose another port: cio-control serve --port {args.port + 1}", file=sys.stderr)
+        else:
+            print(f"CIO Control could not start on port {args.port}: {exc.strerror or type(exc).__name__}", file=sys.stderr)
+        return 2
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"CIO Control workspace: {url}  (local only)")
     print(f"Reviews are saved in: {server.workspace / 'reviews'}")
+    if isinstance(getattr(server, "integrity", None), dict):
+        print_integrity(server.integrity)
+    errorlog.log("SERVE_START", logging.INFO, port=args.port, version=__version__)
     if not args.no_browser:
         webbrowser.open(url)
     try:
@@ -498,6 +554,49 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         server.server_close()
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="cio-control", description="CIO Control on this computer (127.0.0.1 only). "
+                                     "Nothing is sent to Systelia: there is no account, no sign-in and no server that receives data.")
+    parser.add_argument("command", nargs="?", choices=["serve", "backup", "restore", "verify"], default="serve",
+                        help="serve (default): open the workspace in the browser; backup: write an archive of the workspace; "
+                             "restore ARCHIVE: put an archive back; verify: check every journal")
+    parser.add_argument("archive", nargs="?", type=Path, help="restore only: the archive to restore")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--no-browser", action="store_true", help="serve: do not open a browser window")
+    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved (default ./workspace)")
+    parser.add_argument("--out", type=Path, help="backup: folder for the archive (default: backups/ beside the workspace)")
+    parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
+    args = parser.parse_args(argv)
+    if (args.archive is not None) != (args.command == "restore"):
+        parser.error("restore takes one archive; the other commands take none")
+    if args.command == "serve":
+        return _serve(args)
+    if args.command == "verify":
+        state = check_workspace(args.workspace)
+        print(f"Workspace: {Path(args.workspace).resolve()}")
+        print_integrity(state)
+        return 0 if state["ok"] else 1
+    try:
+        if args.command == "backup":
+            state = check_workspace(args.workspace)
+            target = backup(args.workspace, args.out)
+            print(f"Backup written: {target}")
+            print("It holds your reviews and journals: keep it like the workspace. Nothing was sent anywhere.")
+            if not state["ok"]:
+                print_integrity(state, sys.stderr)
+                print("This archive keeps the workspace as it is; it will be refused at restore until the altered journal is dealt with.", file=sys.stderr)
+                return 1
+            return 0
+        result = restore(args.archive, args.workspace, force=args.force)
+    except BackupError as exc:
+        print(f"{args.command.capitalize()} refused: {exc}", file=sys.stderr)
+        return 1
+    print(f"Restored {result['files']} file(s), {result['reviews']} review(s), into {result['workspace']}; every chain verified.")
+    if result["keptAside"]:
+        print(f"The previous workspace is kept, unchanged, in {result['keptAside']}")
     return 0
 
 

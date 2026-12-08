@@ -44,8 +44,13 @@ def _check(rec: dict, seq: int, _earlier: list) -> str | None:
     return None
 
 
+def verify_register(workspace: Path) -> dict:
+    """Verify analyst_consent.jsonl: every fingerprint, every line."""
+    return ledger.verify_file(workspace / FILENAME, _check)
+
+
 def consent_state(workspace: Path, config) -> dict:
-    state = ledger.verify_file(workspace / FILENAME, _check)
+    state = verify_register(workspace)
     last = state["records"][-1] if state["ok"] and state["records"] else None
     active = bool(last and last["action"] == "GRANT" and last["scope"] == scope_of(config))
     return {"active": active, "record": last, "history": state["records"], "ok": state["ok"], "error": state["error"]}

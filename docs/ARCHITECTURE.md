@@ -50,6 +50,13 @@ bound to `127.0.0.1`, serving one page and saving reviews in a folder of that co
 For each dimension: what v1.0 does, what is outside v1.0, and the condition to meet **before any hosting**
 (any deployment reachable by another person or another computer, including a shared network drive or a cloud VM).
 
+**Founder's decision (December 2026), applied everywhere:** no account, no sign-in, no server that receives data.
+Systelia keeps no one's data; Systelia receives, stores and sees none of it. Accounts, sign-in and a hosted service are
+therefore not on the roadmap: they are excluded, not postponed. The "Before hosting" lines are kept only as the
+conditions an institution would have to meet, under its own responsibility, if it ever ran CIO Control on a machine
+that others can reach. The optional Analyst is the one outbound call: off until consent, it sends listed fields to the
+model provider the user configures, with the user's own key, never to Systelia.
+
 ### 1. Front-end
 - **Done:** one self-contained page (`frontend/index.html`, built by `scripts/build_frontend.py` from `frontend/src`):
   no framework, no external request, fonts embedded, English and French catalogues, WCAG AA contrast tested, phone to
@@ -60,7 +67,8 @@ For each dimension: what v1.0 does, what is outside v1.0, and the condition to m
 
 ### 2. API
 - **Done:** a small JSON API in `src/cio_agent/server.py` (standard library `http.server`): run a review, list and open
-  reviews, read and append decisions, Analyst status, consent and generation. JSON only, size limits per request
+  reviews, read and append decisions, Analyst status, consent and generation, and `/api/integrity` (every chain of the
+  workspace, verified on each call). JSON only, size limits per request
   (16 KB for a decision, 30 MB for a run), `Host` and `Origin` must be the local address, no request logging.
 - **Outside v1.0:** a versioned public API, API keys for other systems, webhooks.
 - **Before hosting:** replace the standard-library server by a production server behind TLS; add authentication and
@@ -77,7 +85,7 @@ For each dimension: what v1.0 does, what is outside v1.0, and the condition to m
 
 ### 4. Authentication
 - **Done:** none, by design: the only user is the person at the computer. A decision records a self-declared author.
-- **Outside v1.0:** accounts, single sign-on, roles, segregation of duties.
+- **Outside v1.0:** accounts, single sign-on, roles, segregation of duties: excluded by the founder's decision (above).
 - **Before hosting:** authentication for every request (institution SSO preferred), roles that separate who prepares,
   who decides and who administers, and decision records bound to the authenticated identity.
 
@@ -86,7 +94,7 @@ For each dimension: what v1.0 does, what is outside v1.0, and the condition to m
   (`scripts/build_demo.py`, `dist/demo`) is a static page for Vercel or GitHub Pages: one fictitious review, no server,
   no request (`connect-src 'none'`), files, new review, Analyst and decisions off; the build refuses a run that is not
   synthetic. The GitHub Pages workflow publishes it by manual trigger only; nothing is deployed from this repository.
-- **Outside v1.0:** any hosted deployment.
+- **Outside v1.0:** any hosted deployment of the tool: excluded by the founder's decision; only the static demo, with fictitious data, is published.
 - **Before hosting:** every condition of this section met and reviewed by the institution's security function.
 
 ### 6. Cloud
@@ -136,15 +144,22 @@ For each dimension: what v1.0 does, what is outside v1.0, and the condition to m
 ### 12. Logs
 - **Done:** no request log, by design (nothing about client data is written outside the review folder). What matters is
   journaled: decisions, Control verdicts (codes and positions, not the text), consent, Analyst calls (without client
-  data); each journal is hash-chained and verifiable.
+  data); each journal is hash-chained and verifiable. A local error log, `workspace/logs/cio-control.log`, rotated at
+  five files of 1 MB (`errorlog.py`): event codes, routes, status codes, exception class names and `file.py:line`
+  frames only; each field has a closed shape, so no message, file content, amount, institution or person's name, or key
+  can be written (`tests/test_errorlog.py`). Integrity failures found at start-up are logged by journal and run id.
 - **Outside v1.0:** operational logs, metrics, alerting.
 - **Before hosting:** access and error logs without client data, kept under the institution's retention policy, and
   alerts on failed authentication and on chain verification failures.
 
 ### 13. Recovery
-- **Done:** a review is a folder: copying the workspace folder is a complete backup, and copying it back restores it;
-  journals are verified when read, so a damaged or altered line is reported instead of being trusted; a failed run
-  saves nothing.
-- **Outside v1.0:** automatic backups, point-in-time restore, a recovery runbook tested by the institution.
+- **Done:** `cio-control backup` writes a time-stamped zip of the workspace with a SHA-256 manifest;
+  `cio-control restore ARCHIVE` checks the manifest, every file and every chain in a temporary folder beside the
+  workspace, then replaces the workspace in one rename (never half written; an existing workspace only with `--force`,
+  and it is then kept aside). `cio-control verify`, and `serve` at start-up, verify every chain and name the review of
+  a broken one; the other reviews stay readable (`backup.py`, `integrity.py`; tests in `test_backup.py`,
+  `test_integrity.py`, `test_integrity_ui.py`). A failed run saves nothing. Runbook: README, "Back up your reviews",
+  and docs/INSTALL.md.
+- **Outside v1.0:** automatic or scheduled backups, point-in-time restore, a signed manifest.
 - **Before hosting:** scheduled encrypted backups with a tested restore, defined recovery time and recovery point
   objectives, and the chain heads kept outside the server so that a restore can be checked against them.

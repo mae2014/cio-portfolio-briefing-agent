@@ -1042,7 +1042,7 @@ function resetState(){
 function render(){
   document.body.classList.toggle('is-setup', MODE==='setup');
   if(setupWaiting()){ setupShell(); $('#page').innerHTML = loadingHtml(); moScroll(); return; }
-  if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); moAfterRender(); return; }
+  if(MODE==='setup'){ setupShell(); $('#page').innerHTML = renderSetup(); wireSetup(); moAfterRender(); integrityBar(); return; }
   validate();
   decisionsEnsure();
   analystEnsure();
@@ -1055,6 +1055,7 @@ function render(){
   smAfterRender();
   guideAfterRender(currentRoute);
   moAfterRender();
+  integrityBar();
 }
 /* The language changes words and formats only: no figure, no route, no draft text is lost. */
 function setLang(lang){

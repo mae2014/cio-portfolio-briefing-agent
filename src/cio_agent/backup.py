@@ -1,0 +1,202 @@
+"""Back up and restore a workspace: `cio-control backup` and `cio-control restore <archive>`.
+
+The archive is a zip file named cio-control-backup-<UTC time>.zip. It holds every file of the workspace (saved
+reviews, their settings, decision registers and Control journals, the Analyst journals) except the error log
+(logs/), under ``workspace/``, and ``MANIFEST.json``: format, time, version, and the size and SHA-256 of each file.
+It is written beside the workspace by default, never sent anywhere. It holds client data: keep it like the workspace.
+
+Restore, in this order, and nothing is written to the workspace before the last step:
+1. the manifest is read; the archive must hold exactly the files it lists, under safe relative paths;
+2. every file is extracted into a temporary folder next to the workspace and checked against its size and SHA-256;
+3. every chain of that copy is verified (cio_agent.integrity);
+4. only then the copy replaces the workspace in one rename. An existing workspace is never overwritten without
+   ``force``; with it, the existing workspace is kept aside as ``<workspace>.before-restore-<time>``.
+Any failure removes the temporary folder and leaves the workspace as it was.
+
+The manifest is not signed: it detects an altered or truncated archive, not a forger who rewrites both a file and its
+fingerprint. The hash chains of the journals still reveal an edited register (step 3).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import tempfile
+import zipfile
+import zlib
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+
+from . import __version__
+from .integrity import check_workspace
+
+FORMAT = "cio-control-backup"
+FORMAT_VERSION = 1
+MANIFEST = "MANIFEST.json"
+PREFIX = "workspace/"
+SKIPPED = ("logs",)
+PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}\Z")
+MAX_FILES = 20000
+
+
+class BackupError(RuntimeError):
+    """The backup or the restore is refused; the message says why. Nothing was changed."""
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _stamp(now: datetime | None = None) -> str:
+    return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def _safe(rel: str) -> bool:
+    """A relative path of plain names: no folder above, no absolute path, no drive, no hidden trick."""
+    parts = PurePosixPath(rel).parts
+    return bool(parts) and "\\" not in rel and not rel.startswith("/") and all(PART.match(p) and p not in (".", "..") for p in parts)
+
+
+def _files(workspace: Path) -> list[tuple[str, Path]]:
+    out = []
+    for path in sorted(workspace.rglob("*")):
+        rel = path.relative_to(workspace)
+        if rel.parts[0] in SKIPPED:
+            continue
+        if path.is_symlink():
+            raise BackupError(f"The workspace holds a symbolic link, which is not backed up: {rel.as_posix()}")
+        if path.is_file():
+            if not _safe(rel.as_posix()):
+                raise BackupError(f"A file name cannot be backed up safely: {rel.as_posix()}")
+            out.append((rel.as_posix(), path))
+    return out
+
+
+def backup(workspace: Path, out_dir: Path | None = None, now: datetime | None = None) -> Path:
+    """Write the archive and return its path. A workspace whose chains fail is backed up as it is (it may be the
+    evidence); `cio-control backup` says so, and such an archive is refused at restore."""
+    workspace = Path(workspace)
+    if not workspace.is_dir():
+        raise BackupError(f"There is no workspace at {workspace}")
+    files = _files(workspace)
+    stamp = _stamp(now)
+    manifest = {"format": FORMAT, "formatVersion": FORMAT_VERSION, "created": stamp, "version": __version__,
+                "files": [{"path": rel, "size": path.stat().st_size, "sha256": _sha256(path)} for rel, path in files]}
+    out_dir = Path(out_dir) if out_dir else workspace.resolve().parent / "backups"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / f"cio-control-backup-{stamp}.zip"
+    if target.exists():
+        raise BackupError(f"An archive with this name already exists: {target}")
+    partial = target.with_suffix(".zip.partial")
+    try:
+        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
+            for rel, path in files:
+                z.write(path, PREFIX + rel)
+            z.writestr(MANIFEST, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        for entry, (rel, path) in zip(manifest["files"], files):     # nothing changed while it was read
+            if path.stat().st_size != entry["size"] or _sha256(path) != entry["sha256"]:
+                raise BackupError(f"A file changed during the backup: {rel}. Stop the server and try again")
+        os.replace(partial, target)
+    finally:
+        partial.unlink(missing_ok=True)
+    return target
+
+
+def _read_manifest(z: zipfile.ZipFile) -> list[dict]:
+    try:
+        manifest = json.loads(z.read(MANIFEST).decode("utf-8"))
+    except KeyError:
+        raise BackupError("The archive has no manifest: it is not a CIO Control backup") from None
+    except (ValueError, UnicodeDecodeError):
+        raise BackupError("The manifest is not readable") from None
+    if not isinstance(manifest, dict) or manifest.get("format") != FORMAT or manifest.get("formatVersion") != FORMAT_VERSION:
+        raise BackupError("The archive is not a CIO Control backup of a known format")
+    entries = manifest.get("files")
+    if not isinstance(entries, list) or len(entries) > MAX_FILES:
+        raise BackupError("The manifest does not list the files")
+    for e in entries:
+        if (not isinstance(e, dict) or set(e) != {"path", "size", "sha256"} or not isinstance(e["path"], str) or not _safe(e["path"])
+                or type(e["size"]) is not int or e["size"] < 0 or not isinstance(e["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", e["sha256"])):
+            raise BackupError("The manifest holds an entry that is not valid")
+    listed = [PREFIX + e["path"] for e in entries]
+    names = [i.filename for i in z.infolist()]
+    if len(set(listed)) != len(listed) or len(set(names)) != len(names):
+        raise BackupError("The archive lists a file twice")
+    if set(names) != set(listed) | {MANIFEST}:
+        extra, missing = sorted(set(names) - set(listed) - {MANIFEST}), sorted(set(listed) - set(names))
+        raise BackupError("The archive does not hold exactly the files of its manifest"
+                          + (f"; not listed: {', '.join(extra[:5])}" if extra else "") + (f"; missing: {', '.join(missing[:5])}" if missing else ""))
+    return entries
+
+
+def _extract(z: zipfile.ZipFile, e: dict, temp: Path) -> None:
+    """Extract one listed file into the temporary folder and check its size and fingerprint."""
+    dest = temp.joinpath(*PurePosixPath(e["path"]).parts)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    digest, size = hashlib.sha256(), 0
+    try:
+        with z.open(PREFIX + e["path"]) as src, dest.open("wb") as f:
+            for chunk in iter(lambda: src.read(1 << 20), b""):
+                size += len(chunk)
+                if size > e["size"]:
+                    break
+                digest.update(chunk)
+                f.write(chunk)
+    except (zipfile.BadZipFile, EOFError, zlib.error, ValueError, NotImplementedError):
+        size = -1                                 # damaged compressed data or checksum
+    if size != e["size"] or digest.hexdigest() != e["sha256"]:
+        raise BackupError(f"The archive is altered: {e['path']} does not match its fingerprint; nothing was restored")
+
+
+def restore(archive: Path, workspace: Path, force: bool = False, now: datetime | None = None) -> dict:
+    """Restore the archive into ``workspace``. Returns {workspace, files, reviews, keptAside}. Raises BackupError."""
+    archive, workspace = Path(archive), Path(workspace)
+    if workspace.is_symlink():
+        raise BackupError("The workspace is a symbolic link; restore into a real folder")
+    occupied = workspace.exists() and (not workspace.is_dir() or any(workspace.iterdir()))
+    if occupied and not force:
+        raise BackupError(f"{workspace} already holds files; nothing was replaced. Add --force to replace it "
+                          "(the current workspace is then kept aside, not deleted)")
+    try:
+        z = zipfile.ZipFile(archive)
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise BackupError(f"The archive cannot be opened: {type(exc).__name__}") from None
+    parent = workspace.resolve().parent
+    parent.mkdir(parents=True, exist_ok=True)
+    temp = Path(tempfile.mkdtemp(prefix=".cio-restore-", dir=parent))
+    try:
+        with z:
+            entries = _read_manifest(z)
+            for e in entries:
+                _extract(z, e, temp)
+        state = check_workspace(temp)
+        if not state["ok"]:
+            p = state["problems"][0]
+            where = f" of review {p['review']['id']}" if p["review"] else ""
+            raise BackupError(f"The archive holds a journal that fails verification: {p['file']}{where} ({p['error']}); nothing was restored")
+        kept = None
+        if workspace.exists() or workspace.is_symlink():
+            kept = workspace.with_name(f"{workspace.name}.before-restore-{_stamp(now)}")
+            if kept.exists():
+                raise BackupError(f"{kept} already exists; nothing was replaced")
+            os.replace(workspace, kept)
+        try:
+            os.replace(temp, workspace)
+        except OSError:
+            if kept is not None:
+                os.replace(kept, workspace)   # put the workspace back as it was
+            raise
+        if kept is not None and not any(kept.iterdir()):
+            kept.rmdir()
+            kept = None
+        return {"workspace": workspace, "files": len(entries), "reviews": state["reviews"], "keptAside": kept}
+    finally:
+        if temp.exists():
+            shutil.rmtree(temp, ignore_errors=True)

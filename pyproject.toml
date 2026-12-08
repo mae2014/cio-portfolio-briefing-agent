@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cio-portfolio-briefing-agent"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Auditable, deterministic portfolio exception monitoring and investment-committee briefing"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = ["pandas>=2.0,<3", "PyYAML>=6.0,<7", "pydantic>=2.0,<3"]
 keywords = ["portfolio", "investment-committee", "governance", "risk", "compliance"]
 classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS Independent"]

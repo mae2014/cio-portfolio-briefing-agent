@@ -4,7 +4,32 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.0-rc2] — 2026-12-08
+
+Second release candidate of v1.0 (package version `1.0.0rc2`; not tagged). Founder's decision, applied everywhere: no
+account, no sign-in, no server that receives data; Systelia receives, stores and sees none of anyone's data.
+
 ### Added
+- `cio-control backup`: a time-stamped zip of the workspace (reviews, settings, decision registers, Control and Analyst
+  journals; not the error log) with `MANIFEST.json` (size and SHA-256 of every file), written in `backups/` beside the
+  workspace or `--out`. `cio-control restore ARCHIVE`: checks the manifest, extracts into a temporary folder beside the
+  workspace, checks every fingerprint and every chain, then replaces the workspace in one rename; refuses an altered
+  archive, naming the file; never replaces a workspace that holds files without `--force`, and then keeps it aside
+  as `workspace.before-restore-<time>` (`src/cio_agent/backup.py`, `tests/test_backup.py`).
+- Integrity at start-up: `cio-control serve` verifies every chain (decision registers, Control journals, Analyst call
+  and consent journals); a band on every screen, in English or French, names the review whose register was altered, and
+  every other review opens as usual. `cio-control verify` does the same on the command line, with file and line, and
+  exits with 1 on a failure (`src/cio_agent/integrity.py`, `frontend/src/integrity.js`, `/api/integrity`;
+  `tests/test_integrity.py`, `tests/test_integrity_ui.py`).
+- A local error log, `workspace/logs/cio-control.log`, rotated at five files of 1 MB: event codes, routes, status codes,
+  exception class names and `file.py:line` frames only, each field with a closed shape, so no client file content,
+  amount, institution or person's name, or key can be written (`src/cio_agent/errorlog.py`, `tests/test_errorlog.py`).
+  An unexpected failure answers 500 without detail.
+- `docs/INSTALL.md`: installation for a person who does not write code, macOS and Windows, step by step, in English and
+  French, with troubleshooting (Python too old, port in use, and the rest).
+- README: the demo link (<https://mae2014.github.io/cio-portfolio-briefing-agent/>) and "Systelia receives, stores and
+  sees none of your data." / "Systelia ne reçoit, ne stocke et ne voit aucune de vos données." at the top; a section
+  "Back up your reviews / Sauvegarder vos revues".
 - Public demo, a build separate from the local tool: `scripts/build_demo.py` (`make public-demo`) writes
   `dist/demo/index.html`, its fonts and licences, and `vercel.json`. One fictitious review already open, in English and
   French, with a band "Demo · fictitious data" / "Démo · données fictives" on every screen. Opening a file, a new
@@ -17,6 +42,14 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   ask the host for `/favicon.ico`, which answered 404. Nothing is requested and the content policy is unchanged.
 
 ### Changed
+- `cio-control serve` explains a port already in use (CIO Control already open, or choose `--port`) and exits with 2;
+  it still opens the browser unless `--no-browser` (`tests/test_install.py`).
+- Python 3.11 or later is required (`requires-python`), the versions CI tests; 3.10 was declared but never tested.
+- GitHub Actions on Node 24: `actions/checkout@v7`, `actions/setup-python@v7`, `actions/upload-artifact@v7`,
+  `actions/upload-pages-artifact@v5`, `actions/deploy-pages@v5` (no more "Node.js 20 is deprecated" warning;
+  `tests/test_release_docs.py`).
+- `docs/ARCHITECTURE.md`: the founder's decision; accounts, sign-in and hosting are excluded, not postponed; logs and
+  recovery updated.
 - `scripts/build_frontend.py`: the page is assembled by `assemble()`, shared with the demo build. `frontend/index.html`
   gains `const DEMO = null;` and the branches that the demo uses; the local tool behaves as before.
 - The GitHub Pages workflow (manual) publishes the public demo instead of `frontend/index.html`, which opened on the
