@@ -57,6 +57,7 @@ account, no sign-in, no server that receives data; Systelia receives, stores and
 
 ### Fixed
 - The pre-push hook refused `git push origin --delete …` when the folder held work not committed, and ran `make check` for it, though a deletion sends no code. A push whose refs are all deletions now passes at once; a push that also sends a commit is checked as before (`tests/test_hooks.py`).
+- `tests/test_hooks.py` ran `git init` and `git commit` with the environment of the process that started it. Pushed from a linked worktree, the hook exports `GIT_DIR` to `make check`, so these calls reached the real repository: `core.bare` was set to true and a commit "start" landed on the branch being pushed. Every git call in these tests now runs without the parent's `GIT_*` variables; a regression test points `GIT_DIR` at another repository and checks it is left untouched.
 
 ## [1.0.0-rc1] — 2026-12-03
 
