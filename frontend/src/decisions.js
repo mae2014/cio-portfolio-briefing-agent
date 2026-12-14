@@ -89,9 +89,13 @@ const receiptTime = iso => { const m = String(DB.reporting.cutoffLocal || '').ma
   return `${FMT.moment(iso)}${FX.NB}UTC${m && m[1] !== '+00:00' && m[1] !== '-00:00' ? m[1] : ''}`; };
 function decReceiptHtml() {
   const r = decReceipt(); if (!r) return '';
+  /* Plain by default: the time and Copy receipt; the 12 characters are one click away (Show), so the decision
+     panel keeps no technical identifier until a person asks for it. */
   return `<div class="dec-receipt" data-receipt="${esc(r.text)}"><div class="dec-receipt-h"><span class="k">${tr('ui.register_receipt')}</span>
-      <span data-receipt-line>${tr('ui.receipt_at', { fp: `<span class="mono" translate="no">${esc(r.fingerprint)}</span>`, date: esc(receiptTime(r.recordedAt)) })}</span>
+      <span data-receipt-time>${esc(receiptTime(r.recordedAt))}</span>
       <button class="btn ghost sm" data-copy="${esc(r.text)}" data-copy-what="${esc(tr('ui.register_receipt'))}">${tr('ui.copy_receipt')}</button></div>
+    <details class="dec-receipt-fp"><summary>${tr('ui.show_receipt')}</summary>
+      <span data-receipt-line>${tr('ui.receipt_at', { fp: `<span class="mono" translate="no">${esc(r.fingerprint)}</span>`, date: esc(receiptTime(r.recordedAt)) })}</span></details>
     <p class="note">${tr('ui.receipt_keep')}</p></div>`;
 }
 const decFooterText = () => { const r = decReceipt(); return r ? tr('ui.register_fingerprint_footer', { fp: r.fingerprint, date: receiptTime(r.recordedAt), id: DEC.id }) : ''; };

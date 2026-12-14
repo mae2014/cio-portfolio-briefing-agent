@@ -581,6 +581,7 @@
  "ui.select_a_finding": "Select a finding.",
  "ui.select_a_part_to_open_it": "Select a part to open it.",
  "ui.sent_to_provider_two_calls_at_most": "Sent to {provider}. Two calls at most.",
+ "ui.show_receipt": "Show the receipt",
  "ui.size": "Size",
  "ui.skip_guide": "Skip guide",
  "ui.skip_to_content": "Skip to content",

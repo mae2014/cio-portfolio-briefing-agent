@@ -38,7 +38,7 @@ from .analyst import AnalystError, generate, load_config, payload, sent_fields, 
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
-from .decisions import ChainError, DecisionError, append_decision, parse_request, verify_chain
+from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
 from .formats import LANGUAGES
 from .integrity import check_workspace
 from .providers import Provider, make_provider
@@ -408,6 +408,8 @@ class Handler(BaseHTTPRequestHandler):
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
         except (ValueError, RecursionError):
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Not valid JSON"}
+        except JournalError as exc:
+            status, body = HTTPStatus.CONFLICT, {"ok": False, "error": f"Nothing was recorded: {exc}. See cio-control verify."}
         except ChainError as exc:
             status, body = HTTPStatus.CONFLICT, {"ok": False, "error": f"Nothing was recorded: the decision register fails verification. {exc}"}
         except OSError:

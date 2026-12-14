@@ -581,6 +581,7 @@
  "ui.select_a_finding": "Choisissez un constat.",
  "ui.select_a_part_to_open_it": "Choisissez une partie pour l’ouvrir.",
  "ui.sent_to_provider_two_calls_at_most": "Envoyé à {provider}. Deux appels au plus.",
+ "ui.show_receipt": "Afficher le reçu",
  "ui.size": "Taille",
  "ui.skip_guide": "Passer la visite",
  "ui.skip_to_content": "Aller au contenu",

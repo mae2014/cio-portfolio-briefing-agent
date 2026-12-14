@@ -40,7 +40,12 @@ def test_each_recorded_decision_shows_its_receipt_and_the_note_prints_it(page, w
     first = receipt_of(folder)
     box = page.locator(f"{panel} [data-receipt]")
     assert box.get_attribute("data-receipt") == first["text"] and box.locator("[data-copy]").get_attribute("data-copy") == first["text"]
+    assert not box.locator("[data-receipt-line]").is_visible()                     # plain: the characters are one click away
+    assert first["fingerprint"] not in box.inner_text()
+    box.locator(".dec-receipt-fp summary").click()
+    assert box.locator("[data-receipt-line]").is_visible()
     line = box.locator("[data-receipt-line]").inner_text()
+    assert box.locator("[data-receipt-time]").inner_text() == DATE.search(line).group(0)
     assert line.startswith(first["fingerprint"] + (" at " if lang == "en" else " au ")) and DATE.search(line), line
     history = page.inner_text(f"{panel} [data-dec-seq='1'] .h .mut3")             # same local time as the history
     assert DATE.search(line).group(0) == f"{history}\u00a0UTC+03:00", (line, history)   # the review's cutoff is at +03:00
@@ -50,7 +55,7 @@ def test_each_recorded_decision_shows_its_receipt_and_the_note_prints_it(page, w
     second = receipt_of(folder)
     assert second["fingerprint"] != first["fingerprint"]
     assert page.locator(f"{panel} [data-receipt]").get_attribute("data-receipt") == second["text"]
-    date = DATE.search(page.inner_text(f"{panel} [data-receipt-line]")).group(0)
+    date = page.inner_text(f"{panel} [data-receipt-time]")                        # the panel closes the characters again
 
     page.evaluate("goto('briefing')")
     foot = page.inner_text("#doc [data-reg-foot]")

@@ -7,13 +7,20 @@ record for the same item, and the latest record for an item is the one in force.
 What the chain proves: changing, inserting, reordering or removing a line before the last one is detected.
 What it cannot prove alone: removal of the final lines, a change to the last line that stays valid, or a complete
 rewrite with recomputed hashes. Recording ``head`` outside this computer (for example in the minutes) and passing
-it back as ``expected_head`` closes that gap.
+it back as ``expected_head`` closes that gap (a receipt, cio_agent.receipt).
+
+Each record also carries ``anchors``: the heads of the review's Control journal (controls.jsonl) and of the workspace's
+Analyst call journal (analyst_calls.jsonl) when the decision was recorded. The register thereby commits to both
+journals as they stood then: a receipt of the register also reveals a changed last line or removed final lines in
+them (cio_agent.integrity compares each anchor with the journal). Records written before 1.0.0rc3 have no anchors and
+stay valid.
 
 A record states what a person declared. It approves nothing in the engine output and authorizes no transaction.
 """
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,7 +28,7 @@ from pathlib import Path
 from . import ledger
 from .ledger import GENESIS, ChainError
 
-__all__ = ["GENESIS", "ChainError", "DecisionError", "append_decision", "parse_request", "verify_bytes", "verify_chain"]
+__all__ = ["GENESIS", "ChainError", "DecisionError", "JournalError", "anchors", "append_decision", "parse_request", "verify_bytes", "verify_chain"]
 
 FILENAME = "decisions.jsonl"
 DECISIONS = ("APPROVE", "REJECT", "DEFER", "ESCALATE")
@@ -29,10 +36,16 @@ COMMENT_REQUIRED = frozenset({"REJECT", "DEFER", "ESCALATE"})
 MAX_AUTHOR = 120
 MAX_COMMENT = 2000
 FIELDS = {"seq", "item", "decision", "author", "authorStatus", "recordedAt", "comment", "supersedes", "prev"}
+ANCHORS = ("controls", "analystCalls")
+HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 
 
 class DecisionError(ValueError):
     """The submitted decision is not acceptable (HTTP 400)."""
+
+
+class JournalError(ChainError):
+    """Another journal the decision would anchor fails verification (HTTP 409); nothing is recorded."""
 
 
 def _clean(value: object, name: str, limit: int, *, multiline: bool = False) -> str:
@@ -70,8 +83,11 @@ def parse_request(body: object, item_ids: set[str]) -> dict[str, str]:
 
 
 def _record_problem(rec: object, seq: int, latest: dict[str, int], item_ids: set[str] | None) -> str | None:
-    if not isinstance(rec, dict) or set(rec) != FIELDS:
+    if not isinstance(rec, dict) or set(rec) - {"anchors"} != FIELDS:
         return "unexpected record structure"
+    if "anchors" in rec and not (isinstance(rec["anchors"], dict) and set(rec["anchors"]) == set(ANCHORS)
+                                 and all(isinstance(v, str) and HEX64.match(v) for v in rec["anchors"].values())):
+        return "unexpected anchors"
     if type(rec["seq"]) is not int or rec["seq"] != seq:
         return f"sequence number is not {seq}"
     if not isinstance(rec["item"], str) or (item_ids is not None and rec["item"] not in item_ids):
@@ -105,14 +121,31 @@ def verify_chain(review: Path, item_ids: set[str] | None = None, expected_head: 
     return ledger.verify_file(review / FILENAME, _check(item_ids), expected_head)
 
 
+def anchors(review: Path) -> dict[str, str]:
+    """Current heads of the review's Control journal and of the workspace's Analyst call journal (``review`` is
+    workspace/reviews/<run id>). Raises JournalError if either fails verification: the register never vouches for a
+    journal that is already altered."""
+    from .analyst import verify_calls  # imported here: analyst and control do not depend on this module
+    from .control import verify_journal
+    heads = {}
+    for name, label, state in (("controls", "Control journal", verify_journal(review)),
+                               ("analystCalls", "Analyst call journal", verify_calls(review.parent.parent))):
+        if not state["ok"]:
+            raise JournalError(f"The {label} fails verification ({state['error']})")
+        heads[name] = state["head"]
+    return heads
+
+
 def append_decision(review: Path, request: dict[str, str], item_ids: set[str], now: datetime | None = None) -> dict:
-    """Verify the register, then append one record. Refuses to extend a register that fails verification."""
+    """Verify the register, then append one record with the anchors of the other journals. Refuses to extend a
+    register that fails verification, or to anchor a journal that fails it."""
     def build(earlier: list[dict]) -> dict:
         previous = [r["seq"] for r in earlier if r["item"] == request["item"]]
         return {
             **request, "authorStatus": "SELF_DECLARED",
             "recordedAt": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds"),
             "supersedes": previous[-1] if previous else None,
+            "anchors": anchors(review),
         }
     try:
         return ledger.append(review / FILENAME, build, _check(item_ids))

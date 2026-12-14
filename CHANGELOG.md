@@ -21,6 +21,12 @@ without detection, even in a backup archive with its manifest recomputed, which 
   code 1, and restore writes nothing. The full 64-character fingerprint and capitals are accepted.
 - Data checks → **Check a receipt**: the same comparison from the interface (`/api/integrity?expect=…`), in English
   and French; a mismatch is named even when every chain holds. Off in the public demo.
+- Anchors: each decision now records the heads of its review's Control journal and of the Analyst call journal
+  (`anchors`), and integrity checks that both journals still pass through them. A changed last line or removed final
+  lines in either journal is caught (by the anchor alone, or by the receipt when the decisions were rewritten to
+  re-anchor them), in the workspace and in an archive; `cio-control verify`, `serve` and `restore` report it. A
+  decision is refused (409, nothing recorded) while either journal fails verification. Records written before rc3 have
+  no anchors and stay valid. Tests: `tests/test_anchors.py`.
 - Tests: `tests/test_receipt.py` (last line rewritten and last two lines removed, caught against the receipt in the
   workspace and in an archive with its manifest recomputed; later decisions accepted; malformed receipts; API) and
   `tests/test_receipt_ui.py` (receipt after each decision, note footer, Data checks EN/FR, phone width).
@@ -28,7 +34,8 @@ without detection, even in a backup archive with its manifest recomputed, which 
 ### Changed
 - README, `docs/GOVERNANCE.md` and `docs/ARCHITECTURE.md` state what the chain proves and what it does not: any change
   to a line that another line already follows is detected; the last line and a truncation only against a receipt
-  kept elsewhere (minutes, e-mail). The Control and Analyst journals have no receipt yet: that limit is stated.
+  kept elsewhere (minutes, e-mail). The receipt covers the Control and Analyst call journals up to the last decision;
+  what is recorded after it, and the consent register, are not covered: those limits are stated.
 - `/api/reviews/<id>/decisions` returns the current `receipt`; `/api/integrity` and `check_workspace` return
   `receipts` (empty without `expect`).
 

@@ -88,8 +88,13 @@ model provider the user configures, with the user's own key, never to Systelia.
   `/api/integrity?expect=…` and Data checks. A receipt matches if the register's head after some entry k starts with
   it (entries recorded since are counted), so it never refuses normal growth. 12 characters are 48 bits: enough
   against changes that do not aim at them, not against a forger with large computing means; the full 64 characters
-  are accepted too. The Control journals and the Analyst journals have no receipt in v1.0: their last line and a
-  truncation remain undetected.
+  are accepted too. Each decision also records the heads ("anchors") of its review's Control journal and of the
+  Analyst call journal at that moment; integrity requires every anchor to still be a head that journal passed
+  through. A receipt of the register therefore covers those two journals up to the decision it was taken after:
+  their last line or a truncation is caught by the anchor alone, and a forger who also rewrites the decisions to
+  re-anchor them is caught by the receipt. Lines written to them after the last decision are covered only from the
+  next decision on; the Analyst consent register is not anchored. Records from before rc3 have no anchors and are not
+  compared.
 - **Before hosting:** encrypted storage with access control and backups; every chain head recorded outside the server
   (a WORM store, signed time-stamps) automatically, not only the decision registers by hand.
 

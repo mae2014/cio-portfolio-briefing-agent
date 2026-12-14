@@ -58,7 +58,9 @@ The decision register is hash-chained: a change to any line that another line al
 
 After each recorded decision, the interface shows the register receipt (12 characters of the fingerprint, and the time of the decision); the committee note prints it at its foot. The governance step is human: **write the receipt in the minutes, or send it by e-mail, at the meeting.** Check it later in Data checks or with `cio-control verify --expect <review>=<fingerprint>`, and give it to `restore` when restoring an archive. *Lines removed or rewritten after this receipt* means the register no longer contains the state the committee saw: keep the workspace as it is and compare it with the last backup.
 
-Limits: the 12-character form resists changes that do not aim at it, not a forger with large computing means (the full fingerprint, in Details, is accepted too); the Control journals and the Analyst journals have no receipt in v1.0.
+The same receipt covers the review's Control journal and the Analyst call journal: each decision records where both journals stood when it was made, so removing or rewriting their lines afterwards is detected, and a forger who also rewrites the decisions to hide it no longer matches the receipt.
+
+Limits: the 12-character form resists changes that do not aim at it, not a forger with large computing means (the full fingerprint, in Details, is accepted too). Control verdicts and Analyst calls recorded after the last decision are covered only once another decision is recorded; the Analyst consent register is not covered by the receipt.
 
 ## Confidentiality and retention
 
