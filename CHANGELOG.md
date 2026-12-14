@@ -4,6 +4,34 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+## [1.0.0-rc3] — 2026-12-14
+
+Third release candidate of v1.0 (package version `1.0.0rc3`; not tagged). It closes a gap found by an external check
+of rc2: the last line of a decision register could be changed (*DEFER* into *APPROVE*), or its last lines removed,
+without detection, even in a backup archive with its manifest recomputed, which restored without complaint.
+
+### Added
+- Register receipts (`src/cio_agent/receipt.py`): after each recorded decision the panel shows the first 12
+  characters of the register's head fingerprint and the time of that decision, in English and French, with **Copy
+  receipt** (`<review>=<fingerprint>`); the committee note prints it at its foot (*Register fingerprint: … at …* /
+  *Empreinte du registre : … au …*), on screen and in the exported text.
+- `cio-control verify --expect <review>=<fingerprint>` (repeatable) and `cio-control restore ARCHIVE --expect …`:
+  each receipt is compared with the decision register of its review. A receipt holds if the head after some entry
+  matches it (entries recorded since are counted); otherwise *Lines removed or rewritten after this receipt*, exit
+  code 1, and restore writes nothing. The full 64-character fingerprint and capitals are accepted.
+- Data checks → **Check a receipt**: the same comparison from the interface (`/api/integrity?expect=…`), in English
+  and French; a mismatch is named even when every chain holds. Off in the public demo.
+- Tests: `tests/test_receipt.py` (last line rewritten and last two lines removed, caught against the receipt in the
+  workspace and in an archive with its manifest recomputed; later decisions accepted; malformed receipts; API) and
+  `tests/test_receipt_ui.py` (receipt after each decision, note footer, Data checks EN/FR, phone width).
+
+### Changed
+- README, `docs/GOVERNANCE.md` and `docs/ARCHITECTURE.md` state what the chain proves and what it does not: any change
+  to a line that another line already follows is detected; the last line and a truncation only against a receipt
+  kept elsewhere (minutes, e-mail). The Control and Analyst journals have no receipt yet: that limit is stated.
+- `/api/reviews/<id>/decisions` returns the current `receipt`; `/api/integrity` and `check_workspace` return
+  `receipts` (empty without `expect`).
+
 ## [1.0.0-rc2] — 2026-12-08
 
 Second release candidate of v1.0 (package version `1.0.0rc2`; not tagged). Founder's decision, applied everywhere: no

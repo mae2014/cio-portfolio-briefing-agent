@@ -8,13 +8,15 @@ It is written beside the workspace by default, never sent anywhere. It holds cli
 Restore, in this order, and nothing is written to the workspace before the last step:
 1. the manifest is read; the archive must hold exactly the files it lists, under safe relative paths;
 2. every file is extracted into a temporary folder next to the workspace and checked against its size and SHA-256;
-3. every chain of that copy is verified (cio_agent.integrity);
+3. every chain of that copy is verified (cio_agent.integrity), and each decision register named by a receipt
+   (``expect``, cio_agent.receipt) is compared with it;
 4. only then the copy replaces the workspace in one rename. An existing workspace is never overwritten without
    ``force``; with it, the existing workspace is kept aside as ``<workspace>.before-restore-<time>``.
 Any failure removes the temporary folder and leaves the workspace as it was.
 
 The manifest is not signed: it detects an altered or truncated archive, not a forger who rewrites both a file and its
-fingerprint. The hash chains of the journals still reveal an edited register (step 3).
+fingerprint. The hash chains of the journals still reveal an edited register (step 3), except a changed last line or
+removed final lines: only a receipt kept elsewhere reveals those.
 """
 
 from __future__ import annotations
@@ -155,7 +157,8 @@ def _extract(z: zipfile.ZipFile, e: dict, temp: Path) -> None:
         raise BackupError(f"The archive is altered: {e['path']} does not match its fingerprint; nothing was restored")
 
 
-def restore(archive: Path, workspace: Path, force: bool = False, now: datetime | None = None) -> dict:
+def restore(archive: Path, workspace: Path, force: bool = False, now: datetime | None = None,
+            expect: dict[str, str] | None = None) -> dict:
     """Restore the archive into ``workspace``. Returns {workspace, files, reviews, keptAside}. Raises BackupError."""
     archive, workspace = Path(archive), Path(workspace)
     if workspace.is_symlink():
@@ -176,7 +179,7 @@ def restore(archive: Path, workspace: Path, force: bool = False, now: datetime |
             entries = _read_manifest(z)
             for e in entries:
                 _extract(z, e, temp)
-        state = check_workspace(temp)
+        state = check_workspace(temp, expect)
         if not state["ok"]:
             p = state["problems"][0]
             where = f" of review {p['review']['id']}" if p["review"] else ""

@@ -80,8 +80,18 @@ model provider the user configures, with the user's own key, never to Systelia.
   `controls.jsonl`, `analyst_consent.jsonl` and `analyst_calls.jsonl` are append-only and hash-chained
   (`ledger.py`), written with `fsync` under a lock. A saved review is never overwritten.
 - **Outside v1.0:** a database, encryption at rest by the tool, retention rules, several institutions in one folder.
-- **Before hosting:** encrypted storage with access control and backups; the chain heads recorded outside the server
-  (minutes or a WORM store), since a complete rewrite of a journal is detectable only against a head kept elsewhere.
+- **What the chains prove:** any change to a line that another line already follows. Not a change to the last line
+  that stays valid, nor the removal of the final lines, nor a complete rewrite with new hashes: these are detected
+  only against a head kept elsewhere. For the decision registers that is the receipt (`receipt.py`): the first 12
+  characters of the head and the time of the last decision, shown after each decision and printed at the foot of the
+  committee note, checked by `cio-control verify --expect <review>=<fingerprint>`, `restore … --expect …`,
+  `/api/integrity?expect=…` and Data checks. A receipt matches if the register's head after some entry k starts with
+  it (entries recorded since are counted), so it never refuses normal growth. 12 characters are 48 bits: enough
+  against changes that do not aim at them, not against a forger with large computing means; the full 64 characters
+  are accepted too. The Control journals and the Analyst journals have no receipt in v1.0: their last line and a
+  truncation remain undetected.
+- **Before hosting:** encrypted storage with access control and backups; every chain head recorded outside the server
+  (a WORM store, signed time-stamps) automatically, not only the decision registers by hand.
 
 ### 4. Authentication
 - **Done:** none, by design: the only user is the person at the computer. A decision records a self-declared author.

@@ -52,6 +52,14 @@ stateDiagram-v2
 
 `Approved` is **external future workflow**, not a state that this CLI can create. The workspace can *record* what committee members declare (Approve, Reject, Defer, Escalate) beside a saved review; the author is self-declared, so such a record is neither an authenticated approval nor an authorization, and the run stays `DRAFT_UNAPPROVED`. No output from this repository should be distributed as approved by itself.
 
+### Register receipts
+
+The decision register is hash-chained: a change to any line that another line already follows is detected. **The last line and a truncation are detected only against a receipt kept elsewhere.** A person with access to the folder can turn the last *Defer* into *Approve*, or remove the last decisions, and the file is still a valid chain; a backup archive rebuilt with its manifest would restore without complaint.
+
+After each recorded decision, the interface shows the register receipt (12 characters of the fingerprint, and the time of the decision); the committee note prints it at its foot. The governance step is human: **write the receipt in the minutes, or send it by e-mail, at the meeting.** Check it later in Data checks or with `cio-control verify --expect <review>=<fingerprint>`, and give it to `restore` when restoring an archive. *Lines removed or rewritten after this receipt* means the register no longer contains the state the committee saw: keep the workspace as it is and compare it with the last backup.
+
+Limits: the 12-character form resists changes that do not aim at it, not a forger with large computing means (the full fingerprint, in Details, is accepted too); the Control journals and the Analyst journals have no receipt in v1.0.
+
 ## Confidentiality and retention
 
 Input portfolios, manager reports and exceptions can contain confidential information. Production files must not be committed to Git, copied into unapproved AI services or stored without institution-managed encryption, access controls and retention rules. The included sample is entirely synthetic.

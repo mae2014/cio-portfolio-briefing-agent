@@ -78,9 +78,24 @@ function decPanel(item) {
         <span class="note">${tr('ui.recorded_decisions_cannot_be_edited_a_corr')}</span></div>
       ${DEC.errors[item] ? `<div class="su-err dec-wide" role="alert">${esc(DEC.errors[item])}</div>` : ''}
     </form>`;
-  const head = decOk() && DEC.data.chain.count ? `<p class="note">${tr('ui.register_fingerprint_for_the_minutes_see_d')}</p>` : '';
-  return `${form}${decArt(item)}<div class="dec-h">${tr('ui.decisions_recorded')}</div>${decHistoryHtml(item)}${head}`;
+  return `${form}${decArt(item)}<div class="dec-h">${tr('ui.decisions_recorded')}</div>${decHistoryHtml(item)}${decReceiptHtml()}`;
 }
+/* Receipt of the register: its short head fingerprint and the time of the last decision, to keep outside this computer
+   (minutes, e-mail). Checked later in Data checks or with `cio-control verify --expect`, it reveals a changed last line
+   or removed final lines, which the chain alone cannot. Shown after every recorded decision and at the foot of the note. */
+const decReceipt = () => decOk() && DEC.data.receipt ? DEC.data.receipt : null;
+/* Same local time as the history above it, with its offset named, so the minutes need no other context. */
+const receiptTime = iso => { const m = String(DB.reporting.cutoffLocal || '').match(/([+-]\d{2}:\d{2})$/);
+  return `${FMT.moment(iso)}${FX.NB}UTC${m && m[1] !== '+00:00' && m[1] !== '-00:00' ? m[1] : ''}`; };
+function decReceiptHtml() {
+  const r = decReceipt(); if (!r) return '';
+  return `<div class="dec-receipt" data-receipt="${esc(r.text)}"><div class="dec-receipt-h"><span class="k">${tr('ui.register_receipt')}</span>
+      <span data-receipt-line>${tr('ui.receipt_at', { fp: `<span class="mono" translate="no">${esc(r.fingerprint)}</span>`, date: esc(receiptTime(r.recordedAt)) })}</span>
+      <button class="btn ghost sm" data-copy="${esc(r.text)}" data-copy-what="${esc(tr('ui.register_receipt'))}">${tr('ui.copy_receipt')}</button></div>
+    <p class="note">${tr('ui.receipt_keep')}</p></div>`;
+}
+const decFooterText = () => { const r = decReceipt(); return r ? tr('ui.register_fingerprint_footer', { fp: r.fingerprint, date: receiptTime(r.recordedAt), id: DEC.id }) : ''; };
+
 /* Detail of an exception: one panel per linked review item. */
 function decSections(excId) {
   return DB.reviewQueue.filter(r => r.linked === excId).map(r => `<div class="sec dec" data-dec-panel="${esc(r.id)}">

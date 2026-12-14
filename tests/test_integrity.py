@@ -23,7 +23,7 @@ def ws(tmp_path):
 
 def test_a_sound_workspace_passes(ws, capsys):
     state = check_workspace(ws["ws"])
-    assert state == {"ok": True, "reviews": 2, "journals": 3, "problems": []}
+    assert state == {"ok": True, "reviews": 2, "journals": 3, "problems": [], "receipts": []}
     assert main(["verify", "--workspace", str(ws["ws"])]) == 0
     assert "every chain holds" in capsys.readouterr().out
 

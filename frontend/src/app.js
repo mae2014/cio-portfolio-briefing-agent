@@ -598,7 +598,7 @@ ${list(DB.reviewQueue.map(q=>`${q.id}: ${itemLabel(q)}; ${tr('ui.owner')}: ${own
 
 ## 8. ${S[7][1]}
 ${list([...B.limits, ...B.inputLines, ...B.warnings])}
-`;
+${decFooterText()?`\n---\n${decFooterText()}\n`:''}`;
 }
 function renderBriefing(){
   const B = brief(), F = facts(), vp = DB.validationPolicy, r = DB.reporting, S = BRIEF_SECTIONS();
@@ -687,6 +687,7 @@ function renderBriefing(){
         <div><div class="line"></div>${tr('ui.committee_chair')}</div>
         <div><div class="line"></div>${tr('ui.compliance')}</div>
       </div>
+      ${decFooterText()?`<p class="reg-foot" data-reg-foot>${esc(decFooterText())}</p>`:''}
     </article>
 
     <aside class="rail">
@@ -747,6 +748,7 @@ function renderData(){
         <ul class="bullets"><li>${tr('ui.findings_that_depend_on_it')}: ${DB.exceptions.filter(e=>sourcesOf(e).includes(c.file)).map(e=>`<a href="#" data-goto-exc="${esc(e.id)}">${esc(viewLabel(e))}</a>`).join(', ') || tr('ui.none')}.</li>
           <li>${tr('ui.correct_the_file_and_start_the_review_agai')}</li></ul></div>
     </section>`).join('')}
+    ${receiptCard()}
     <section class="card c12" id="run-source">
       <div class="card-h"><div><div class="card-t">${tr('ui.open_a_saved_review')}</div><div class="card-s">${tr('ui.read_on_this_computer_5_mb_at_most')}</div></div>
         <div class="actions">${SOURCE.kind!=='bundled'&&!SETUP.server?`<button class="btn sm" data-revert>${tr('ui.open_sample')}</button>`:''}<button class="btn primary sm" data-load ${DEMO?'disabled':''}>${tr('ui.choose_file')}</button></div></div>

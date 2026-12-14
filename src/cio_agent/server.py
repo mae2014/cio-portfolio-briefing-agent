@@ -42,6 +42,9 @@ from .decisions import ChainError, DecisionError, append_decision, parse_request
 from .formats import LANGUAGES
 from .integrity import check_workspace
 from .providers import Provider, make_provider
+from .receipt import ReceiptError
+from .receipt import of as receipt_of
+from .receipt import parse as parse_receipt
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
 MAX_FILE_BYTES = 5 * 1024 * 1024
@@ -260,7 +263,7 @@ def decisions_body(folder: Path, items: list[str], expected_head: str | None = N
     state = verify_chain(folder, set(items), expected_head)
     current = {r["item"]: r["seq"] for r in state["records"]} if state["ok"] else {}
     return {"ok": True, "decisions": state["records"], "current": current, "decided": len(current), "total": len(items),
-            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}}
+            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state)}
 
 
 def analyst_body(workspace: Path, provider: Provider | None) -> dict:
@@ -336,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
             self._csp = content_security_policy(html)
             self._send(HTTPStatus.OK, html, "text/html; charset=utf-8")
         elif path == "/api/integrity":
-            self._send(HTTPStatus.OK, {"ok": True, "integrity": check_workspace(self.server.workspace)})
+            self._get_integrity()
         elif path == "/api/health":
             self._send(HTTPStatus.OK, {"ok": True, "engine": __version__, "mode": "local", "files": list(CSV_FILES),
                                        "workspace": str(self.server.workspace)})
@@ -369,6 +372,15 @@ class Handler(BaseHTTPRequestHandler):
         if found is None:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Review not found"})
         return found
+
+    def _get_integrity(self) -> None:
+        """Every chain; with ?expect=<review>=<fingerprint> (repeatable), each receipt is compared too."""
+        try:
+            expect = dict(parse_receipt(v) for v in parse_qs(urlsplit(self.path).query, keep_blank_values=True).get("expect", [])[:20])
+        except ReceiptError as exc:
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+        self._send(HTTPStatus.OK, {"ok": True, "integrity": check_workspace(self.server.workspace, expect)})
 
     def _get_decisions(self, run_id: str) -> None:
         head = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get("head", [None])[-1]
@@ -522,11 +534,17 @@ def print_integrity(state: dict, out=None) -> None:
     out = out or sys.stdout
     if state["ok"]:
         print(f"Verified: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
-        return
-    print(f"VERIFICATION FAILED: {len(state['problems'])} journal(s) altered. The other reviews can be read as usual.", file=out)
-    for p in state["problems"]:
-        where = f", line {p['line']}" if p["line"] else ""
-        print(f"  - {review_name(p['review'])}: {p['file']}{where}: {p['error']}", file=out)
+    else:
+        print(f"VERIFICATION FAILED: {len(state['problems'])} journal(s) altered. The other reviews can be read as usual.", file=out)
+        for p in state["problems"]:
+            where = f", line {p['line']}" if p["line"] else ""
+            print(f"  - {review_name(p['review'])}: {p['file']}{where}: {p['error']}", file=out)
+    for r in state.get("receipts", []):
+        if r["ok"]:
+            since = "no entry recorded since" if not r["since"] else f"{r['since']} entr{'y' if r['since'] == 1 else 'ies'} recorded since"
+            print(f"Receipt {r['review']['id']}={r['fingerprint']}: matches the register after entry {r['entry']} ({since}).", file=out)
+        else:
+            print(f"Receipt {r['review']['id']}={r['fingerprint']}: DOES NOT MATCH. {r['error']}", file=out)
 
 
 def _serve(args) -> int:
@@ -569,13 +587,27 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved (default ./workspace)")
     parser.add_argument("--out", type=Path, help="backup: folder for the archive (default: backups/ beside the workspace)")
     parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
+    parser.add_argument("--expect", action="append", default=[], metavar="REVIEW=FINGERPRINT",
+                        help="verify, restore: a receipt of a decision register (repeatable); it reveals a changed last line "
+                             "or removed final lines, which the chain alone cannot")
     args = parser.parse_args(argv)
     if (args.archive is not None) != (args.command == "restore"):
         parser.error("restore takes one archive; the other commands take none")
+    if args.expect and args.command not in ("verify", "restore"):
+        parser.error("--expect is for verify and restore")
+    try:
+        expect: dict[str, str] = {}
+        for text in args.expect:
+            run_id, fingerprint = parse_receipt(text)
+            if expect.get(run_id, fingerprint) != fingerprint:
+                parser.error(f"two different receipts for review {run_id}")
+            expect[run_id] = fingerprint
+    except ReceiptError as exc:
+        parser.error(str(exc))
     if args.command == "serve":
         return _serve(args)
     if args.command == "verify":
-        state = check_workspace(args.workspace)
+        state = check_workspace(args.workspace, expect)
         print(f"Workspace: {Path(args.workspace).resolve()}")
         print_integrity(state)
         return 0 if state["ok"] else 1
@@ -590,11 +622,12 @@ def main(argv: list[str] | None = None) -> int:
                 print("This archive keeps the workspace as it is; it will be refused at restore until the altered journal is dealt with.", file=sys.stderr)
                 return 1
             return 0
-        result = restore(args.archive, args.workspace, force=args.force)
+        result = restore(args.archive, args.workspace, force=args.force, expect=expect)
     except BackupError as exc:
         print(f"{args.command.capitalize()} refused: {exc}", file=sys.stderr)
         return 1
-    print(f"Restored {result['files']} file(s), {result['reviews']} review(s), into {result['workspace']}; every chain verified.")
+    print(f"Restored {result['files']} file(s), {result['reviews']} review(s), into {result['workspace']}; every chain verified"
+          + (f", {len(expect)} receipt(s) matched." if expect else "."))
     if result["keptAside"]:
         print(f"The previous workspace is kept, unchanged, in {result['keptAside']}")
     return 0
