@@ -123,7 +123,7 @@ def test_changes_not_committed_refuse_the_push(repo, tmp_path, change):
     else:
         (repo / "Makefile").write_text((repo / "Makefile").read_text() + "# edited\n")
         if change == "staged":
-            subprocess.run([*GIT, "add", "Makefile"], cwd=repo, check=True)
+            subprocess.run([*GIT, "add", "Makefile"], cwd=repo, env=clean_env(), check=True)
     done, used = run(repo, tmp_path, system_has_pytest=True)
     assert done.returncode == 1 and used is None
     assert "push refused: the folder has changes that are not committed" in done.stderr
@@ -248,3 +248,18 @@ def test_an_inherited_git_dir_never_reaches_another_repository(tmp_path, monkeyp
     monkeypatch.delenv("GIT_INDEX_FILE")
     assert (git(victim, "rev-parse", "HEAD"), git(victim, "config", "--get", "core.bare")) == before == (before[0], "false")
     assert (built / ".git").is_dir() and git(built, "log", "--format=%s") == "start"
+
+
+def test_staged_fixture_never_changes_parent_index(repo, tmp_path, monkeypatch):
+    victim = make_repo(tmp_path / "parent-repo")
+    index = victim / ".git" / "index"
+    before = index.read_bytes()
+
+    monkeypatch.setenv("GIT_DIR", str(victim / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(victim))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(index))
+
+    test_changes_not_committed_refuse_the_push(repo, tmp_path, "staged")
+
+    assert index.read_bytes() == before
+    assert git(victim, "status", "--porcelain") == ""
