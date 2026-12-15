@@ -5,6 +5,13 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Fixed
+- LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
+  check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,
+  2.007 million becoming 2007000.0000000002). Every monetary boundary now keeps the written decimal or refuses the input by
+  name: CSV amounts, `monitoring.liquidity_floor` in YAML, `liquidity_floor` of `/api/run` (read with exact decimals) and the
+  browser's units, applied to the written digits and undone the same way on reopening. A refused run saves nothing; the
+  floor saved for reopening is the one the engine used. Contract 2.2 unchanged. Tests: `test_liq002_ingestion.py`,
+  `test_liq002_boundaries.py`.
 - LIQ-001 / GAP-01 (audit CIO-001B, FIN-002): cash already below the floor at the data cutoff raised no finding, and stress
   gave it a funding gap of 0, because only the dated forecast rows were compared with the floor. The floor now applies
   from the data cutoff (`rules.opening_position`, `docs/LIQ-001-SPEC.md`). Below it, the opening is:

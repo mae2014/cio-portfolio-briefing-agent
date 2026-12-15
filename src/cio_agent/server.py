@@ -26,6 +26,7 @@ import sys
 import tempfile
 import webbrowser
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -41,6 +42,7 @@ from .consent import consent_state, record_consent, scope_of
 from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
 from .formats import LANGUAGES
 from .integrity import check_workspace
+from .loader import InputError, exact_money
 from .providers import Provider, make_provider
 from .receipt import ReceiptError
 from .receipt import of as receipt_of
@@ -93,6 +95,40 @@ def _number(settings: dict, key: str, default: float | None = None, minimum: flo
     return value
 
 
+MONEY_SETTINGS = ("liquidity_floor",)
+
+
+def _money(settings: dict, key: str) -> float:
+    """An amount of the setup form, checked on the value as written before any conversion (LIQ-002).
+
+    The request body is read with exact decimals, so a JSON number reaches here as written; the browser sends the
+    amount as decimal text. Either is accepted only when a float carries it exactly; otherwise the run is refused and
+    nothing is saved, never rounded."""
+    value = settings.get(key)
+    if isinstance(value, Decimal):
+        written = format(value, "f") if value.is_finite() else str(value)
+    elif isinstance(value, int) and not isinstance(value, bool):
+        written = str(value)
+    elif isinstance(value, float):  # Python callers: what the float holds is exactly what they pass
+        written = repr(value)
+    elif isinstance(value, str):
+        written = value
+    else:
+        raise RequestError(f"Setting must be a number: {key}")
+    try:
+        amount = exact_money(written, f"Setting {key}", minimum=None)
+    except InputError as exc:
+        raise RequestError(str(exc)) from exc
+    if amount < 0:  # the same refusal and message as every other setting below its minimum
+        raise RequestError(f"Setting out of range: {key}")
+    return amount
+
+
+def json_settings(settings: dict) -> dict:
+    """Settings read with exact decimals: amounts keep the written value; other numbers become floats as before."""
+    return {k: v if k in MONEY_SETTINGS or not isinstance(v, Decimal) else float(v) for k, v in settings.items()}
+
+
 def _iso_date(settings: dict, key: str) -> str:
     raw = _text(settings, key)
     try:
@@ -131,7 +167,7 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
         },
         "monitoring": {
             "allocation_watch_buffer_pp": _number(settings, "allocation_watch_buffer_pp", 1.0),
-            "liquidity_floor": _number(settings, "liquidity_floor"),
+            "liquidity_floor": _money(settings, "liquidity_floor"),
             "max_valuation_age_days": int(_number(settings, "max_valuation_age_days", 7, minimum=1)),
             "cash_asset_class": _text(settings, "cash_asset_class", "Cash"),
             "max_asset_class_concentration_pct": _number(settings, "max_asset_class_concentration_pct", 45.0),
@@ -193,7 +229,9 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
             return HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "state": "BLOCKED_DATA_QUALITY", "error": message}
         run = json.loads((out / "run_output.json").read_text(encoding="utf-8"))
         briefing = (out / "briefing.md").read_text(encoding="utf-8")
-        saved = save_review(workspace, run, briefing, settings, files) if workspace else None
+        # the amount saved for reopening is the exact one the engine used (never a Decimal, never re-rounded)
+        kept = {**settings, "liquidity_floor": config["monitoring"]["liquidity_floor"]}
+        saved = save_review(workspace, run, briefing, kept, files) if workspace else None
         return HTTPStatus.OK, {"ok": True, "run": run, "briefing": briefing, "savedTo": saved}
 
 
@@ -505,10 +543,10 @@ class Handler(BaseHTTPRequestHandler):
             self._post_consent(self.rfile.read(length))
             return
         try:
-            body = json.loads(self.rfile.read(length).decode("utf-8"))
+            body = json.loads(self.rfile.read(length).decode("utf-8"), parse_float=Decimal)  # amounts as written (LIQ-002)
             if not isinstance(body, dict) or not isinstance(body.get("settings"), dict) or not isinstance(body.get("files"), dict):
                 raise RequestError("Expected {settings: {...}, files: {...}}")
-            status, result = run_engine(body["settings"], body["files"], self.server.workspace)
+            status, result = run_engine(json_settings(body["settings"]), body["files"], self.server.workspace)
         except (RequestError, ValueError) as exc:
             status, result = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
         self._send(status, result)

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import math
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -123,9 +126,40 @@ def _number(value: Any, field: str) -> float:
     return number
 
 
+YAML_NUMBER_TAGS = ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+
+
+def _yaml_money(text: str, path: tuple[str, ...], value: Any, field: str) -> float:
+    """An amount of the configuration as written in the file (LIQ-002).
+
+    YAML turns `10000000.005` into the nearest float before any check can see it. The scalar's text is read again from
+    the parsed document, for this one key only: the other settings keep YAML's usual meaning. The amount is accepted
+    only when the float carries the written value exactly; otherwise the file is refused, never rounded.
+    """
+    if isinstance(value, bool):
+        raise InputError(f"{field} must be a finite number")
+    node: Any = yaml.compose(text, Loader=yaml.SafeLoader)
+    for key in path:
+        if not isinstance(node, yaml.MappingNode):
+            raise InputError(f"{field} must be a finite number")
+        matches = [v for k, v in node.value if isinstance(k, yaml.ScalarNode) and k.value == key]
+        node = matches[-1] if matches else None  # like safe_load: the last of duplicated keys wins
+    if not isinstance(node, yaml.ScalarNode):
+        raise InputError(f"{field} must be a finite number")
+    written = node.value.strip()
+    if node.tag in YAML_NUMBER_TAGS:
+        # YAML's own number spellings (1_000_000, 1.0e+7) are kept when they denote a decimal exactly.
+        try:
+            written = format(Decimal(written.replace("_", "")), "f")
+        except ArithmeticError as exc:
+            raise InputError(f"{field}: invalid number {node.value!r}; use plain decimal notation") from exc
+    return exact_money(written, field, minimum=None)
+
+
 def load_settings(config_path: Path) -> Settings:
     try:
-        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        text = config_path.read_text(encoding="utf-8")
+        raw = yaml.safe_load(text)
     except (OSError, yaml.YAMLError) as exc:
         raise InputError(f"Cannot read configuration: {exc}") from exc
     if not isinstance(raw, dict):
@@ -140,7 +174,8 @@ def load_settings(config_path: Path) -> Settings:
         raise InputError("report.data_cutoff requires an explicit timezone")
     if governance.get("trading_enabled") is not False:
         raise InputError("governance.trading_enabled must be explicitly false; this tool never trades")
-    floor = _number(_required(monitoring, "liquidity_floor", "monitoring"), "liquidity_floor")
+    floor = _yaml_money(text, ("monitoring", "liquidity_floor"), _required(monitoring, "liquidity_floor", "monitoring"),
+                        "monitoring.liquidity_floor")
     buffer = _number(_required(monitoring, "allocation_watch_buffer_pp", "monitoring"), "allocation_watch_buffer_pp")
     age = _number(_required(monitoring, "max_valuation_age_days", "monitoring"), "max_valuation_age_days")
     concentration = _number(_required(monitoring, "max_asset_class_concentration_pct", "monitoring"), "max_asset_class_concentration_pct")
@@ -200,8 +235,82 @@ def _read_csv(root: Path, name: str) -> pd.DataFrame:
     return frame
 
 
+
+MONETARY_COLUMNS = {
+    ("portfolio", "market_value"),
+    ("liquidity", "expected_inflows"),
+    ("liquidity", "expected_outflows"),
+}
+
+PLAIN_DECIMAL = re.compile(
+    r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
+)
+
+
+def exact_money(
+    raw: str,
+    field: str,
+    minimum: float | None = 0,
+) -> float:
+    """Preserve the written decimal or explicitly refuse it."""
+    if not isinstance(raw, str):
+        raise InputError(f"{field}: invalid number")
+
+    raw = raw.strip()
+    shown = raw if len(raw) <= 120 else raw[:120] + "..."
+
+    if raw.lower() in {
+        "", "nan", "inf", "+inf", "-inf",
+        "infinity", "+infinity", "-infinity",
+    }:
+        raise InputError(
+            f"{field}: missing or infinite number"
+        )
+
+    if not PLAIN_DECIMAL.fullmatch(raw):
+        raise InputError(
+            f"{field}: invalid number {shown!r}; "
+            "use plain decimal notation"
+        )
+
+    original = Decimal(raw)
+    converted = float(raw)
+
+    if not math.isfinite(converted):
+        raise InputError(
+            f"{field}: missing or infinite number"
+        )
+
+    if minimum is not None and original < Decimal(str(minimum)):
+        raise InputError(
+            f"{field}: values must be >= {minimum}; "
+            f"received {shown}"
+        )
+
+    if Decimal(repr(converted)) != original:
+        raise InputError(
+            f"{field}: {shown} cannot be represented "
+            "without changing its decimal value"
+        )
+
+    return converted
+
+
 def _numeric(frame: pd.DataFrame, name: str, columns: list[str], minimum: float | None = None) -> None:
     for column in columns:
+        if (name, column) in MONETARY_COLUMNS:
+            parsed = [
+                exact_money(
+                    raw,
+                    f"{name}.{column}, row {row}",
+                    minimum,
+                )
+                for row, raw in enumerate(frame[column], start=2)
+            ]
+            frame[column] = pd.Series(
+                parsed, index=frame.index, dtype=float
+            )
+            continue
         try:
             parsed = pd.to_numeric(frame[column], errors="raise")
         except (ValueError, TypeError) as exc:

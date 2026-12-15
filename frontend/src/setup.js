@@ -65,7 +65,7 @@ async function setupProbe() {
       keep.forEach(k => { if (last.settings && last.settings[k] != null) SETUP.s[k] = last.settings[k]; });
       if (last.settings?.committee_date >= isoDay(new Date())) SETUP.s.committee_date = last.settings.committee_date;   // the committee already set stays the one shown
       const unit = FLOOR_UNITS.includes(+last.settings?.floor_unit) ? +last.settings.floor_unit : 1;   // saved before units existed: the full amount
-      if (SETUP.s.liquidity_floor !== '') { SETUP.s.floor_unit = unit; SETUP.s.liquidity_floor = +SETUP.s.liquidity_floor / unit; }
+      if (SETUP.s.liquidity_floor !== '') { SETUP.s.floor_unit = unit; SETUP.s.liquidity_floor = decScale(SETUP.s.liquidity_floor, -unitPower(unit)) ?? +SETUP.s.liquidity_floor / unit; }
       if (MODE === 'setup' && !SETUP.fresh) { await openReview(last.id); SETUP.checked = true; if (MODE === 'setup') render(); return; }
     }
   }
@@ -150,7 +150,7 @@ function setupFileRow(x) {
 
 function renderSetup() {
   const s = SETUP.s, n = Object.values(SETUP.files).filter(x => !x.err).length;
-  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && +s.liquidity_floor >= 0 && (!odd || s.floor_ok);
+  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && floorText() !== null && (!odd || s.floor_ok);
   const ready = n === 5 && formOk && SETUP.server && !SETUP.running;
   const field = (k, l, type = 'text', extra = '') => `<label class="su-field"><span>${l}</span><input name="${k}" type="${type}" value="${esc(s[k])}" ${extra}></label>`;
   return `
@@ -259,7 +259,21 @@ function setupTemplate(f) {
 /* The cash floor is typed with its unit and shown in full words before the run; an amount far from the portfolio
    (below 0.1 % of the portfolio, or above the whole portfolio) must be confirmed. The engine receives the full amount. */
 const FLOOR_UNITS = [1, 1e6, 1e9];   // the unit is chosen before the amount, in the field just before it
-const floorAmount = () => +SETUP.s.liquidity_floor * (+SETUP.s.floor_unit || 1);
+/* LIQ-002: the unit is applied to the written digits, not by a binary multiplication (2.007 × 1e6 is
+   2007000.0000000002 in floating point; the floor must be exactly 2007000). Returns the scaled plain decimal text,
+   or null when the text is not a plain non-negative decimal. A negative power scales down (reopening a saved review). */
+function decScale(text, exp) {
+  const m = /^\s*\+?(\d*)(?:\.(\d*))?\s*$/.exec(String(text ?? ''));
+  if (!m || !(m[1] + (m[2] || ''))) return null;
+  let digits = m[1] + (m[2] || ''), point = m[1].length + exp;
+  if (point < 0) { digits = '0'.repeat(-point) + digits; point = 0; }
+  if (point > digits.length) digits += '0'.repeat(point - digits.length);
+  const int = digits.slice(0, point).replace(/^0+(?=\d)/, '') || '0', frac = digits.slice(point).replace(/0+$/, '');
+  return frac ? `${int}.${frac}` : int;
+}
+const unitPower = u => FLOOR_UNITS.includes(+u) ? Math.round(Math.log10(+u)) : 0;
+const floorText = () => decScale(SETUP.s.liquidity_floor, unitPower(SETUP.s.floor_unit));   // what the engine receives
+const floorAmount = () => { const t = floorText(); return t === null ? NaN : Number(t); };
 function portfolioTotal() {
   const f = SETUP.files['portfolio.csv']; if (!f || f.err) return null;
   const lines = f.text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim()), head = lines[0].split(',').map(h => h.trim()), k = head.indexOf('market_value');
@@ -282,7 +296,7 @@ function floorLine() {
 }
 async function setupRun() {
   const s = SETUP.s;
-  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorAmount() };
+  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText() };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });

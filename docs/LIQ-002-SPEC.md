@@ -1,6 +1,7 @@
 # LIQ-002 — Exact amount ingestion: minimal specification (not implemented)
 
-Status: prepared on 15 Dec 2026, to start only after LIQ-001 is integrated and validated. Closes GAP-09.
+Status: step 1 (LIQ-002a) implemented on `fix/liq-002`, 15 Dec 2026, after LIQ-001 reached `main` (`69581bb`). Closes GAP-09 for
+every amount the engine reads (CSV, configuration, setup form). Step 2 not started.
 
 ## 1. Problem
 
@@ -51,6 +52,24 @@ Properties:
   - negative, `1e3` and `1,000`;
   - the GAP-09 random sample, with 0 silent alterations;
   - one end-to-end refusal through the server.
+
+## 3a. Scope extension, approved by the owner on 15 Dec 2026: every monetary boundary
+
+The first version of this specification covered the CSV amounts only. The cash floor reaches the engine by three other
+paths, each with its own lossy conversion. They follow the same rule (the written decimal is carried exactly or the
+input is refused by name), and nothing else changes: contract 2.2, the rules, the export and the validators are untouched.
+
+| Boundary | Lossy step before LIQ-002 | Now | Code |
+| --- | --- | --- | --- |
+| CSV amounts (`market_value`, `expected_inflows`, `expected_outflows`) | `pd.to_numeric` (not correctly rounded above 15 digits) | `exact_money` on the cell text; row-specific message | `loader._numeric` |
+| YAML `monitoring.liquidity_floor` | `yaml.safe_load` gives a float before any check | the scalar's text is read from the composed document, for this key only (YAML spellings `1_000_000` and `1.0e+7` kept when exact; `.inf`, `.nan`, hex, booleans refused); other keys keep YAML's meaning | `loader._yaml_money` |
+| `/api/run` `settings.liquidity_floor` | `json.loads` gives a float | the body is read with `parse_float=Decimal`; the floor is checked as written, a JSON number or decimal text; other numbers become floats as before. Non-finite, malformed, negative and non-preservable values are refused (400) before anything is written | `server._money`, `server.json_settings` |
+| Browser setup form (unit: units, millions, billions) | `+amount * unit`: 2.007 × 10⁶ = 2007000.0000000002 | `decScale` moves the decimal point on the written digits; the form sends decimal text (`"2007000"`); reopening a saved review scales down the same way (2007000 in millions is 2.007) | `frontend/src/setup.js` |
+| Saved `settings.json` | the request's value | the exact float the engine used, so reopening shows what was classified | `server.run_engine` |
+
+Classification is unchanged and exact: cash equal to the floor is OK; one cent below is CONSTRAINT; no epsilon.
+Tests: `tests/test_liq002_ingestion.py` (CSV, 53) and `tests/test_liq002_boundaries.py` (YAML, HTTP end to end with
+refusal and persistence, browser scaling and reopening, 45).
 
 ## 4. Step 2 (LIQ-002b): direct `Decimal` ingestion. Target architecture
 
