@@ -22,17 +22,18 @@ flowchart LR
 | Engine (`src/cio_agent`) | Input validation (primary, fail closed), every financial calculation, the briefing, the audit record | Know anything about the interface |
 | Export (`export.py`) | Serializing what the engine computed into the contract; refusing if the recomputed exceptions differ from the audit record | Add, infer or rate anything. Fields the engine does not produce are `null` (e.g. `severity` of an allocation breach) |
 | Contract (`contract/`) | Structure, 14 hard rules and 6 warnings; input age recomputed from timestamps against the run's own freshness limit | Prove provenance; recompute input hashes (it never sees the CSVs) |
-| Interface (`frontend/`) | Display, the same 20 rules re-run in the browser (`src/contract_rules.js`), import of another `run_output.json` | Compute financial results; approve, trade or edit anything |
+| Interface (`frontend/`) | Display, the same 22 rules re-run in the browser (`src/contract_rules.js`), import of another `run_output.json` | Compute financial results; approve, trade or edit anything |
 
 ## Mapping from engine results
 
 | Engine result | Export | Notes |
 | --- | --- | --- |
 | `rules.allocations` | `policy[]`, `concentration[]` | Weights unrounded (6 decimals); status and drift exactly as computed |
-| `rules.liquidity_outlook` | `liquidity[]` | Cumulative projected cash in the configured currency against `liquidity_floor` |
-| `rules.collect_exceptions` (= audit `exceptions`) | `exceptions[]`, same order | One record per audit entry; IDs `ALLOC-*`, `CONC-*`, `LIQ-<date>`, compliance IDs as supplied, `MGR-*` |
+| `rules.liquidity_outlook` | `liquidity[]` | Cumulative projected cash in the configured currency against `liquidity_floor`, added and compared in exact decimals |
+| `rules.opening_position` | `liquidityOpening` (required from 2.2) | Cash at the data cutoff against the floor; C15 checks it is the start of `liquidity[]` and the cash sleeve's market value; C07/C14 replay 2.2 trajectories exactly |
+| `rules.collect_exceptions` (= audit `exceptions`) | `exceptions[]`, same order | One record per audit entry; IDs `ALLOC-*`, `CONC-*`, `LIQ-OPENING`, `LIQ-<date>`, compliance IDs as supplied, `MGR-*` |
 | `briefing.decision_items` (§7 of the briefing) | `reviewQueue[]` | Each item linked to the finding it concerns |
-| `stress.liquidity_stress` | `liquidityStress[]` (2.1, optional) | Full path per scenario; C14 re-derives it from `liquidity[]` |
+| `stress.liquidity_stress` | `liquidityStress[]` (2.1, optional) | Full path per scenario; C14 re-derives it from `liquidity[]`, the opening point included from 2.2 |
 | Manifest + audit hashes | `inputs[]`, `manifest` | `sha256Verified` is true only because the engine matched each file to its declaration |
 | Audit folder | `runs[]` | All records, newest first, including blocked runs |
 

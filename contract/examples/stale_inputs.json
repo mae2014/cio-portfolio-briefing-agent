@@ -1,5 +1,5 @@
 {
-  "contractVersion": "2.1.0",
+  "contractVersion": "2.2.0",
   "reporting": {
     "institution": "Illustrative Investment Office (synthetic)",
     "period": "2026-11-09 to 2026-11-13",
@@ -157,6 +157,14 @@
       "note": "Projected distribution and fees"
     }
   ],
+  "liquidityOpening": {
+    "asOf": "2026-11-13",
+    "cash": 6000000.0,
+    "floor": 5000000.0,
+    "status": "OK",
+    "shortfall": 0.0,
+    "assetClass": "Cash"
+  },
   "liquidityStress": [
     {
       "name": "Capital calls +50%",

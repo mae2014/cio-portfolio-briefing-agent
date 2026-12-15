@@ -189,3 +189,65 @@ def test_first_visit_guide_opens_only_on_demand_closes_and_stays_closed(browser)
     assert page.is_visible("#prep") and page.is_visible("#liq-chart")
     assert errors == []
     ctx.close()
+
+
+def test_an_opening_below_the_floor_is_shown_as_the_lowest_cash(browser, tmp_path):
+    """LIQ-001 (FIN-002): cash already below the floor at the data cutoff is the low point and a Liquidity finding."""
+    from test_liquidity_opening import FILES, SETTINGS
+
+    from cio_agent.server import run_engine
+    status, body = run_engine(SETTINGS, FILES)
+    assert status == 200, body
+    data = body["run"]
+    path = tmp_path / "run_output.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    page, errors = open_page(browser)
+    assert not import_file(page, path), page.inner_text("#err-list")
+    page.click('[data-nav="overview"]')
+    floor = data["validationPolicy"]["liquidityFloor"]
+    assert page.locator(".stat .v").all_inner_texts()[1] == money_m(data["liquidityOpening"]["cash"], floor)
+    assert page.locator("[data-prep-liq] .dot.crit").count() == 1
+    page.click('[data-nav="exceptions"]')
+    ids = page.locator(".ri").evaluate_all("els => els.map(e => e.dataset.exc)")
+    assert "LIQ-OPENING" in ids and ids == [e["id"] for e in data["exceptions"]]
+    assert errors == []
+    page.close()
+
+
+def test_a_file_older_than_22_says_the_opening_was_not_checked(browser, tmp_path):
+    """LIQ-001: a 2.1 run has no opening test; the cash figure says so instead of passing for checked."""
+    d = json.loads((ROOT / "contract" / "examples" / "valid_with_findings.json").read_text(encoding="utf-8"))
+    d.pop("liquidityOpening")
+    d["contractVersion"] = "2.1.0"
+    path = tmp_path / "run_21.json"
+    path.write_text(json.dumps(d), encoding="utf-8")
+    page, errors = open_page(browser)
+    assert not import_file(page, path), page.inner_text("#err-list")
+    page.click('[data-nav="overview"]')
+    assert page.locator("[data-prep-liq] [data-opening-unchecked]").inner_text() == "opening not checked"
+    page.close()
+    page, errors2 = open_page(browser)                            # the bundled 2.2 run carries no such mark
+    page.click('[data-nav="overview"]')
+    assert page.locator("[data-opening-unchecked]").count() == 0
+    assert errors == [] and errors2 == []
+    page.close()
+
+
+def test_the_chart_start_point_opens_the_opening_finding(browser, tmp_path):
+    """LIQ-001R (idea from package A): a start point below the floor leads to LIQ-OPENING, like any dated point."""
+    from test_liquidity_opening import FILES, SETTINGS
+
+    from cio_agent.server import run_engine
+    run = run_engine(SETTINGS, FILES)[1]["run"]
+    path = tmp_path / "opening_breach.json"
+    path.write_text(json.dumps(run), encoding="utf-8")
+    page, errors = open_page(browser)
+    assert not import_file(page, path), page.inner_text("#err-list")
+    page.click('[data-nav="overview"]')
+    hit = page.locator('.lc-s:not(.off) .lc-hit[data-lc-period="opening"]')
+    assert hit.count() >= 1
+    hit.last.click()                                              # the four series share the start point; the forecast is on top
+    page.wait_for_function("currentRoute === 'exceptions'")
+    assert page.evaluate("EXC_STATE.sel") == "LIQ-OPENING"
+    assert errors == []
+    page.close()

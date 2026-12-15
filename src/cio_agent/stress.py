@@ -4,13 +4,19 @@ Each configured scenario multiplies every expected outflow and cuts every expect
 percentage, starting from the same cash balance as ``rules.liquidity_outlook``. Nothing is
 probabilistic, nothing is inferred, and market liquidity of non-cash assets is not modelled.
 With a multiplier of 1 and a haircut of 0 the path is identical to the base projection.
+
+The opening balance (at the data cutoff) is part of the path for the lowest point, the first breach and the
+funding gap: a balance already below the floor is a gap before any flow is stressed. The opening is reported cash and
+is never stressed. Flows, products and comparisons are exact decimals (``rules.EXACT``, LIQ-001-SPEC §3).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from decimal import Decimal
 
 from .loader import Inputs, StressScenario
+from .rules import EXACT, below_floor, exact, opening_cash, opening_position
 
 
 @dataclass(frozen=True)
@@ -34,24 +40,29 @@ class StressResult:
 
 
 def starting_cash(inputs: Inputs) -> float:
-    cash_row = inputs.portfolio.loc[inputs.portfolio.asset_class == inputs.settings.cash_asset_class]
-    return float(cash_row.iloc[0].market_value)
+    return opening_cash(inputs)
 
 
 def run_scenario(inputs: Inputs, scenario: StressScenario) -> StressResult:
-    floor = inputs.settings.liquidity_floor
-    keep = 1 - scenario.inflow_haircut_pct / 100
-    cash = starting_cash(inputs)
+    floor = exact(inputs.settings.liquidity_floor)
+    keep = EXACT.subtract(Decimal(1), EXACT.divide(exact(scenario.inflow_haircut_pct), Decimal(100)))
+    mult = exact(scenario.outflow_multiplier)
+    opening = opening_position(inputs)
+    cash = exact(starting_cash(inputs))
+    points = [(cash, opening.as_of)]                       # the opening point, then one per forecast date
     path = []
     for row in inputs.liquidity.sort_values("period").itertuples(index=False):
-        inflows = float(row.expected_inflows) * keep
-        outflows = float(row.expected_outflows) * scenario.outflow_multiplier
-        net = inflows - outflows
-        cash += net
-        path.append(StressStep(row.period, inflows, outflows, net, cash, "CONSTRAINT" if cash < floor else "OK"))
-    lowest = min(path, key=lambda step: (step.projected_cash, step.period))
-    breach = next((step.period for step in path if step.status == "CONSTRAINT"), None)
-    return StressResult(scenario, path, lowest.projected_cash, lowest.period, breach, max(0.0, floor - lowest.projected_cash))
+        inflows = EXACT.multiply(exact(row.expected_inflows), keep)
+        outflows = EXACT.multiply(exact(row.expected_outflows), mult)
+        net = EXACT.subtract(inflows, outflows)
+        cash = EXACT.add(cash, net)
+        points.append((cash, row.period))
+        path.append(StressStep(row.period, float(inflows), float(outflows), float(net), float(cash),
+                               "CONSTRAINT" if below_floor(cash, floor) else "OK"))
+    low_cash, low_period = min(points, key=lambda p: (p[0], p[1]))   # ties: the earlier point, the opening first
+    breach = next((period for value, period in points if below_floor(value, floor)), None)
+    gap = EXACT.subtract(floor, low_cash) if below_floor(low_cash, floor) else Decimal(0)
+    return StressResult(scenario, path, float(low_cash), low_period, breach, float(gap))
 
 
 def liquidity_stress(inputs: Inputs) -> list[StressResult]:

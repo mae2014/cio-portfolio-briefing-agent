@@ -231,8 +231,10 @@ function facts(){
   const allocBreaches = DB.policy.filter(p=>p.status==='BREACH');
   const watch = DB.policy.filter(p=>p.status==='WATCH');
   const concBreaches = DB.policy.filter(p=>p.concentrationStatus==='BREACH');
-  const constraints = DB.liquidity.filter(l=>l.status==='CONSTRAINT');
-  const lowest = [...DB.liquidity].sort((a,b)=>a.projectedCash-b.projectedCash)[0];
+  /* from contract 2.2 the cash at the data cutoff is tested against the floor too: it opens the forecast */
+  const o = DB.liquidityOpening, opening = o ? [{period:o.asOf, projectedCash:o.cash, status:o.status, opening:true}] : [];
+  const constraints = [...opening, ...DB.liquidity].filter(l=>l.status==='CONSTRAINT');
+  const lowest = [...opening, ...DB.liquidity].sort((a,b)=>a.projectedCash-b.projectedCash)[0];
   const compliance = ex.filter(e=>e.category==='Compliance');
   const highCompliance = compliance.filter(e=>e.materiality==='HIGH');
   const managers = ex.filter(e=>e.category==='Manager Oversight');
@@ -328,7 +330,7 @@ function indicators(F){
   const stat = (k, attr, dot, l, v, line, id) => `<button class="stat ${k===next?'next':''}" ${attr}><span class="l"><span class="dot ${dot}"></span>${l}</span><span class="v">${v}</span><span class="x" ${id?`id="${id}"`:''}>${line}</span></button>`;
   return `<section class="stats decide" id="prep" aria-label="${esc(tr('ui.committee_preparation'))}">
     ${stat(0, ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"', F.ex.length?'warn':'ok', tr('ui.open_findings'), FMT.count(F.ex.length), findLine)}
-    ${stat(1, 'data-prep-liq', F.constraints.length?'crit':'ok', tr('ui.lowest_projected_cash'), esc(moneyM(F.lowest.projectedCash)), cashLine + (liqProvisional()?` <span class="t-warn">${tr('ui.provisional_2')}</span>`:''))}
+    ${stat(1, 'data-prep-liq', F.constraints.length?'crit':'ok', tr('ui.lowest_projected_cash'), esc(moneyM(F.lowest.projectedCash)), cashLine + (liqProvisional()?` <span class="t-warn">${tr('ui.provisional_2')}</span>`:'') + (DB.liquidityOpening?'':` <span class="t-warn" data-opening-unchecked>${tr('ui.opening_not_checked')}</span>`))}
     ${stat(2, decAttr, 'info', tr('ui.decisions'), decV, decLine, 'dec-progress')}
   </section>`;
 }

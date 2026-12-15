@@ -143,3 +143,20 @@ def test_no_edit_or_delete_method(review, method):
     conn.request(method, review[1], headers={"Host": f"127.0.0.1:{review[0]}"})
     assert conn.getresponse().status == 501
     conn.close()
+
+
+@pytest.mark.parametrize("journal", ["controls", "analyst_calls"])
+def test_a_corrupted_journal_the_decision_would_anchor_answers_409_and_records_nothing(review, journal):
+    """AUD-020: JournalError (a ChainError, not a ValueError) reaches its own 409 handler through the real API, and the
+    decision register is left byte for byte as it was."""
+    port, path, folder, _, _ = review
+    assert call(port, "POST", path, OK)[0] == 201
+    register = (folder / "decisions.jsonl").read_bytes()
+    target = folder / "controls.jsonl" if journal == "controls" else folder.parent.parent / "analyst_calls.jsonl"
+    target.write_bytes(b"not a journal line\n")
+    status, body = call(port, "POST", path, {**OK, "decision": "REJECT", "comment": "Corrected"})
+    label = "Control journal" if journal == "controls" else "Analyst call journal"
+    assert status == 409 and not body["ok"] and body["error"].startswith(f"Nothing was recorded: The {label} fails verification"), body
+    assert (folder / "decisions.jsonl").read_bytes() == register
+    status, body = call(port, "GET", path)
+    assert status == 200 and len(body["decisions"]) == 1 and body["chain"]["ok"]

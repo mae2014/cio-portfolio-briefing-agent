@@ -3,7 +3,7 @@
    Mirrors contract/validate_contract.py: same rule IDs, wording, tolerances and verdicts.
    A change here must be made there, and the reverse.
    ============================================================ */
-const CONTRACT_VERSION = '2.1.0';
+const CONTRACT_VERSION = '2.2.0';
 const sevRank = {CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3};
 /* Strict: "YYYY-MM-DD HH:MM[:SS] UTC" or ...Z, same pattern as the Python validator */
 const parseTs = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:UTC|Z)$/); if(!m) return null; const t = Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)); const d = new Date(t); return (d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3] && +m[4]<24 && +m[5]<60) ? t : null; };
@@ -34,7 +34,9 @@ function checkInputs(d){
 
 /* ---------- contract shape (mirrors SHAPE in contract/validate_contract.py) ---------- */
 const OPT = 'opt', NUL = 'nul';
-const OPTIONAL_BLOCKS = ['liquidityStress'];   /* added in 2.1; absent in 2.0 files and when no scenario is configured */
+/* liquidityStress: added in 2.1, absent in 2.0 files and when no scenario is configured.
+   liquidityOpening: added in 2.2 (cash at the data cutoff tested against the floor), absent in earlier files. */
+const OPTIONAL_BLOCKS = ['liquidityStress', 'liquidityOpening'];
 const SHAPE = {
   reporting:{_:'object', f:{period:'string', asOf:'string', cutoff:'string', engineVersion:'string', runId:'string', currency:'string', committeeDate:'string',
     institution:['string',OPT], datasetId:['string',OPT], policyVersion:['string',NUL], sourceVerifiedClaim:['boolean',OPT], totalMarketValue:['number',OPT]}},
@@ -50,9 +52,13 @@ const SHAPE = {
   runs:{_:'array', f:{id:'string', status:'string', engine:'string', findings:'number', approval:'string', briefingHash:'string', started:'string', errors:'number',
     period:['string',OPT], dataset:['string',OPT], reviewItems:['number',OPT], manifest:['string',OPT], artifact:['string',OPT], errorDetail:['string',OPT]}},
   liquidityStress:{_:'array', f:{name:'string', outflowMultiplier:'number', inflowHaircutPct:'number', startingCash:'number', path:'array',
-    lowestCash:'number', lowestPeriod:'string', firstBreach:['string',NUL], fundingGap:'number', description:['string',OPT]}}
+    lowestCash:'number', lowestPeriod:'string', firstBreach:['string',NUL], fundingGap:'number', description:['string',OPT]}},
+  liquidityOpening:{_:'object', f:{asOf:'string', cash:'number', floor:'number', status:'string', shortfall:'number', assetClass:'string'}}
 };
 const typeOf = v => Array.isArray(v) ? 'array' : v===null ? 'null' : typeof v;
+const contractMinor = d => { const p = String(d.contractVersion||'').split('.'); return p.length===3 && /^\d+$/.test(p[1]) ? +p[1] : null; };
+/* liquidityOpening is optional only in files older than 2.2; a 2.2+ file without it is incomplete, not a pass */
+const openingRequired = d => { const m = contractMinor(d); return m!==null && m>=2; };
 function checkSchema(d){
   const errs = [];
   if(typeOf(d)!=='object') return [{p:'$', m:'Top level must be a JSON object'}];
@@ -60,7 +66,7 @@ function checkSchema(d){
   if(String(d.contractVersion||'').split('.')[0] !== major) errs.push({p:'contractVersion', m:`Expected major version ${major}, got ${JSON.stringify(d.contractVersion)}`});
   for(const [k,spec] of Object.entries(SHAPE)){
     const v = d[k];
-    if(OPTIONAL_BLOCKS.includes(k) && v==null) continue;
+    if(OPTIONAL_BLOCKS.includes(k) && v==null){ if(k==='liquidityOpening' && openingRequired(d)) errs.push({p:k, m:'Missing (required from contract 2.2)'}); continue; }
     if(typeOf(v)!==spec._){ errs.push({p:k, m:`Expected ${spec._}`}); continue; }
     const rows = spec._==='array' ? v : [v];
     rows.forEach((row,i)=>{
@@ -92,20 +98,106 @@ function engineAllocStatus(p, buffer){              /* same comparison as cio_ag
   if(w <= lo + buffer + 1e-9 || w >= hi - buffer - 1e-9) return 'WATCH';
   return 'OK';
 }
+/* strict comparison of the exported doubles (files older than 2.2) */
+const below = (cash, floor) => cash < floor;
+/* ---------- exact replay of the liquidity trajectory (contract 2.2+, LIQ-001-SPEC P7) ----------
+   Mirrors contract/validate_contract.py. A number's shortest round-trip text (String(x), the same digits as Python's
+   repr) is the exact decimal the engine computed from; BigInt keeps every sum and product exact, and Number(text) is the
+   one correctly rounded conversion back to a double. No tolerance: a contradiction of any size is reported. */
+const X = v => { let t = String(v), e = 0; const neg = t[0]==='-'; if(neg) t = t.slice(1);
+  const k = t.search(/e/i); if(k>=0){ e = +t.slice(k+1); t = t.slice(0,k); }
+  const dot = t.indexOf('.'); if(dot>=0){ e -= t.length-dot-1; t = t.slice(0,dot)+t.slice(dot+1); }
+  const m = BigInt(t); return {m: neg ? -m : m, e}; };
+const xAlign = (a,b) => { const e = Math.min(a.e,b.e); return [a.m*10n**BigInt(a.e-e), b.m*10n**BigInt(b.e-e), e]; };
+const xAdd = (a,b) => { const [p,q,e] = xAlign(a,b); return {m:p+q, e}; };
+const xSub = (a,b) => { const [p,q,e] = xAlign(a,b); return {m:p-q, e}; };
+const xMul = (a,b) => ({m:a.m*b.m, e:a.e+b.e});
+const xLess = (a,b) => { const [p,q] = xAlign(a,b); return p<q; };
+const xCmp = (a,b) => { const [p,q] = xAlign(a,b); return p<q ? -1 : p>q ? 1 : 0; };
+const xNum = a => Number(`${a.m}e${a.e}`);
+const xStatus = (cash, floor) => xLess(cash, floor) ? 'CONSTRAINT' : 'OK';
+const contractExact = d => openingRequired(d) && d.liquidityOpening!=null;
+function liquidityExact(d){
+  const out = [], rows = d.liquidity, floor = d.validationPolicy.liquidityFloor;
+  if(rows.map(r=>r.period).join() !== [...rows.map(r=>r.period)].sort().join()) out.push('periods are not in ascending order');
+  let cash = X(d.liquidityOpening.cash);
+  rows.forEach(r=>{
+    if(r.floor !== floor) out.push(`${r.period}: floor ${r.floor} != validationPolicy.liquidityFloor ${floor}`);
+    if(!(r.floor > 0)) out.push(`${r.period}: floor must be > 0`);
+    const net = xSub(X(r.inflows), X(r.outflows));
+    if(xNum(net) !== r.netFlow) out.push(`${r.period}: netFlow ${r.netFlow} != inflows - outflows (${xNum(net)})`);
+    cash = xAdd(cash, net);
+    if(xNum(cash) !== r.projectedCash) out.push(`${r.period}: projectedCash ${r.projectedCash} is not the cumulative cash ${xNum(cash)}`);
+    if(!['OK','CONSTRAINT'].includes(r.status)) out.push(`${r.period}: unknown status ${r.status}`);
+    else if(r.status !== xStatus(cash, X(r.floor))) out.push(`${r.period}: status ${r.status} contradicts the exact cash vs floor ${r.floor}`);
+  });
+  return out;
+}
 function liquidityProblems(d){
+  if(contractExact(d)) return liquidityExact(d);
   const out = [], rows = d.liquidity;
   if(rows.map(r=>r.period).join() !== [...rows.map(r=>r.period)].sort().join()) out.push('periods are not in ascending order');
   rows.forEach((r,i)=>{
     if(Math.abs((r.inflows - r.outflows) - r.netFlow) > 0.01) out.push(`${r.period}: netFlow ${r.netFlow} != inflows - outflows`);
     if(i>0 && Math.abs(rows[i-1].projectedCash + r.netFlow - r.projectedCash) > 0.01) out.push(`${r.period}: projectedCash is not cumulative from ${rows[i-1].period}`);
     if(!['OK','CONSTRAINT'].includes(r.status)) out.push(`${r.period}: unknown status ${r.status}`);
-    else if((r.projectedCash < r.floor) !== (r.status==='CONSTRAINT')) out.push(`${r.period}: status ${r.status} contradicts ${r.projectedCash} vs floor ${r.floor}`);
+    else if(below(r.projectedCash, r.floor) !== (r.status==='CONSTRAINT')) out.push(`${r.period}: status ${r.status} contradicts ${r.projectedCash} vs floor ${r.floor}`);
     if(!(r.floor > 0)) out.push(`${r.period}: floor must be > 0`);
   });
   return out;
 }
+function openingProblems(d){
+  /* the cash at the data cutoff is the start of the forecast and is tested against the floor */
+  const o = d.liquidityOpening; if(!o) return [];
+  const out = [], base = d.liquidity, floor = d.validationPolicy.liquidityFloor;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(o.asOf)) out.push(`asOf "${o.asOf}" is not a date`);
+  else if(typeof d.reporting.cutoffLocal==='string' && o.asOf!==d.reporting.cutoffLocal.slice(0,10)) out.push(`asOf ${o.asOf} is not the data cutoff date ${d.reporting.cutoffLocal.slice(0,10)}`);
+  if(o.shortfall < 0) out.push(`shortfall ${o.shortfall} is negative`);
+  if(o.floor !== floor) out.push(`floor ${o.floor} != validationPolicy.liquidityFloor ${floor}`);
+  const sleeve = d.policy.find(p=>p.asset===o.assetClass);
+  if(!sleeve) out.push(`assetClass ${o.assetClass} is not an asset class of the policy table`);
+  else if(sleeve.marketValue==null || sleeve.marketValue !== o.cash) out.push(`cash ${o.cash} != market value ${sleeve.marketValue} of the ${o.assetClass} sleeve`);
+  if(base.length && xNum(xAdd(X(o.cash), xSub(X(base[0].inflows), X(base[0].outflows)))) !== base[0].projectedCash) out.push(`cash ${o.cash} is not the start of the liquidity forecast`);
+  if(!['OK','CONSTRAINT'].includes(o.status)) out.push(`unknown status ${o.status}`);
+  else if(below(o.cash, o.floor) !== (o.status==='CONSTRAINT')) out.push(`status ${o.status} contradicts ${o.cash} vs floor ${o.floor}`);
+  if(o.shortfall !== (o.status==='CONSTRAINT' ? xNum(xSub(X(o.floor), X(o.cash))) : 0)) out.push(`shortfall ${o.shortfall} should be the floor minus the cash when below it, else 0`);
+  return out;
+}
+function stressExact(d){
+  /* 2.2+: each scenario replayed exactly from the opening cash with its own factors */
+  const out = [], base = d.liquidity, o = d.liquidityOpening, floor = X(d.validationPolicy.liquidityFloor), scenarios = d.liquidityStress || [];
+  dupes(scenarios.map(s=>s.name)).forEach(x=>out.push(`duplicate scenario ${x}`));
+  for(const s of scenarios){
+    const n = s.name;
+    if(!(0<=s.outflowMultiplier && s.outflowMultiplier<=10 && 0<=s.inflowHaircutPct && s.inflowHaircutPct<=100)) out.push(`${n}: factors out of range`);
+    if(s.startingCash !== o.cash) out.push(`${n}: startingCash ${s.startingCash} != opening cash ${o.cash}`);
+    const path = s.path;
+    if(path.map(p=>p.period).join() !== base.map(b=>b.period).join()){ out.push(`${n}: periods differ from the base liquidity forecast`); continue; }
+    const h = X(s.inflowHaircutPct), keep = xSub({m:1n, e:0}, {m:h.m, e:h.e-2}), mult = X(s.outflowMultiplier);
+    let cash = X(o.cash);
+    const points = [{v:cash, period:o.asOf}];
+    path.forEach((p,i)=>{
+      const inflows = xMul(X(base[i].inflows), keep), outflows = xMul(X(base[i].outflows), mult);
+      if(xNum(inflows) !== p.inflows || xNum(outflows) !== p.outflows) out.push(`${n} ${p.period}: flows are not the base flows scaled by the scenario`);
+      const net = xSub(inflows, outflows);
+      if(xNum(net) !== p.netFlow) out.push(`${n} ${p.period}: netFlow != inflows - outflows`);
+      cash = xAdd(cash, net);
+      if(xNum(cash) !== p.projectedCash) out.push(`${n} ${p.period}: projectedCash ${p.projectedCash} is not the cumulative cash ${xNum(cash)}`);
+      if(p.status !== xStatus(cash, floor)) out.push(`${n} ${p.period}: status ${p.status} contradicts the exact cash vs floor`);
+      points.push({v:cash, period:p.period});
+    });
+    const low = points.reduce((a,b)=>{ const c = xCmp(b.v, a.v); return c<0 || (c===0 && b.period<a.period) ? b : a; });
+    const breach = (points.find(p=>xLess(p.v, floor))||{}).period ?? null;
+    if(s.lowestCash !== xNum(low.v) || s.lowestPeriod !== low.period) out.push(`${n}: lowest point is ${xNum(low.v)} on ${low.period}`);
+    if(s.firstBreach !== breach) out.push(`${n}: firstBreach should be ${breach}`);
+    const gap = xLess(low.v, floor) ? xNum(xSub(floor, low.v)) : 0;
+    if(s.fundingGap !== gap) out.push(`${n}: fundingGap should be ${gap}`);
+  }
+  return out;
+}
 function stressProblems(d){
   /* each scenario must be the base forecast scaled by its own factors, carried forward from the base start */
+  if(contractExact(d)) return stressExact(d);
   const out = [], base = d.liquidity, floor = d.validationPolicy.liquidityFloor;
   const start = base[0].projectedCash - base[0].netFlow, scenarios = d.liquidityStress || [];
   dupes(scenarios.map(s=>s.name)).forEach(x=>out.push(`duplicate scenario ${x}`));
@@ -122,13 +214,16 @@ function stressProblems(d){
       if(Math.abs(p.netFlow - (p.inflows - p.outflows)) > 0.01) out.push(`${n} ${p.period}: netFlow != inflows - outflows`);
       cash += p.netFlow;
       if(Math.abs(p.projectedCash - cash) > 0.01) out.push(`${n} ${p.period}: projectedCash is not cumulative`);
-      if((p.projectedCash < floor) !== (p.status==='CONSTRAINT')) out.push(`${n} ${p.period}: status ${p.status} contradicts floor ${floor}`);
+      if(below(p.projectedCash, floor) !== (p.status==='CONSTRAINT')) out.push(`${n} ${p.period}: status ${p.status} contradicts floor ${floor}`);
     });
-    const low = [...path].sort((a,b)=>(a.projectedCash-b.projectedCash) || (a.period<b.period?-1:a.period>b.period?1:0))[0];
-    const breach = (path.find(p=>p.status==='CONSTRAINT')||{}).period ?? null;
+    const o = d.liquidityOpening;   /* from 2.2 the opening balance is part of the path */
+    const points = [...(o ? [{period:o.asOf, projectedCash:s.startingCash, status: below(s.startingCash, floor) ? 'CONSTRAINT' : 'OK'}] : []), ...path];
+    const low = [...points].sort((a,b)=>(a.projectedCash-b.projectedCash) || (a.period<b.period?-1:a.period>b.period?1:0))[0];
+    const breach = (points.find(p=>p.status==='CONSTRAINT')||{}).period ?? null;
+    const gap = below(low.projectedCash, floor) ? floor - low.projectedCash : 0;
     if(Math.abs(s.lowestCash - low.projectedCash) > 0.01 || s.lowestPeriod !== low.period) out.push(`${n}: lowest point is ${low.projectedCash} on ${low.period}`);
     if(s.firstBreach !== breach) out.push(`${n}: firstBreach should be ${breach}`);
-    if(Math.abs(s.fundingGap - Math.max(0, floor - low.projectedCash)) > 0.01) out.push(`${n}: fundingGap should be ${Math.max(0, floor - low.projectedCash)}`);
+    if(Math.abs(s.fundingGap - gap) > 0.01) out.push(`${n}: fundingGap should be ${gap}`);
   }
   return out;
 }
@@ -167,10 +262,13 @@ const INVARIANTS = [
      ...(d.manifest.inputsHashed!==d.inputs.length?[`inputsHashed ${d.manifest.inputsHashed} != ${d.inputs.length} inputs`]:[]), ...(d.manifest.verified>d.manifest.inputsHashed?[`verified ${d.manifest.verified} > hashed ${d.manifest.inputsHashed}`]:[])]},
   {id:'C14', level:'error', desc:'Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent',
    test:d=>stressProblems(d)},
+  {id:'C15', level:'error', desc:'The opening cash is the start of the forecast and its status agrees with the floor',
+   test:d=>openingProblems(d)},
   {id:'W01', level:'warning', desc:'Every allocation breach has an Allocation exception',
    test:d=>d.policy.filter(p=>p.status==='BREACH' && !d.exceptions.some(e=>e.category==='Allocation' && e.title.includes(p.asset))).map(p=>`${p.asset} breaches its band with no exception`)},
   {id:'W02', level:'warning', desc:'Every liquidity constraint has a Liquidity exception',
-   test:d=>d.liquidity.filter(r=>r.status==='CONSTRAINT' && !d.exceptions.some(e=>e.category==='Liquidity' && e.title.includes(r.period))).map(r=>`${r.period} constraint with no exception`)},
+   test:d=>[...d.liquidity.filter(r=>r.status==='CONSTRAINT' && !d.exceptions.some(e=>e.category==='Liquidity' && e.title.includes(r.period))).map(r=>`${r.period} constraint with no exception`),
+     ...[d.liquidityOpening].filter(o=>o && o.status==='CONSTRAINT' && !d.exceptions.some(e=>e.category==='Liquidity' && e.title.includes(o.asOf))).map(o=>`opening ${o.asOf} constraint with no exception`)]},
   {id:'W03', level:'warning', desc:'Declared input age matches the age computed from timestamps (+/- 1h)',
    test:(d,v)=>v.ageMismatches.map(c=>`${c.file}: declared ${c.declaredH}, computed ${c.ageH.toFixed(1)}h`)},
   {id:'W04', level:'warning', desc:'Declared input status matches the status computed here',
@@ -178,7 +276,9 @@ const INVARIANTS = [
   {id:'W05', level:'warning', desc:'Every concentration breach has a Concentration exception',
    test:d=>d.concentration.filter(c=>c.status==='breach' && !d.exceptions.some(e=>e.category==='Concentration' && e.title.includes(c.holder))).map(c=>`${c.holder} above cap with no exception`)},
   {id:'W06', level:'warning', desc:'Run findings count equals the exceptions in the register',
-   test:d=>{ const r = reportedRun(d); return r && r.findings!==d.exceptions.length ? [`run declares ${r.findings}, register holds ${d.exceptions.length}`] : []; }}
+   test:d=>{ const r = reportedRun(d); return r && r.findings!==d.exceptions.length ? [`run declares ${r.findings}, register holds ${d.exceptions.length}`] : []; }},
+  {id:'W07', level:'warning', desc:'The opening cash was tested against the floor (recorded from contract 2.2)',
+   test:d=>d.liquidityOpening!=null ? [] : [`no liquidityOpening in this ${d.contractVersion} file: the opening cash was not tested against the floor`]},
 ];
 function runInvariants(d, v){
   return INVARIANTS.map(inv=>{ let out; try{ out = inv.test(d, v); }catch(err){ out = ['check could not run: ' + err.message]; } return { ...inv, violations:out }; });
@@ -197,4 +297,4 @@ function evaluate(d){
   const state = errors.length ? 'REJECTED' : failing.length ? 'BLOCKED_DATA_QUALITY' : 'DATA_QUALITY_CLEARED';
   return { state, contract_accepted: !errors.length, data_quality_cleared: !errors.length && !failing.length, structure_errors:[], errors, warnings, failing_inputs: failing };
 }
-if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, checkSchema, checkInputs, runInvariants, evaluate };
+if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, checkSchema, checkInputs, runInvariants, evaluate, X, xNum };

@@ -39,6 +39,22 @@ def _pe(d):
     return next(p for p in d["policy"] if p["asset"] == "Private Equity")
 
 
+def _opening_breach(fn=lambda d: None):
+    """A real engine run whose cash is already below the floor at the data cutoff (LIQ-001, FIN-002)."""
+    from test_liquidity_opening import FILES, SETTINGS
+
+    from cio_agent.server import run_engine
+    d = run_engine(SETTINGS, FILES)[1]["run"]
+    fn(d)
+    return d
+
+
+def _drop_opening_exception(d):
+    d["exceptions"] = [e for e in d["exceptions"] if e["id"] != "LIQ-OPENING"]
+    d["reviewQueue"] = [r for r in d["reviewQueue"] if r["linked"] != "LIQ-OPENING"]
+    d["runs"][0]["findings"] = len(d["exceptions"])
+
+
 CASES = {
     **{name: json.loads((EXAMPLES / name).read_text(encoding="utf-8")) for name in
        ("valid_with_findings.json", "zero_exceptions.json", "stale_inputs.json", "corrupted.json")},
@@ -65,6 +81,17 @@ CASES = {
     "structure: wrong type": mutate(lambda d: _pe(d).update(current="25")),
     "structure: old major": mutate(lambda d: d.update(contractVersion="1.0.0")),
     "2.0 file without stress": mutate(lambda d: (d.pop("liquidityStress"), d.update(contractVersion="2.0.0"))),
+    "W07 2.1 file without opening": mutate(lambda d: (d.pop("liquidityOpening"), d.update(contractVersion="2.1.0"))),
+    "structure: 2.2 file without opening": mutate(lambda d: d.pop("liquidityOpening")),
+    "structure: opening of the wrong type": mutate(lambda d: d["liquidityOpening"].update(cash="6000000")),
+    "C15 opening not on the cutoff date": mutate(lambda d: d["liquidityOpening"].update(asOf="2026-11-14")),
+    "C15 negative shortfall": mutate(lambda d: d["liquidityOpening"].update(shortfall=-1.0)),
+    "cash exactly on the floor (cents)": mutate(lambda d: d["liquidity"][1].update(floor=d["liquidity"][1]["projectedCash"] - 1e-9, status="OK")),
+    "C15 opening status": mutate(lambda d: d["liquidityOpening"].update(status="CONSTRAINT")),
+    "C15 opening cash": mutate(lambda d: d["liquidityOpening"].update(cash=1)),
+    "opening below the floor": _opening_breach(),
+    "C14 opening gap ignored": _opening_breach(lambda d: d["liquidityStress"][0].update(fundingGap=0)),
+    "W02 opening without exception": _opening_breach(_drop_opening_exception),
 }
 
 NODE_RUNNER = r"""

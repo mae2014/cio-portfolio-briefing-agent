@@ -92,7 +92,7 @@ function renderSystemMapSVG() {
     hub:  { x: 0,    y: 0,    lab: tr('ui.manifest'), go: 'data' },
     alloc:{ x: -114, y: -100, lab: `${tr('ui.allocation')} · ${trn('ui.no_breach_1_breach_n_breaches', F.allocBreaches.length)}`, go: 'policy', tone: F.allocBreaches.length ? 'crit' : '' },
     conc: { x: 100,  y: -118, lab: `${tr('ui.concentration')} · ${trn('ui.no_breach_1_breach_n_breaches', DB.concentration.filter(c => c.status === 'breach').length)}`, go: 'policy' },
-    liq:  { x: -128, y: 76,   lab: `${tr('ui.cash_floor')} · ${moneyM(DB.validationPolicy.liquidityFloor)}`, go: 'policy', tone: DB.liquidity.some(l => l.status === 'CONSTRAINT') ? 'crit' : '' },
+    liq:  { x: -128, y: 76,   lab: `${tr('ui.cash_floor')} · ${moneyM(DB.validationPolicy.liquidityFloor)}`, go: 'policy', tone: (DB.liquidityOpening?.status === 'CONSTRAINT' || DB.liquidity.some(l => l.status === 'CONSTRAINT')) ? 'crit' : '' },
     stress:{ x: 118, y: 40,   lab: trn('ui.no_stress_scenario_1_stress_scenario_n_str', stressN), go: 'briefing' },
     exc:  { x: 36,   y: 128,  lab: trn('ui.no_open_finding_1_open_finding_n_open_find', openN), go: 'exceptions', tone: openN ? 'crit' : '' }
   };

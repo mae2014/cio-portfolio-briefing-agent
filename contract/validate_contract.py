@@ -6,7 +6,7 @@ The contract follows what the engine (src/cio_agent) actually computes. This val
 The same rule IDs are implemented in frontend/index.html so both sides reach the same verdict.
 
   1. Structure  - required fields, types and nullable fields (see run_output.schema.json)
-  2. Invariants - financial and referential rules; errors reject the file (C01-C14), warnings do not (W01-W06)
+  2. Invariants - financial and referential rules; errors reject the file (C01-C15), warnings do not (W01-W07)
   3. Inputs     - age recomputed from timestamps (cutoff - as_of) against the run's own validationPolicy
 
 Two separate outcomes, never merged:
@@ -37,10 +37,11 @@ import json
 import re
 import sys
 from datetime import datetime, timezone
+from decimal import Context, Decimal, Inexact, InvalidOperation, Overflow
 from pathlib import Path
 from typing import Any, Callable
 
-CONTRACT_VERSION = "2.1.0"
+CONTRACT_VERSION = "2.2.0"
 
 SEVERITIES = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
 EXC_STATUS = ["OPEN", "INVESTIGATING", "ACKNOWLEDGED", "RESOLVED", "CLOSED"]
@@ -88,7 +89,18 @@ SHAPE: dict[str, tuple[type, dict[str, Any]]] = {
 SHAPE["liquidityStress"] = (ARR, {"name": STR, "outflowMultiplier": NUM, "inflowHaircutPct": NUM, "startingCash": NUM, "path": ARR,
                                 "lowestCash": NUM, "lowestPeriod": STR, "firstBreach": (STR, NUL), "fundingGap": NUM,
                                 "description": (STR, OPT)})
-OPTIONAL_BLOCKS = {"liquidityStress"}  # added in 2.1; absent in 2.0 files and when no scenario is configured
+SHAPE["liquidityOpening"] = (OBJ, {"asOf": STR, "cash": NUM, "floor": NUM, "status": STR, "shortfall": NUM, "assetClass": STR})
+# liquidityStress: added in 2.1, absent in 2.0 files and when no scenario is configured.
+# liquidityOpening: added in 2.2 (cash at the data cutoff tested against the floor), absent in earlier files.
+OPTIONAL_BLOCKS = {"liquidityStress", "liquidityOpening"}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def _below(cash: float, floor: float) -> bool:
+    """Strict comparison of the exported doubles, as before 2.2. The engine decides on exact decimals and exports each
+    value as the nearest double, so an exact equality stays equal here; a shortfall too small to survive that conversion
+    makes this check fail (C07/C15), which rejects the file rather than hiding a breach (LIQ-001-SPEC §3, L2)."""
+    return cash < floor
 
 TS_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:UTC|Z)$")
 
@@ -117,6 +129,22 @@ def is_type(v: Any, t: Any) -> bool:
     return isinstance(v, t)
 
 
+def contract_minor(d: dict) -> int | None:
+    parts = str(d.get("contractVersion", "")).split(".")
+    return int(parts[1]) if len(parts) == 3 and parts[1].isdigit() else None
+
+
+def opening_required(d: dict) -> bool:
+    """liquidityOpening is optional only in files older than 2.2; a 2.2+ file without it is incomplete, not a pass."""
+    minor = contract_minor(d)
+    return minor is not None and minor >= 2
+
+
+def exact_replay(d: dict) -> bool:
+    """2.2+ files carry the opening block and an exact trajectory; the validator replays it without tolerance."""
+    return opening_required(d) and d.get("liquidityOpening") is not None
+
+
 def check_structure(d: Any) -> list[dict[str, str]]:
     errs: list[dict[str, str]] = []
     if not isinstance(d, dict):
@@ -127,6 +155,8 @@ def check_structure(d: Any) -> list[dict[str, str]]:
     for key, (kind, fields) in SHAPE.items():
         v = d.get(key)
         if key in OPTIONAL_BLOCKS and v is None:
+            if key == "liquidityOpening" and opening_required(d):
+                errs.append({"path": key, "message": "Missing (required from contract 2.2)"})
             continue
         if not is_type(v, kind):
             errs.append({"path": key, "message": f"Expected {'array' if kind is ARR else 'object'}"})
@@ -226,7 +256,52 @@ def _engine_alloc_status(p: dict, buffer: float) -> str:
     return "OK"
 
 
+# ---------- exact replay of the liquidity trajectory (contract 2.2+, LIQ-001-SPEC P7) ----------
+# A 2.2 file is produced by an engine that computes cash exactly in decimal and converts to a double once, at export.
+# Each exported amount is therefore the double nearest to an exact decimal, and the inputs (inflows, outflows, floor,
+# factors, opening cash) are the very doubles the engine started from: Decimal(repr(x)) gives back the decimal it used.
+# The validator replays that computation and requires every exported figure to be exactly the double the engine had
+# to produce, and every status to follow the exact comparison. No tolerance: a contradiction of any size is reported.
+# Files older than 2.2 came from a float engine whose last bits drift; they keep the legacy +/- 0.01 checks and W07.
+EXACT = Context(prec=2000, traps=[Inexact, InvalidOperation, Overflow])  # never rounds for any pair of finite doubles
+
+
+def _x(value: float) -> Decimal:
+    """The exact decimal behind an exported number (its shortest round-trip text)."""
+    return Decimal(repr(float(value)))
+
+
+def _status(cash: Decimal, floor: Decimal) -> str:
+    return "CONSTRAINT" if cash < floor else "OK"
+
+
+def _liquidity_exact(d: dict) -> list[str]:
+    out, rows, o = [], d["liquidity"], d["liquidityOpening"]
+    floor = d["validationPolicy"]["liquidityFloor"]
+    if [r["period"] for r in rows] != sorted(r["period"] for r in rows):
+        out.append("periods are not in ascending order")
+    cash = _x(o["cash"])
+    for r in rows:
+        if r["floor"] != floor:
+            out.append(f"{r['period']}: floor {r['floor']} != validationPolicy.liquidityFloor {floor}")
+        if not r["floor"] > 0:
+            out.append(f"{r['period']}: floor must be > 0")
+        net = EXACT.subtract(_x(r["inflows"]), _x(r["outflows"]))
+        if float(net) != r["netFlow"]:
+            out.append(f"{r['period']}: netFlow {r['netFlow']} != inflows - outflows ({float(net)!r})")
+        cash = EXACT.add(cash, net)
+        if float(cash) != r["projectedCash"]:
+            out.append(f"{r['period']}: projectedCash {r['projectedCash']} is not the cumulative cash {float(cash)!r}")
+        if r["status"] not in LIQ_STATUS:
+            out.append(f"{r['period']}: unknown status {r['status']}")
+        elif r["status"] != _status(cash, _x(r["floor"])):
+            out.append(f"{r['period']}: status {r['status']} contradicts the cash {cash} vs floor {r['floor']}")
+    return out
+
+
 def _liquidity_problems(d: dict) -> list[str]:
+    if exact_replay(d):
+        return _liquidity_exact(d)
     out = []
     rows = d["liquidity"]
     if [r["period"] for r in rows] != sorted(r["period"] for r in rows):
@@ -238,15 +313,92 @@ def _liquidity_problems(d: dict) -> list[str]:
             out.append(f"{r['period']}: projectedCash is not cumulative from {prev['period']}")
         if r["status"] not in LIQ_STATUS:
             out.append(f"{r['period']}: unknown status {r['status']}")
-        elif (r["projectedCash"] < r["floor"]) != (r["status"] == "CONSTRAINT"):
+        elif _below(r["projectedCash"], r["floor"]) != (r["status"] == "CONSTRAINT"):
             out.append(f"{r['period']}: status {r['status']} contradicts {r['projectedCash']} vs floor {r['floor']}")
         if not r["floor"] > 0:
             out.append(f"{r['period']}: floor must be > 0")
     return out
 
 
+def _opening_problems(d: dict) -> list[str]:
+    """The cash at the data cutoff is the start of the forecast and is tested against the floor."""
+    o = d.get("liquidityOpening")
+    if o is None:
+        return []
+    out, base, floor = [], d["liquidity"], d["validationPolicy"]["liquidityFloor"]
+    if not DATE_RE.match(o["asOf"]):
+        out.append(f"asOf \"{o['asOf']}\" is not a date")
+    elif isinstance(d["reporting"].get("cutoffLocal"), str) and o["asOf"] != d["reporting"]["cutoffLocal"][:10]:
+        out.append(f"asOf {o['asOf']} is not the data cutoff date {d['reporting']['cutoffLocal'][:10]}")
+    if o["shortfall"] < 0:
+        out.append(f"shortfall {o['shortfall']} is negative")
+    if o["floor"] != floor:
+        out.append(f"floor {o['floor']} != validationPolicy.liquidityFloor {floor}")
+    sleeve = next((p for p in d["policy"] if p["asset"] == o["assetClass"]), None)
+    if sleeve is None:
+        out.append(f"assetClass {o['assetClass']} is not an asset class of the policy table")
+    elif sleeve.get("marketValue") is None or sleeve["marketValue"] != o["cash"]:
+        out.append(f"cash {o['cash']} != market value {sleeve.get('marketValue')} of the {o['assetClass']} sleeve")
+    if base and float(EXACT.add(_x(o["cash"]), EXACT.subtract(_x(base[0]["inflows"]), _x(base[0]["outflows"])))) \
+            != base[0]["projectedCash"]:
+        out.append(f"cash {o['cash']} is not the start of the liquidity forecast")
+    if o["status"] not in LIQ_STATUS:
+        out.append(f"unknown status {o['status']}")
+    elif _below(o["cash"], o["floor"]) != (o["status"] == "CONSTRAINT"):
+        out.append(f"status {o['status']} contradicts {o['cash']} vs floor {o['floor']}")
+    if o["shortfall"] != (float(EXACT.subtract(_x(o["floor"]), _x(o["cash"]))) if o["status"] == "CONSTRAINT" else 0.0):
+        out.append(f"shortfall {o['shortfall']} should be the floor minus the cash when below it, else 0")
+    return out
+
+
+def _stress_exact(d: dict) -> list[str]:
+    """2.2+: each scenario replayed exactly from the opening cash with its own factors (LIQ-001-SPEC P7)."""
+    out, base, o = [], d["liquidity"], d["liquidityOpening"]
+    floor = _x(d["validationPolicy"]["liquidityFloor"])
+    out += [f"duplicate scenario {x}" for x in _dupes([s["name"] for s in d.get("liquidityStress") or []])]
+    for s in d.get("liquidityStress") or []:
+        n = s["name"]
+        if not (0 <= s["outflowMultiplier"] <= 10 and 0 <= s["inflowHaircutPct"] <= 100):
+            out.append(f"{n}: factors out of range")
+        if s["startingCash"] != o["cash"]:
+            out.append(f"{n}: startingCash {s['startingCash']} != opening cash {o['cash']}")
+        path = s["path"]
+        if [p.get("period") for p in path] != [b["period"] for b in base]:
+            out.append(f"{n}: periods differ from the base liquidity forecast")
+            continue
+        keep = EXACT.subtract(Decimal(1), EXACT.divide(_x(s["inflowHaircutPct"]), Decimal(100)))
+        mult = _x(s["outflowMultiplier"])
+        cash = _x(o["cash"])
+        points = [(cash, o["asOf"])]
+        for p, b in zip(path, base):
+            inflows, outflows = EXACT.multiply(_x(b["inflows"]), keep), EXACT.multiply(_x(b["outflows"]), mult)
+            if float(inflows) != p["inflows"] or float(outflows) != p["outflows"]:
+                out.append(f"{n} {p['period']}: flows are not the base flows scaled by the scenario")
+            net = EXACT.subtract(inflows, outflows)
+            if float(net) != p["netFlow"]:
+                out.append(f"{n} {p['period']}: netFlow != inflows - outflows")
+            cash = EXACT.add(cash, net)
+            if float(cash) != p["projectedCash"]:
+                out.append(f"{n} {p['period']}: projectedCash {p['projectedCash']} is not the cumulative cash {float(cash)!r}")
+            if p["status"] != _status(cash, floor):
+                out.append(f"{n} {p['period']}: status {p['status']} contradicts the cash {cash} vs floor {floor}")
+            points.append((cash, p["period"]))
+        low, low_period = min(points)
+        breach = next((period for value, period in points if value < floor), None)
+        if s["lowestCash"] != float(low) or s["lowestPeriod"] != low_period:
+            out.append(f"{n}: lowest point is {float(low)!r} on {low_period}")
+        if s["firstBreach"] != breach:
+            out.append(f"{n}: firstBreach should be {breach}")
+        gap = EXACT.subtract(floor, low) if low < floor else Decimal(0)
+        if s["fundingGap"] != float(gap):
+            out.append(f"{n}: fundingGap should be {float(gap)!r}")
+    return out
+
+
 def _stress_problems(d: dict) -> list[str]:
     """Each scenario must be the base forecast scaled by its own factors, carried forward from the base start."""
+    if exact_replay(d):
+        return _stress_exact(d)
     out = []
     base = d["liquidity"]
     floor = d["validationPolicy"]["liquidityFloor"]
@@ -272,16 +424,20 @@ def _stress_problems(d: dict) -> list[str]:
             cash += p["netFlow"]
             if abs(p["projectedCash"] - cash) > 0.01:
                 out.append(f"{n} {p['period']}: projectedCash is not cumulative")
-            if (p["projectedCash"] < floor) != (p["status"] == "CONSTRAINT"):
+            if _below(p["projectedCash"], floor) != (p["status"] == "CONSTRAINT"):
                 out.append(f"{n} {p['period']}: status {p['status']} contradicts floor {floor}")
-        low = min(path, key=lambda p: (p["projectedCash"], p["period"]))
-        breach = next((p["period"] for p in path if p["status"] == "CONSTRAINT"), None)
+        o = d.get("liquidityOpening")   # from 2.2 the opening balance is part of the path
+        points = ([{"period": o["asOf"], "projectedCash": s["startingCash"],
+                    "status": "CONSTRAINT" if _below(s["startingCash"], floor) else "OK"}] if o else []) + path
+        low = min(points, key=lambda p: (p["projectedCash"], p["period"]))
+        breach = next((p["period"] for p in points if p["status"] == "CONSTRAINT"), None)
+        gap = floor - low["projectedCash"] if _below(low["projectedCash"], floor) else 0.0
         if abs(s["lowestCash"] - low["projectedCash"]) > 0.01 or s["lowestPeriod"] != low["period"]:
             out.append(f"{n}: lowest point is {low['projectedCash']} on {low['period']}")
         if s["firstBreach"] != breach:
             out.append(f"{n}: firstBreach should be {breach}")
-        if abs(s["fundingGap"] - max(0.0, floor - low["projectedCash"])) > 0.01:
-            out.append(f"{n}: fundingGap should be {max(0.0, floor - low['projectedCash'])}")
+        if abs(s["fundingGap"] - gap) > 0.01:
+            out.append(f"{n}: fundingGap should be {gap}")
     return out
 
 
@@ -344,6 +500,8 @@ INVARIANTS: list[Check] = [
         if d["manifest"]["verified"] > d["manifest"]["inputsHashed"] else [])),
     ("C14", "error", "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
      lambda d, v: _stress_problems(d)),
+    ("C15", "error", "The opening cash is the start of the forecast and its status agrees with the floor",
+     lambda d, v: _opening_problems(d)),
     ("W01", "warning", "Every allocation breach has an Allocation exception",
      lambda d, v: [f"{p['asset']} breaches its band with no exception" for p in d["policy"]
                    if p["status"] == "BREACH" and not any(e["category"] == "Allocation" and p["asset"] in e["title"]
@@ -351,7 +509,9 @@ INVARIANTS: list[Check] = [
     ("W02", "warning", "Every liquidity constraint has a Liquidity exception",
      lambda d, v: [f"{r['period']} constraint with no exception" for r in d["liquidity"]
                    if r["status"] == "CONSTRAINT" and not any(e["category"] == "Liquidity" and r["period"] in e["title"]
-                                                               for e in d["exceptions"])]),
+                                                               for e in d["exceptions"])]
+     + [f"opening {o['asOf']} constraint with no exception" for o in [d.get("liquidityOpening")]
+        if o and o["status"] == "CONSTRAINT" and not any(e["category"] == "Liquidity" and o["asOf"] in e["title"] for e in d["exceptions"])]),
     ("W03", "warning", "Declared input age matches the age computed from timestamps (+/- 1h)",
      lambda d, v: [f"{c['file']}: declared {c['declared_h']}, computed {c['age_h']:.1f}h" for c in v if c["age_mismatch"]]),
     ("W04", "warning", "Declared input status matches the status computed here",
@@ -365,6 +525,9 @@ INVARIANTS: list[Check] = [
      lambda d, v: (lambda r: [f"run declares {r['findings']}, register holds {len(d['exceptions'])}"]
                    if r and r["findings"] != len(d["exceptions"]) else [])(
          next((r for r in d["runs"] if r["id"] == d["reporting"]["runId"]), None))),
+    ("W07", "warning", "The opening cash was tested against the floor (recorded from contract 2.2)",
+     lambda d, v: [] if d.get("liquidityOpening") is not None else
+     [f"no liquidityOpening in this {d.get('contractVersion')} file: the opening cash was not tested against the floor"]),
 ]
 
 

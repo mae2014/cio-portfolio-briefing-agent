@@ -149,7 +149,7 @@ All generated files are Git-ignored.
 | `output/briefing.md` | engine | The standardized **DRAFT** briefing: exceptions, pending decisions and unknowns |
 | `output/audit/<UTC-timestamp>-<run-id>.json` | engine | SHA-256 input fingerprints, rule version, findings, briefing digest, non-approved status |
 | `output/run_output.json` | engine (`--run-output`) | Everything the interface shows, in the shared contract (`contract/run_output.schema.json`) |
-| `output/validation_report.json` | `contract/validate_contract.py` | Contract and consistency checks C01–C14 / W01–W06, input re-checks, verdict |
+| `output/validation_report.json` | `contract/validate_contract.py` | Contract and consistency checks C01–C15 / W01–W07, input re-checks, verdict |
 
 ### Validation outcomes
 
@@ -240,7 +240,7 @@ cio-portfolio-briefing-agent/
 ├── data/sample/                # Fully synthetic CSV, JSON and input manifest
 ├── contract/
 │   ├── run_output.schema.json   # JSON Schema of the export (contract v2)
-│   ├── validate_contract.py     # Stdlib validator: structure, C01–C14, W01–W06, exit codes
+│   ├── validate_contract.py     # Stdlib validator: structure, C01–C15, W01–W07, exit codes
 │   ├── examples/                # Reference outputs generated from real engine runs (+ regenerate.py)
 │   └── tests/                   # Contract tests
 ├── frontend/

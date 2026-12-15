@@ -4,6 +4,58 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Fixed
+- LIQ-001 / GAP-01 (audit CIO-001B, FIN-002): cash already below the floor at the data cutoff raised no finding, and stress
+  gave it a funding gap of 0, because only the dated forecast rows were compared with the floor. The floor now applies
+  from the data cutoff (`rules.opening_position`, `docs/LIQ-001-SPEC.md`). Below it, the opening is:
+  - a CONSTRAINT;
+  - a Liquidity finding `LIQ-OPENING`;
+  - the single liquidity decision for the committee;
+  - the first point of every stress trajectory (lowest cash, first breach, funding gap).
+
+  A later inflow does not erase the breach. The briefing's liquidity table opens with a row *Start, at the data cutoff*.
+  The interface counts the opening in the lowest projected cash and in the cash-floor state.
+- LIQ-001 / GAP-02 (FIN-004): binary floating point reported a balance ending exactly on the floor as below it (3 of the 17
+  audited cases, for example 4,000,267.669999999 against 4,000,267.67). Liquidity amounts are now added, scaled and
+  compared in exact decimal arithmetic, on the decimals written in the files. There is no tolerance and no rounding to
+  cents: equality is OK, and one cent or 0.001 below is a CONSTRAINT. Exact for amounts of up to 15 significant digits;
+  limits are stated in the specification.
+
+### Changed
+- Run-output contract 2.2.0 (additive):
+  - block `liquidityOpening` (`asOf`, `cash`, `floor`, `status`, `shortfall`, `assetClass`), required from 2.2 (schema
+    and both validators);
+  - for a 2.2 file, C07, C14 and C15 replay the trajectory exactly (Python `decimal`, browser `BigInt`):
+    - every exported liquidity figure must be the exact double the engine had to produce, so a contradiction of any
+      size is rejected;
+    - the opening cash must equal the market value of its cash sleeve;
+    - the ±0.01 tolerances let a coherent falsification hide a 0.005 breach; they remain for 2.0/2.1 files only;
+  - new rule C15 (the opening is the start of the forecast, and its status and shortfall agree with the floor);
+  - from 2.2, C14 counts the opening point;
+  - W02 also expects a finding for an opening breach;
+  - 2.0 and 2.1 files are still accepted, with the new warning W07 ("the opening cash was not tested against the floor"),
+    and the interface marks their cash figure "opening not checked": an older output is never read as having passed the
+    opening check.
+
+  Reference examples: the `liquidityOpening` block and the version added. In `zero_exceptions.json`, the *Capital calls
+  +50%* scenario now has its lowest point at the opening (6,000,000 on 13 Nov 2026, instead of 6,050,000 on 17 Nov).
+- Tests:
+  - `tests/test_liquidity_opening.py`: reference cases R1–R13, the 17 audited threshold cases T01–T17, end to end,
+    tampered exports;
+  - new Python and JavaScript parity cases;
+  - a browser test importing a run whose opening is below the floor;
+  - `tests/test_liq001_reconciled.py` (LIQ-001R):
+    - the independent threshold and opening cases of the second LIQ-001 package (T01–T17, O01–O05, `tests/liq001_cases.py`);
+    - its sweep of 280 base and 191 stress trajectories, plus the same trajectories one cent and 0.001 below the floor;
+    - the exact replay accepting every engine output and rejecting every falsification, in Python and in the browser;
+  - `tests/test_decisions_api.py`: a corrupted Control or Analyst call journal answers 409 and records nothing (AUD-020,
+    audit CIO-001B).
+- Liquidity chart: the start point (the opening position) leads to the `LIQ-OPENING` finding when it is below the floor,
+  like any dated point.
+
+  Golden briefing `tests/golden/briefing_sample_no_stress.md`: one row added (the opening, 6.00, above the floor);
+  nothing else changes.
+
 ## [1.0.0-rc3] — 2026-12-14
 
 Third release candidate of v1.0 (package version `1.0.0rc3`; not tagged). It closes a gap found by an external check

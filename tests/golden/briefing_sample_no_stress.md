@@ -43,6 +43,7 @@ Projected cash starts from the market value of the cash asset class. Cash floor:
 
 | Date | Inflows (USD m) | Outflows (USD m) | Net flow (USD m) | Projected cash (USD m) | Status | Note from file |
 | --- | --- | --- | --- | --- | --- | --- |
+| Start, at the data cutoff | — | — | — | 6.00 | Above cash floor | — |
 | 17 Nov 2026 | 0.20 | 4.00 | −3.80 | 2.20 | Below cash floor | “Expected capital call” |
 | 1 Dec 2026 | 1.00 | 0.50 | +0.50 | 2.70 | Below cash floor | “Projected distribution and fees” |
 

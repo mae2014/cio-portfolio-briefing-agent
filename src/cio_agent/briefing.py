@@ -5,7 +5,7 @@ from __future__ import annotations
 from . import formats as f
 from .i18n import key_of, scenario, tr, trn
 from .loader import Inputs
-from .rules import allocations, liquidity_outlook, manager_watchlist, open_exceptions
+from .rules import allocations, liquidity_outlook, manager_watchlist, open_exceptions, opening_position
 from .stress import liquidity_stress
 
 
@@ -39,6 +39,7 @@ def decision_items(inputs: Inputs) -> list[dict[str, object]]:
     breaches = [a for a in allocation if a.status == "BREACH"]
     concentration_breaches = [a for a in allocation if a.concentration_status == "BREACH"]
     constraints = [item for item in liquidity if item.status == "CONSTRAINT"]
+    opening = opening_position(inputs)
     items: list[dict[str, object]] = []
 
     def add(ref: tuple[str, str], *values: object) -> None:
@@ -60,7 +61,15 @@ def decision_items(inputs: Inputs) -> list[dict[str, object]]:
             "Check IPS / IC authority",
             s.committee_date.isoformat(),
             f"{a.weight_pct:.2f}% exceeds {a.concentration_limit_pct:.2f}% concentration cap")
-    if constraints:
+    if opening.status == "CONSTRAINT":      # the floor is already breached at the data cutoff
+        add(("liquidity", "opening"),
+            "Liquidity shortfall review",
+            "Validate forecast and develop funding options; no movement instructed",
+            "Treasury / CIO",
+            "Human approval per local policy",
+            s.committee_date.isoformat(),
+            f"Cash {f.full(opening.cash, s.currency)} below floor {f.full(s.liquidity_floor, s.currency)} at the data cutoff")
+    elif constraints:
         first = constraints[0]
         add(("liquidity", first.period),
             "Liquidity shortfall review",
@@ -106,6 +115,7 @@ def generate_briefing(inputs: Inputs) -> str:
     breaches = [a for a in allocation if a.status == "BREACH"]
     above_cap = [a for a in allocation if a.concentration_status == "BREACH"]
     constraints = [item for item in liquidity if item.status == "CONSTRAINT"]
+    opening = opening_position(inputs)
     total = float(inputs.portfolio.market_value.sum())
     stress = liquidity_stress(inputs)
     decisions = decision_items(inputs)
@@ -154,15 +164,15 @@ def generate_briefing(inputs: Inputs) -> str:
 
     state = {"BREACH": _("Breach"), "WATCH": _("Watch"), "OK": _("Within range")}
     materiality = {"High": _("High"), "Medium": _("Medium"), "Low": _("Low")}
-    flows = f.Column([v for r in liquidity for v in (r.inflows, r.outflows, r.net_flow, r.projected_cash)], cur, lang, floor)
+    flows = f.Column([opening.cash, *(v for r in liquidity for v in (r.inflows, r.outflows, r.net_flow, r.projected_cash))], cur, lang, floor)
     summary = [tr(lang, "brief.value", x=amount(total)),
                tr(lang, "brief.allocation", a=trn(lang, "brief.breaches", len(breaches)), b=trn(lang, "brief.watch", sum(a.status == "WATCH" for a in allocation)))]
     if breaches:
         summary.append(tr(lang, "brief.to_review", names=", ".join(_cell(a.asset_class) for a in breaches)))
     summary.append(tr(lang, "brief.concentration", a=trn(lang, "brief.breaches", len(above_cap))))
-    lowest = min(liquidity, key=lambda r: r.projected_cash)
-    summary.append(tr(lang, "brief.cash_below", x=amount(lowest.projected_cash), date=f.day_year(lowest.period, lang), floor=f.money(floor, cur, lang))
-                   if constraints else tr(lang, "brief.cash_above", floor=f.money(floor, cur, lang)))
+    low_cash, low_day = min([(opening.cash, opening.as_of), *((r.projected_cash, r.period) for r in liquidity)])
+    summary.append(tr(lang, "brief.cash_below", x=amount(low_cash), date=f.day_year(low_day, lang), floor=f.money(floor, cur, lang))
+                   if constraints or opening.status == "CONSTRAINT" else tr(lang, "brief.cash_above", floor=f.money(floor, cur, lang)))
     if stress:
         worst = min(stress, key=lambda r: (r.lowest_cash, r.scenario.name))
         summary.append(tr(lang, "brief.stress", name=_cell(scenario(worst.scenario.name, lang)), x=amount(worst.lowest_cash), date=f.day_year(worst.lowest_period, lang)))
@@ -192,7 +202,9 @@ def generate_briefing(inputs: Inputs) -> str:
         f"## 4. {h[3]}",
         tr(lang, "brief.liquidity", floor=f.money(floor, cur, lang)), "",
         _table([_("Date"), *(f"{x} ({flows.header})" for x in (_("Inflows"), _("Outflows"), tr(lang, "md.net"), _("Projected cash"))), _("Status"), _("Note from file")],
-               [[f.day_table(r.period, lang), flows.cell(r.inflows), flows.cell(r.outflows), flows.cell(r.net_flow, plus=True), flows.cell(r.projected_cash),
+               [[_("Start, at the data cutoff"), "—", "—", "—", flows.cell(opening.cash),
+                 _("Below cash floor") if opening.status == "CONSTRAINT" else _("Above cash floor"), "—"]]
+               + [[f.day_table(r.period, lang), flows.cell(r.inflows), flows.cell(r.outflows), flows.cell(r.net_flow, plus=True), flows.cell(r.projected_cash),
                  _("Below cash floor") if r.status == "CONSTRAINT" else _("Above cash floor"), quote(n)]
                 for r, n in zip(liquidity, inputs.liquidity.sort_values("period").notes)], _("None")), "",
         *([tr(lang, "brief.scenarios"), "",

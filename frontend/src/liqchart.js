@@ -5,13 +5,15 @@
    ============================================================ */
 const LC = { hidden: new Set(), i: null, series: [], points: [], geo: null };
 const lcSigned = n => FMT.signed(n);
-const lcFinding = period => period && DB.exceptions.find(e => e.category === 'Liquidity' && (e.facts?.input_rows === `period = ${period}` || e.title.endsWith(' ' + period)));
+/* the start point is the opening position (contract 2.2): its key 'opening' resolves to the LIQ-OPENING finding */
+const lcFinding = period => period === 'opening' ? DB.exceptions.find(e => e.id === 'LIQ-OPENING')
+  : period && DB.exceptions.find(e => e.category === 'Liquidity' && (e.facts?.input_rows === `period = ${period}` || e.title.endsWith(' ' + period)));
 function liqChart() {
   const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
   const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
   if (start == null || !DB.liquidity.length) return '';
   LC.i = null;
-  LC.points = [{ label: tr('ui.start'), full: tr('ui.start_at_the_data_cutoff'), period: null, floor: vp.liquidityFloor },
+  LC.points = [{ label: tr('ui.start'), full: tr('ui.start_at_the_data_cutoff'), period: DB.liquidityOpening ? 'opening' : null, floor: vp.liquidityFloor },
     ...DB.liquidity.map(l => ({ label: fmtDay(l.period), full: FMT.dayYear(l.period), period: l.period, floor: l.floor }))];
   const worst = facts().worstStress;
   const series = LC.series = [{ name: tr('ui.forecast'), id: 'forecast', v: [start, ...DB.liquidity.map(l => l.projectedCash)], cls: 'base' },

@@ -23,11 +23,18 @@ from .briefing import decision_items
 from .formats import full as _money
 from .i18n import catalogue
 from .loader import Inputs
-from .rules import allocations, collect_exceptions, liquidity_outlook, manager_watchlist, open_exceptions
+from .rules import (
+    allocations,
+    collect_exceptions,
+    liquidity_outlook,
+    manager_watchlist,
+    open_exceptions,
+    opening_position,
+)
 from .stress import liquidity_stress, starting_cash
 from .validation import DATA_FILES, validate_manifest
 
-CONTRACT_VERSION = "2.1.0"
+CONTRACT_VERSION = "2.2.0"
 ENGINE_NAME = "cio-portfolio-briefing-agent"
 
 # What the engine's loader enforces before any rule runs. A run that reaches export passed all of them,
@@ -99,6 +106,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
     hashes = audit["source_sha256"]
     alloc = allocations(inputs)
     liquidity = liquidity_outlook(inputs)
+    opening = opening_position(inputs)
     decisions = decision_items(inputs)
     total_mv = float(inputs.portfolio.market_value.sum())
     mv = dict(zip(inputs.portfolio.asset_class, inputs.portfolio.market_value.astype(float)))
@@ -163,6 +171,25 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
                            "weight_pct": round(a.weight_pct, 6), "cap_pct": a.concentration_limit_pct},
                 ))
                 links[ref] = eid
+        elif kind == "liquidity_opening":
+            ref = ("liquidity", "opening")
+            d = _decision_for(decisions, ref)
+            eid = "LIQ-OPENING"
+            exceptions.append(record(
+                id=eid, title=f"Cash below floor at the data cutoff ({opening.as_of})", category="Liquidity",
+                severity=None, materiality=None, owner=d["owner"] if d else "Treasury / CIO",
+                rule="liquidity_floor", ruleRef="CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+                observed=_money(opening.cash, s.currency), permitted=f"≥ {_money(s.liquidity_floor, s.currency)}",
+                deviation=f"{_money(opening.cash - s.liquidity_floor, s.currency)} vs floor",
+                source="portfolio.csv",
+                risk=d["rationale"] if d else
+                f"Cash {_money(opening.cash, s.currency)} below floor {_money(s.liquidity_floor, s.currency)} at the data cutoff",
+                action=d["next_step"] if d else None,
+                timeline={"detected": detected, "reviewDue": d["deadline"] if d else None},
+                facts={"evaluated_by": "cio_agent.rules.opening_position", "input_rows": f"asset_class = {s.cash_asset_class}",
+                       "opening_cash": opening.cash, "floor": s.liquidity_floor, "shortfall": opening.shortfall},
+            ))
+            links[ref] = eid
         elif kind == "liquidity":
             p = by_period[str(item["period"])]
             ref = ("liquidity", p.period)
@@ -282,6 +309,8 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         "liquidity": [{"period": p.period, "inflows": p.inflows, "outflows": p.outflows, "netFlow": p.net_flow,
                        "projectedCash": p.projected_cash, "floor": s.liquidity_floor, "status": p.status,
                        "note": str(note)} for p, note in zip(liquidity, inputs.liquidity.sort_values("period").notes)],
+        "liquidityOpening": {"asOf": opening.as_of, "cash": opening.cash, "floor": opening.floor, "status": opening.status,
+                             "shortfall": opening.shortfall, "assetClass": s.cash_asset_class},
         "liquidityStress": [{
             "name": r.scenario.name, "description": r.scenario.description,
             "outflowMultiplier": r.scenario.outflow_multiplier, "inflowHaircutPct": r.scenario.inflow_haircut_pct,
