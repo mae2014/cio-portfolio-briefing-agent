@@ -71,3 +71,15 @@ Excluded, unchanged:
 - the Evidence Intelligence Engine and the Decision Challenge Engine;
 - P02 and P03;
 - LIQ-002 (compared, not implemented).
+
+## 4. Status update - 15 December 2026
+
+- GAP-22: locally remediated and operationally validated on macOS.
+  Multiplatform CI and final acceptance remain pending.
+- GAP-23: chart opening breach date corrected and tested.
+- GAP-24: opening exception title and amounts corrected and tested.
+  Opening-versus-projected explanatory wording still requires review.
+- GAP-06: installed wheel metadata and import path verified.
+  The old developer environment has not been replaced.
+
+See PACKAGING-VALIDATION.md for evidence.

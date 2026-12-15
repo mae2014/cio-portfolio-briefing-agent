@@ -78,3 +78,20 @@ See `GAP-REGISTER.md` (GAP-01 to GAP-24, with the mapping of earlier identifiers
 Excluded until decided otherwise:
 - the Evidence Intelligence Engine, the Decision Challenge Engine, P02 and P03;
 - event-level cash flows, new commitment categories, advanced stress and currency conversion.
+
+## Checkpoint: 15 December 2026 - packaging acceptance
+
+- Latest validated financial baseline: c8aa6f4.
+- 1491 tests passed; remote CI passed.
+- Opening breach interface corrections validated.
+- GAP-22 wheel installation and financial workflow passed on macOS.
+- 425 targeted source regression tests passed after packaging changes.
+- Permanent installed-product checks added to CI.
+- Multiplatform CI and full regression remain required.
+- PRODUCT-SPECIFICATION.md is the product scope reference.
+- PACKAGING-VALIDATION.md records the acceptance evidence.
+- The next financial development package remains LIQ-002,
+  after validation and authorized integration of LIQ-001R.
+
+The broader target engines remain subject to implementation,
+scope control and independent acceptance.

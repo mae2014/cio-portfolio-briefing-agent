@@ -40,7 +40,7 @@ rename it `cio-portfolio-briefing-agent` if needed.
 ```bash
 cd ~/Documents/cio-portfolio-briefing-agent
 python3 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install .
 ```
 
 **Windows** (PowerShell), one line at a time:
@@ -48,7 +48,7 @@ python3 -m venv .venv
 ```powershell
 cd $HOME\Documents\cio-portfolio-briefing-agent
 py -m venv .venv
-.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m pip install .
 ```
 
 The last line downloads the few libraries CIO Control needs (this is the only time anything is downloaded) and ends
@@ -148,7 +148,7 @@ Sur la page GitHub du projet : **Code → Download ZIP**. Ouvrez le ZIP, placez 
 ```bash
 cd ~/Documents/cio-portfolio-briefing-agent
 python3 -m venv .venv
-.venv/bin/python -m pip install -e .
+.venv/bin/python -m pip install .
 ```
 
 **Windows** (PowerShell), une ligne à la fois :
@@ -156,7 +156,7 @@ python3 -m venv .venv
 ```powershell
 cd $HOME\Documents\cio-portfolio-briefing-agent
 py -m venv .venv
-.venv\Scripts\python -m pip install -e .
+.venv\Scripts\python -m pip install .
 ```
 
 La dernière ligne télécharge les quelques bibliothèques nécessaires (seul téléchargement) et se termine par
@@ -194,3 +194,28 @@ restent lisibles).
 Les erreurs sont écrites, sans aucun chiffre, nom ni contenu de fichier, dans `workspace/logs/cio-control.log`
 (cinq fichiers de 1 Mo au plus) ; ce fichier peut être transmis à qui vous assiste : il ne contient aucune donnée
 client.
+
+
+## Workspace location for a standard installation
+
+The standard non-editable installation keeps reviews in:
+
+- macOS: `~/CIO-Control/workspace`
+- Windows: `$HOME/CIO-Control/workspace`
+
+Backups are stored beside this workspace unless an explicit output
+folder is supplied. Use `--workspace PATH` to select another location.
+
+Developer editable installations retain their existing repository
+workspace. Existing reviews are not moved automatically.
+
+## Emplacement des revues apres installation standard
+
+Les revues sont conservees dans `CIO-Control/workspace`, dans votre
+dossier personnel. Les sauvegardes sont placees a cote de cet espace.
+
+Utilisez `--workspace PATH` pour choisir un autre emplacement.
+Les installations de developpement conservent leur ancien emplacement.
+Aucune revue existante n'est deplacee automatiquement.
+
+See PACKAGING-VALIDATION.md for the current validation scope.
