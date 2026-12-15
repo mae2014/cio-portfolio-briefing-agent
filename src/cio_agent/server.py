@@ -514,9 +514,22 @@ class Handler(BaseHTTPRequestHandler):
         self._send(status, result)
 
 
+
+class WorkspaceServer(ThreadingHTTPServer):
+    """Release workspace resources when the local server closes."""
+
+    def server_close(self) -> None:
+        try:
+            super().server_close()
+        finally:
+            workspace = getattr(self, "workspace", None)
+            if workspace is not None:
+                errorlog.close(workspace)
+
+
 def make_server(port: int = 8765, workspace: Path | None = None, provider: Provider | None = None) -> ThreadingHTTPServer:
     workspace = Path(workspace or DEFAULT_WORKSPACE).resolve()
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server = WorkspaceServer(("127.0.0.1", port), Handler)
     server.workspace = workspace
     server.provider = provider  # tests only; otherwise the provider named in config/analyst.yaml
     errorlog.setup(workspace)

@@ -95,3 +95,34 @@ def test_the_log_turns_over_at_five_files_of_one_megabyte(tmp_path, monkeypatch)
     assert [p.name for p in logs] == ["cio-control.log"] + [f"cio-control.log.{i}" for i in range(1, 5)]
     assert all(p.stat().st_size <= 2048 for p in logs)
     assert "line=1999" in (tmp_path / "logs" / "cio-control.log").read_text(encoding="utf-8")
+
+
+def test_server_close_releases_workspace_log(tmp_path):
+    srv = make_server(0, tmp_path)
+    logger = logging.getLogger(errorlog.NAME)
+    handlers = list(logger.handlers)
+    assert len(handlers) == 1
+    handler = handlers[0]
+
+    errorlog.log("SERVE_START", logging.INFO)
+    path = tmp_path / "logs" / "cio-control.log"
+    assert path.is_file()
+
+    srv.server_close()
+
+    assert handler not in logger.handlers
+    assert handler.stream is None
+
+    moved = path.with_name("closed.log")
+    path.rename(moved)
+    assert moved.is_file()
+
+    restarted = make_server(0, tmp_path)
+    try:
+        assert path.is_file()
+        errorlog.log("SERVE_START", logging.INFO)
+    finally:
+        restarted.server_close()
+
+    assert not logger.handlers
+    assert "SERVE_START" in path.read_text(encoding="utf-8")

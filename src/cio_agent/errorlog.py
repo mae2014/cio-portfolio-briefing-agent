@@ -90,6 +90,17 @@ def setup(workspace: Path) -> logging.Logger:
     return logger
 
 
+
+def close(workspace: Path) -> None:
+    """Release this workspace's log file, including on Windows."""
+    logger = logging.getLogger(NAME)
+    target = (Path(workspace) / "logs" / "cio-control.log").resolve()
+    for handler in list(logger.handlers):
+        if getattr(handler, "baseFilename", None) == str(target):
+            logger.removeHandler(handler)
+            handler.close()
+
+
 def log(code: str, level: int = logging.ERROR, **fields: object) -> None:
     """Write one line, if a log file is attached. Never raises."""
     logger = logging.getLogger(NAME)

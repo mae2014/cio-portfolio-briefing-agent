@@ -70,3 +70,17 @@ macOS and Windows.
 - A new package fingerprint is required for the final release.
 
 This is evidence of local operational acceptance, not certification.
+
+## Multiplatform CI finding
+
+GitHub Actions run 49510727768:
+- Linux installed-product acceptance passed.
+- Windows completed the financial and decision workflow.
+- Windows failed during temporary workspace cleanup because
+  the rotating error log remained open (WinError 32).
+
+The correction explicitly releases the workspace log handler
+when the server closes. A permanent regression tests handler
+closure and reopening on restart.
+
+Final Windows acceptance requires a successful new CI run.
