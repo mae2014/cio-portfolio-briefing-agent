@@ -388,3 +388,69 @@ def test_no_external_library():
     from analyst_helpers import ROOT
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"<script[^>]+src=", html) and not re.search(r"\son(?:click|mousemove|pointermove|keydown)=", html) and "eval(" not in html
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+@pytest.mark.parametrize("opening", [8_750_000, 10_000_000])
+def test_opening_liquidity_display(start, lang, opening):
+    from test_liquidity_opening import FILES, SETTINGS
+
+    from cio_agent.server import run_engine
+
+    files = {
+        **FILES,
+        "portfolio.csv": FILES["portfolio.csv"].replace(
+            "Cash,5000000", f"Cash,{opening}"
+        ),
+        "liquidity.csv": (
+            "period,expected_inflows,expected_outflows,notes\n"
+            "2027-01-10,3000000,0,inflow\n"
+            "2027-01-15,0,4000000,outflow\n"
+        ),
+    }
+    status, body = run_engine(SETTINGS, files)
+    assert status == 200, body
+    run = body["run"]
+
+    page = start()
+    page.evaluate(
+        "(run) => { DB = run; goto('overview'); }", run
+    )
+    page.evaluate("(lang) => setLang(lang)", lang)
+
+    breach_date = (
+        "2026-12-31" if opening < 10_000_000 else "2027-01-15"
+    )
+    expected = page.evaluate(
+        "(date) => tr('date.below_from', {date: FMT.day(date)})",
+        breach_date,
+    )
+    assert page.locator('[data-note="below"]').text_content() == expected
+
+    if opening == 10_000_000:
+        assert not any(
+            e["id"] == "LIQ-OPENING" for e in run["exceptions"]
+        )
+        return
+
+    assert run["liquidityOpening"]["shortfall"] == 1_250_000
+
+    page.evaluate("goto('exceptions', 'LIQ-OPENING')")
+
+    expected_title = page.evaluate(
+        """tr('ui.cash_below_floor_on_date',
+              {date: FMT.dayYear('2026-12-31')})"""
+    )
+    assert page.locator(".dhead h2").text_content() == expected_title
+
+    figures = page.locator(".figs").inner_text()
+    for amount in (8_750_000, 10_000_000):
+        formatted = page.evaluate("(n) => FMT.money(n)", amount)
+        assert formatted in figures
+
+    gap = page.evaluate("FMT.signed(-1250000)")
+    assert gap in figures
+    assert "NaN" not in figures
+
+    nav(page, "briefing")
+    assert expected_title in page.locator("#page").inner_text()

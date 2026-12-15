@@ -53,6 +53,13 @@ const fmtH = h => FMT.age(h);
 const rowName = e => String(e.facts?.input_rows ?? '').replace(/^[a-z_]+ = /, '');
 const listOf = a => a.join(', ');
 const matName = m => ({HIGH:()=>tr('ui.high_2'),MEDIUM:()=>tr('ui.medium_2'),LOW:()=>tr('ui.low_2'),CRITICAL:()=>tr('ui.critical_2')}[m]?.() ?? '');
+const liquidityDate = e => e.id === 'LIQ-OPENING'
+  ? DB.liquidityOpening?.asOf : rowName(e);
+const liquidityCash = e => e.id === 'LIQ-OPENING'
+  ? e.facts.opening_cash : e.facts.projected_cash;
+const liquidityGap = e => e.id === 'LIQ-OPENING'
+  ? -e.facts.shortfall : liquidityCash(e) - e.facts.floor;
+
 const FIND = {
   allocation_band: { title:e=>tr('ui.asset_allocation_outside_range', {asset:rowName(e)}), view:e=>tr('ui.asset_outside_range', {asset:rowName(e)}), ask:e=>tr('ui.policy_breach_asset', {asset:rowName(e)}),
     reason:e=>tr('ui.asset_current_against_a_range_of_range', {asset:rowName(e), current:FMT.pct(e.facts.weight_pct), range:FMT.span(e.facts.min_pct, e.facts.max_pct)}), next:()=>tr('ui.assess_the_options'), authority:()=>tr('ui.investment_policy_committee'),
@@ -61,9 +68,9 @@ const FIND = {
   concentration_cap: { title:e=>tr('ui.asset_above_the_concentration_cap', {asset:rowName(e)}), ask:e=>tr('ui.concentration_cap_asset', {asset:rowName(e)}),
     reason:e=>tr('ui.asset_current_against_a_concentration_cap', {asset:rowName(e), current:FMT.pct(e.facts.weight_pct), cap:FMT.one(e.facts.cap_pct)}), next:()=>tr('ui.review_the_exposure_and_the_limits_that_ap'), authority:()=>tr('ui.investment_policy_committee'),
     observed:e=>FMT.pct(e.facts.weight_pct, true), permitted:e=>'≤ '+FMT.one(e.facts.cap_pct), dev:e=>[tr('ui.x_above_the_cap', {x:FMT.points(e.facts.weight_pct-e.facts.cap_pct).replace('+','')})] },
-  liquidity_floor: { title:e=>tr('ui.cash_below_floor_on_date', {date:FMT.dayYear(rowName(e))}), view:e=>tr('ui.cash_below_floor_on_date', {date:FMT.day(rowName(e))}), ask:()=>tr('ui.cash_shortfall_to_review'),
-    reason:e=>tr('ui.projected_cash_of_cash_against_a_cash_floo', {cash:money(e.facts.projected_cash), floor:money(e.facts.floor)}), next:()=>tr('ui.validate_the_forecast_and_prepare_funding'), authority:()=>tr('ui.local_policy'), owner:()=>tr('ui.treasury_cio'),
-    observed:e=>money(e.facts.projected_cash), permitted:e=>'≥ '+money(e.facts.floor), dev:e=>[tr('ui.x_against_the_cash_floor', {x:FMT.signed(e.facts.projected_cash-e.facts.floor)})] },
+  liquidity_floor: { title:e=>tr('ui.cash_below_floor_on_date', {date:FMT.dayYear(liquidityDate(e))}), view:e=>tr('ui.cash_below_floor_on_date', {date:FMT.day(liquidityDate(e))}), ask:()=>tr('ui.cash_shortfall_to_review'),
+    reason:e=>tr('ui.projected_cash_of_cash_against_a_cash_floo', {cash:money(liquidityCash(e)), floor:money(e.facts.floor)}), next:()=>tr('ui.validate_the_forecast_and_prepare_funding'), authority:()=>tr('ui.local_policy'), owner:()=>tr('ui.treasury_cio'),
+    observed:e=>money(liquidityCash(e)), permitted:e=>'≥ '+money(e.facts.floor), dev:e=>[tr('ui.x_against_the_cash_floor', {x:FMT.signed(liquidityGap(e))})] },
   compliance_register: { title:e=>tr('ui.compliance_item_materiality_materiality', {materiality:matName(e.materiality)}), reason:()=>null, next:()=>tr('ui.assign_an_owner_and_a_remediation_plan'), authority:()=>tr('ui.compliance'),
     observed:()=>null, permitted:()=>null, dev:()=>[], quotes:e=>[[tr('ui.description_from_file'), e.risk],[tr('ui.observed_from_file'), e.observed],[tr('ui.limit_from_file'), e.permitted]] },
   manager_watchlist: { title:()=>tr('ui.manager_on_watch_list'), reason:()=>null, next:e=>fileAction(e)?null:tr('ui.request_further_information'), authority:()=>tr('ui.manager_oversight'),

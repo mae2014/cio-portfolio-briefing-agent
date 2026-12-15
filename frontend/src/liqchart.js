@@ -10,7 +10,7 @@ const lcFinding = period => period === 'opening' ? DB.exceptions.find(e => e.id 
   : period && DB.exceptions.find(e => e.category === 'Liquidity' && (e.facts?.input_rows === `period = ${period}` || e.title.endsWith(' ' + period)));
 function liqChart() {
   const vp = DB.validationPolicy, cashRow = DB.policy.find(p => /cash/i.test(p.asset));
-  const start = (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
+  const start = DB.liquidityOpening?.cash ?? (DB.liquidityStress || [])[0]?.startingCash ?? cashRow?.marketValue;
   if (start == null || !DB.liquidity.length) return '';
   LC.i = null;
   LC.points = [{ label: tr('ui.start'), full: tr('ui.start_at_the_data_cutoff'), period: DB.liquidityOpening ? 'opening' : null, floor: vp.liquidityFloor },
@@ -59,16 +59,20 @@ function liqChart() {
 }
 /* Written on the chart itself: the forecast's lowest point and the first date below the floor. */
 function lcNotes(s, x, y, top, bottom, right) {
-  const v = s.v, low = v.indexOf(Math.min(...v)), below = v.findIndex((c, i) => i > 0 && c < LC.points[i].floor);
+  const v = s.v, low = v.indexOf(Math.min(...v)), below = v.findIndex((c, i) => i === 0
+    ? DB.liquidityOpening?.status === 'CONSTRAINT'
+    : DB.liquidityOpening
+      ? DB.liquidity[i - 1].status === 'CONSTRAINT'
+      : c < LC.points[i].floor);
   let out = '';
-  if (below > 0) {
+  if (below >= 0) {
     const px = x(below), end = px > right - 120;
     out += `<line class="lc-mark" x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${top}" y2="${bottom}"/>
-      <text class="lc-note crit" data-note="below" x="${(px + (end ? -6 : 6)).toFixed(1)}" y="${(bottom - 6).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.below_from', { date: LC.points[below].label }))}</text>`;
+      <text class="lc-note crit" data-note="below" x="${(px + (end ? -6 : 6)).toFixed(1)}" y="${(bottom - 6).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.below_from', { date: below === 0 ? FMT.day(DB.liquidityOpening.asOf) : LC.points[below].label }))}</text>`;
   }
-  if (low > 0) {
+  if (low > 0 || (low === 0 && DB.liquidityOpening)) {
     const px = x(low), py = y(v[low]), up = py > bottom - 34, end = px > right - 90;
-    out += `<text class="lc-note" data-note="low" x="${(px + (end ? -8 : 8)).toFixed(1)}" y="${(up ? py - 10 : py + 16).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.lowest_on', { date: LC.points[low].label }))}</text>`;
+    out += `<text class="lc-note" data-note="low" x="${(px + (end ? -8 : 8)).toFixed(1)}" y="${(up ? py - 10 : py + 16).toFixed(1)}" text-anchor="${end ? 'end' : 'start'}">${esc(tr('date.lowest_on', { date: low === 0 ? FMT.day(DB.liquidityOpening.asOf) : LC.points[low].label }))}</text>`;
   }
   return out;
 }
