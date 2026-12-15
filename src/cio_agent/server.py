@@ -45,13 +45,14 @@ from .providers import Provider, make_provider
 from .receipt import ReceiptError
 from .receipt import of as receipt_of
 from .receipt import parse as parse_receipt
+from .resources import asset_path, default_workspace
 
 CSV_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
 MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_BODY_BYTES = 6 * MAX_FILE_BYTES
 MAX_DECISION_BYTES = 16 * 1024
-FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "index.html"
-DEFAULT_WORKSPACE = Path(__file__).resolve().parents[2] / "workspace"
+FRONTEND = asset_path("frontend/index.html")
+DEFAULT_WORKSPACE = default_workspace()
 RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\Z")
 DECISIONS_PATH = re.compile(r"^/api/reviews/([^/]+)/decisions\Z")
 ANALYST_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst\Z")
@@ -586,7 +587,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("archive", nargs="?", type=Path, help="restore only: the archive to restore")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="serve: do not open a browser window")
-    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved (default ./workspace)")
+    parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved")
     parser.add_argument("--out", type=Path, help="backup: folder for the archive (default: backups/ beside the workspace)")
     parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
     parser.add_argument("--expect", action="append", default=[], metavar="REVIEW=FINGERPRINT",

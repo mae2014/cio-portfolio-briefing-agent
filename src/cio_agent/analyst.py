@@ -25,9 +25,10 @@ from .control import ControlUnavailable, control_text, load_rules
 from .formats import LANGUAGES
 from .i18n import key_of, tr
 from .providers import ERROR_CODES, Provider, ProviderError, ProviderRequest
+from .resources import asset_path
 from .sourced import FORMATS, SourceError, allowed, references, render
 
-CONFIG = Path(__file__).resolve().parents[2] / "config" / "analyst.yaml"
+CONFIG = asset_path("config/analyst.yaml")
 CALLS = "analyst_calls.jsonl"
 NAME = "analyst"
 LABEL = "Drafted from fixed sentences; every figure checked against the review."  # an English text of the catalogue

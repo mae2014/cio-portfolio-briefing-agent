@@ -23,10 +23,11 @@ import yaml
 
 from . import ledger
 from .formats import LANGUAGES
+from .resources import asset_path
 from .sourced import FORMATS, SourceError, references, render
 
 FILENAME = "controls.jsonl"
-CONFIG = Path(__file__).resolve().parents[2] / "config" / "control.yaml"
+CONFIG = asset_path("config/control.yaml")
 CATEGORIES = ("advice", "buy_sell", "approval", "guarantee", "return_promise", "false_assurance")
 CONDITIONAL = {"false_assurance"}  # only when the run holds an open finding
 MAX_VIOLATIONS = 50

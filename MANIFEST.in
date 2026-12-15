@@ -1,0 +1,3 @@
+include frontend/index.html
+include config/control.yaml
+include config/analyst.yaml
