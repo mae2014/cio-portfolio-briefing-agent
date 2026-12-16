@@ -48,6 +48,13 @@ confidential client data, unless the owner accepts in writing the compensating c
 | SEC-011 | GitHub `main` ruleset | A maintainer mistake, or a stolen token | API: ruleset `protect-main` holds `deletion` and `non_fast_forward` only | Pull request and passing CI required on `main` | Direct push possible (only the local hook gates it) | An unchecked change reaches `main` | **Medium** | ROADMAP SR-13 | ruleset read back with the required checks | CC8.1 | Systelia (ORG-03) |
 | SEC-012 | disclosure channel | An external researcher | API `private-vulnerability-reporting`: `enabled: false` | The channel named in `SECURITY.md` works | Disabled | Vulnerabilities reported in public or not at all | **Medium** | ROADMAP ORG-01 (owner setting) | the API returns `enabled: true` | CC2.3 | Systelia (ORG-01) |
 
+## 2c. Supply-chain status (16 Dec 2026)
+
+Package D items D1 to D3 are implemented on branch `sec/package-d`, **not merged**: pinned actions, a hash-locked
+universal lock audited in CI, Bandit and CodeQL (triage: `SAST-TRIAGE.md`). SEC-009 stays open on `main`. SEC-010
+(releases: SBOM, provenance, signatures), SEC-011 (ruleset) and SEC-012 (private vulnerability reporting) are
+unchanged: they need a release workflow or owner settings that are not authorised yet.
+
 ## 3. Observations and accepted limitations
 
 | ID | Class | Statement | Evidence | Treatment |

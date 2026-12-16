@@ -5,6 +5,15 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Security
+- Trusted supply chain, first part (Package D1-D3; SEC-009). Nothing is published and no repository setting changes.
+  - Every GitHub Action is pinned to a full commit SHA (signed commit, verified), the tag kept as a comment;
+    Dependabot proposes updates of the pins and of Python packages as ordinary pull requests.
+  - `requirements.lock`: universal, hash-locked (`uv pip compile --universal --generate-hashes`, Python 3.11+, every
+    platform). CI installs with `--require-hashes` and audits the lock with `pip-audit`.
+  - Static analysis: Bandit in `make check` and CI (medium or high fails); CodeQL for Python and JavaScript. Findings
+    are triaged in `docs/security/SAST-TRIAGE.md`, none suppressed in code. The one medium finding (a fixed `/tmp`
+    path in the demo recorder) is fixed.
+  - `tests/test_supply_chain.py`: pins, hashes and the gate are checked on every run.
 - Security foundation (baseline of 15 Dec 2026, documentation and tests only; no behaviour change):
   - `SECURITY.md`: vulnerability disclosure and known limitations;
   - `docs/security/`: threat model, risk register, SOC 2 control matrix (five Trust Services Criteria), data flows,

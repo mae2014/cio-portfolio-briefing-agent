@@ -24,7 +24,6 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 from cio_agent.server import CSV_FILES, make_server, run_engine  # noqa: E402
 
 OUT = ROOT / "docs" / "media"
-DEMO = Path("/tmp/cio-demo")
 SAMPLE = ROOT / "data" / "sample"
 SETTINGS = {"institution": "Illustrative Office (synthetic)", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13",
             "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "USD", "liquidity_floor": 5000000}
@@ -115,19 +114,16 @@ FILMS = {"overview": film_overview, "run": film_run, "decision": film_decision}
 
 
 def main(names: list[str]) -> int:
-    if DEMO.exists():
-        print(f"{DEMO} already exists: remove it first", file=sys.stderr)
-        return 1
     OUT.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p, tempfile.TemporaryDirectory() as rec:
         exe = os.environ.get("CIO_CHROME")
         browser = p.chromium.launch(args=["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"], **({"executable_path": exe} if exe else {}))
         for name in names:
-            DEMO.mkdir()
+            demo = Path(tempfile.mkdtemp(prefix="cio-demo-"))   # private and unique (was a fixed /tmp path, Bandit B108)
             try:
                 if name != "run":
-                    run_engine(SETTINGS, {n: (SAMPLE / n).read_text(encoding="utf-8") for n in CSV_FILES}, DEMO)
-                server = make_server(0, DEMO, provider=FakeProvider())
+                    run_engine(SETTINGS, {n: (SAMPLE / n).read_text(encoding="utf-8") for n in CSV_FILES}, demo / "ws")
+                server = make_server(0, demo / "ws", provider=FakeProvider())
                 threading.Thread(target=server.serve_forever, daemon=True).start()
                 context = browser.new_context(viewport={"width": 1280, "height": 720}, record_video_dir=rec, record_video_size={"width": 1280, "height": 720})
                 context.add_init_script(POINTER)
@@ -140,7 +136,7 @@ def main(names: list[str]) -> int:
                 server.shutdown()
                 print(name, (OUT / f"{name}.webm").stat().st_size)
             finally:
-                shutil.rmtree(DEMO)
+                shutil.rmtree(demo)
         browser.close()
     return 0
 
