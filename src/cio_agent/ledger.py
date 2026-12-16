@@ -16,6 +16,8 @@ import threading
 from collections.abc import Callable
 from pathlib import Path
 
+from . import safeio
+
 GENESIS = "0" * 64
 MAX_LOG_BYTES = 5 * 1024 * 1024
 
@@ -89,7 +91,7 @@ def verify_file(path: Path, check: Check, expected_head: str | None = None) -> d
         return {"ok": False, "error": "The register is a symbolic link", "line": None, "records": [], "head": GENESIS, "count": 0,
                 "heads": []}
     try:
-        raw = path.read_bytes()
+        raw = safeio.read_private(path)
     except FileNotFoundError:
         raw = b""
     return verify_bytes(raw, check, expected_head)
@@ -109,12 +111,12 @@ def append(path: Path, build: Callable[[list], dict], check: Check) -> dict:
         size = path.stat().st_size if path.exists() else 0
         if size + len(line) > MAX_LOG_BYTES:
             raise LedgerFull("The register has reached its size limit")
-        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        fd = safeio.open_append(path)
         try:
             if os.write(fd, line) != len(line):
                 os.ftruncate(fd, size)  # undo our own partial write only; no complete record is ever removed
                 raise OSError("The record could not be written completely")
-            os.fsync(fd)
+            safeio.sync_fd(fd)
         finally:
             os.close(fd)
         return record

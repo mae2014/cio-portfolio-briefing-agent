@@ -97,6 +97,15 @@ already holds reviews unless you add `--force`; even then the current workspace 
 same check runs each time CIO Control opens; a red band then names the review concerned, and every other review opens
 as usual.
 
+**Storage protections.** Every file of the workspace is created readable only by you (0600 files, 0700 folders on
+macOS and Linux; on Windows, access for you, SYSTEM and Administrators only). A review is saved completely or not at
+all: if a save is interrupted, nothing is listed and the partial folder stays in `reviews/.incoming-…` for diagnosis;
+`cio-control verify` and the start-up message name it, and nothing removes it for you. A workspace created by an
+earlier version keeps its old permissions until you run `cio-control verify --fix-permissions`, which prints each
+change and deletes nothing. A restore is refused before anything is written if the archive would write more than
+2 GiB (`--max-size` in MiB to change it), expands more than 200 times its size, needs more than the free space plus
+10 %, or holds names that would collide on another system.
+
 ## Troubleshooting
 
 | What you see | What it means and what to do |
@@ -177,6 +186,13 @@ chaque registre ; il refuse de remplacer un espace de travail qui contient des r
 l’ancien est conservé à côté, jamais supprimé. `cio-control verify` vérifie tous les registres et nomme la revue
 concernée en cas d’altération ; la même vérification a lieu à chaque ouverture (bandeau rouge, les autres revues
 restent lisibles).
+
+Chaque fichier de l’espace de travail est créé lisible par vous seul (0600 / 0700 ; sous Windows : vous, SYSTEM et
+Administrateurs). Une revue est enregistrée entièrement ou pas du tout ; une sauvegarde interrompue reste dans
+`reviews/.incoming-…`, signalée par `cio-control verify`, jamais supprimée automatiquement. Un espace créé par une
+version antérieure garde ses droits jusqu’à `cio-control verify --fix-permissions`. Une restauration est refusée avant
+toute écriture au-delà de 2 Gio (`--max-size`), d’un taux de 200:1, de l’espace libre plus 10 %, ou en cas de noms
+qui entreraient en collision.
 
 ## Dépannage
 

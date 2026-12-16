@@ -48,6 +48,25 @@ confidential client data, unless the owner accepts in writing the compensating c
 | SEC-011 | GitHub `main` ruleset | A maintainer mistake, or a stolen token | API: ruleset `protect-main` holds `deletion` and `non_fast_forward` only | Pull request and passing CI required on `main` | Direct push possible (only the local hook gates it) | An unchecked change reaches `main` | **Medium** | ROADMAP SR-13 | ruleset read back with the required checks | CC8.1 | Systelia (ORG-03) |
 | SEC-012 | disclosure channel | An external researcher | API `private-vulnerability-reporting`: `enabled: false` | The channel named in `SECURITY.md` works | Disabled | Vulnerabilities reported in public or not at all | **Medium** | ROADMAP ORG-01 (owner setting) | the API returns `enabled: true` | CC2.3 | Systelia (ORG-01) |
 
+## 2b. Remediation status (16 Dec 2026)
+
+Package A (runtime and persistence hardening) is implemented on branch `sec/package-a`, **not merged**. Until it is
+merged into `main`, SEC-002 to SEC-006 remain open on `main`, and SEC-002 and SEC-003 still block confidential-data
+evaluation there.
+
+| ID | State on `sec/package-a` | Evidence | Still open |
+| --- | --- | --- | --- |
+| SEC-002 | remediated in code | strict-xfail marker removed, test passes; private from creation under umask 000; Windows ACL checked by SID in CI; `cio-control verify --fix-permissions` | existing workspaces keep loose modes until fixed (reported at start-up); protects against other users only (LIM-01) |
+| SEC-003 | remediated in code | marker removed; failure injected at every write, the sync and the rename; staging folders reported, never deleted | power-loss durability depends on the drive honouring flushes; Windows cannot sync a folder entry |
+| SEC-004 | remediated in code | marker removed; header and body deadlines; 33rd connection answered 503; slots released after errors; a run longer than every limit completes | a same-user process can still occupy all 32 slots for up to the deadlines |
+| SEC-005 | remediated in code | marker removed; duplicate keys, NaN/Infinity, overflow and depth > 64 refused on every route; Decimal amounts unchanged | — |
+| SEC-006 | remediated in code | marker removed; total, ratio, free space, header size, case/Unicode/file-folder collisions and Windows reserved names refused before extraction; a failed restore leaves the workspace unchanged | — |
+| OBS-02 | addressed | ACL applied at creation and verified by SID (`test_windows_workspace_acl_is_private`, Windows CI) | — |
+| OBS-03 | **not addressed** | — | Windows has no cross-process lock on journals; one server per workspace remains a documented requirement |
+
+SEC-001, SEC-007 and SEC-008 are unchanged and still block confidential-data evaluation. Their strict-xfail tests
+(`test_local_api_requires_a_credential`, `test_backup_is_encrypted`) are kept.
+
 ## 3. Observations and accepted limitations
 
 | ID | Class | Statement | Evidence | Treatment |

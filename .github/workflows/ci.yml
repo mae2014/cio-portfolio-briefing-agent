@@ -49,3 +49,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install .
       - run: python -I scripts/check_installed.py
+      # security controls against the installed package, on each operating system (Package A)
+      - run: python -m pip install "pytest>=8.0,<10"
+      - run: python -m pytest -p no:cacheprovider tests/test_security_baseline.py tests/test_security_concurrency.py tests/test_security_package_a.py

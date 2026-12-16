@@ -5,6 +5,21 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Security
+- Runtime and persistence hardening (Package A; SEC-002 to SEC-006). Five strict-xfail weaknesses now pass and lost
+  their markers; the credential and encryption weaknesses (SEC-001, SEC-007) are unchanged and still xfail.
+  - `safeio`: one module for every workspace read, write and append. Files 0600 and folders 0700 from creation,
+    whatever the umask; Windows ACL limited to the user, SYSTEM and Administrators; links and reparse points inside
+    the workspace refused; `cio-control verify --fix-permissions` (reports each change, stays inside the workspace).
+  - A review is published all or nothing: unique staging folder, fsync (F_FULLFSYNC on macOS), rename under a lock,
+    never over an existing folder. Incomplete saves are reported by `verify` and at start-up, never deleted.
+  - HTTP: idle timeout 30 s, header deadline 4 s, body deadline 120 s (408), 32 connections at once (503 beyond).
+    Processing time is not limited.
+  - One JSON parser for every route: duplicate keys, NaN/Infinity, overflow and nesting deeper than 64 are refused
+    with 400; amounts stay `Decimal` exactly as written (LIQ-002).
+  - Restore: limits checked before anything is written (2 GiB, `--max-size`; 200:1; free space + 10 %); entry sizes
+    checked against the archive headers; case, Unicode and file/folder collisions and Windows reserved names refused;
+    extraction into a private staging folder. Backup archives are 0600.
+  - CI runs the security tests against the installed package on Ubuntu, macOS and Windows.
 - Security foundation (baseline of 15 Dec 2026, documentation and tests only; no behaviour change):
   - `SECURITY.md`: vulnerability disclosure and known limitations;
   - `docs/security/`: threat model, risk register, SOC 2 control matrix (five Trust Services Criteria), data flows,

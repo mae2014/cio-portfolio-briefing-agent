@@ -21,7 +21,7 @@ from unittest import mock
 import pytest
 
 from cio_agent import backup as bk
-from cio_agent import server
+from cio_agent import safeio, server
 from cio_agent.loader import InputError, load_settings
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,7 +127,6 @@ def test_local_api_requires_a_credential(live):
 
 
 @pytest.mark.skipif(not POSIX, reason="file modes are POSIX")
-@pytest.mark.xfail(strict=True, reason="R-06 / SR-02: reviews, inputs and settings follow the umask (0644/0755 observed)")
 def test_workspace_files_are_private(live):
     call, _, ws = live
     _review(call)
@@ -135,22 +134,20 @@ def test_workspace_files_are_private(live):
     assert not loose, [p.relative_to(ws).as_posix() for p in loose]
 
 
-@pytest.mark.xfail(strict=True, reason="R-13 / SR-06: a crash while saving leaves a partial review that is listed as saved")
 def test_interrupted_save_leaves_no_listed_review(tmp_path):
     ws = tmp_path / "ws"
-    real = Path.write_text
+    real = safeio.write_private   # every file of a saved review is written through this primitive (Package A)
 
-    def failing(self, data, *a, **k):
-        if self.name == "briefing.md" and str(ws) in str(self):
+    def failing(path, data, *a, **k):
+        if Path(path).name == "briefing.md" and str(ws) in str(path):
             raise OSError("simulated power loss")
-        return real(self, data, *a, **k)
+        return real(path, data, *a, **k)
 
-    with mock.patch.object(Path, "write_text", failing), pytest.raises(OSError):
+    with mock.patch.object(safeio, "write_private", failing), pytest.raises(OSError):
         server.run_engine(SETTINGS, FILES, ws)
     assert server.list_reviews(ws) == []
 
 
-@pytest.mark.xfail(strict=True, reason="R-10 / SR-03: no request timeout; an unfinished request holds a thread")
 def test_unfinished_request_is_dropped(live):
     _, port, _ = live
     sock = socket.create_connection(("127.0.0.1", port))
@@ -164,14 +161,12 @@ def test_unfinished_request_is_dropped(live):
         sock.close()
 
 
-@pytest.mark.xfail(strict=True, reason="R-11 / SR-04: a deeply nested JSON body gives HTTP 500 instead of 400")
 def test_nested_json_body_is_a_clean_refusal(live):
     call, _, ws = live
     status, _ = call("POST", "/api/run", raw=b"[" * 200_000 + b"]" * 200_000)
     assert status == 400 and not list(ws.glob("reviews/*"))
 
 
-@pytest.mark.xfail(strict=True, reason="R-12 / SR-05: restore has no total size or ratio cap")
 def test_restore_caps_what_an_archive_may_write(tmp_path):
     payload = b"\0" * (64 * 1024 * 1024)
     manifest = {"format": bk.FORMAT, "formatVersion": bk.FORMAT_VERSION, "created": "20261215T000000Z", "version": "x",

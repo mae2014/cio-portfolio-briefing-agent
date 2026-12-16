@@ -21,9 +21,14 @@ import hashlib
 import io
 import json
 import logging
+import math
+import os
 import re
+import socket
 import sys
 import tempfile
+import threading
+import time
 import webbrowser
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -34,7 +39,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import yaml
 
-from . import __version__, errorlog
+from . import __version__, errorlog, safeio
 from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
@@ -56,6 +61,11 @@ MAX_DECISION_BYTES = 16 * 1024
 FRONTEND = asset_path("frontend/index.html")
 DEFAULT_WORKSPACE = default_workspace()
 RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\Z")
+IDLE_TIMEOUT = 30          # seconds without a byte on a connection: it is closed (SEC-004)
+HEADER_DEADLINE = 4        # seconds from the first byte of a request to the end of its headers
+BODY_DEADLINE = 120        # seconds to receive a request body (at most MAX_BODY_BYTES)
+MAX_CONNECTIONS = 32       # connections handled at once; one more is answered 503 and closed
+MAX_JSON_DEPTH = 64
 DECISIONS_PATH = re.compile(r"^/api/reviews/([^/]+)/decisions\Z")
 ANALYST_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst\Z")
 PREVIEW_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst/preview\Z")
@@ -182,6 +192,55 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
     return config, cutoff
 
 
+class BodyError(ValueError):
+    """The request body is not acceptable JSON; the message is safe to show."""
+
+
+def _unique_keys(pairs: list) -> dict:
+    out: dict = {}
+    for key, value in pairs:
+        if key in out:
+            raise BodyError("The request body repeats a key")
+        out[key] = value
+    return out
+
+
+class _NonFinite:
+    """Placeholder for NaN, Infinity or an overflowing number: refused after parsing, with the key that held it."""
+
+
+def _no_constant(name: str) -> _NonFinite:
+    return _NonFinite()
+
+
+def _finite(text: str) -> float | _NonFinite:
+    value = float(text)
+    return value if math.isfinite(value) else _NonFinite()
+
+
+def parse_body(raw: bytes, *, exact: bool = False):
+    """The one parser of request bodies (SEC-005). Refuses malformed UTF-8 or JSON, a repeated key, NaN or Infinity, a
+    number too large to be finite and nesting deeper than MAX_JSON_DEPTH; every refusal is a ValueError. ``exact``:
+    decimal numbers stay Decimal exactly as written (LIQ-002), never passing through float."""
+    try:
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys, parse_constant=_no_constant,
+                           parse_float=Decimal if exact else _finite)
+    except RecursionError:
+        raise BodyError("The request body is not valid JSON") from None
+    stack = [(value, 1, None)]
+    while stack:
+        node, depth, key = stack.pop()
+        if depth > MAX_JSON_DEPTH:
+            raise BodyError("The request body is nested too deeply")
+        if isinstance(node, _NonFinite):
+            raise BodyError(f"Not a finite number: {key}" if key else "The request body holds a number that is not finite")
+        if isinstance(node, dict):
+            stack.extend((v, depth + 1, k) for k, v in node.items())
+        elif isinstance(node, list):
+            stack.extend((v, depth + 1, key) for v in node)
+    return value
+
+
 def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = None) -> tuple[int, dict]:
     """Run the real engine on the supplied files in a private temporary folder. Returns (http status, body)."""
     unknown = set(files) - set(CSV_FILES)
@@ -241,15 +300,20 @@ def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files
     if not RUN_ID.match(run_id):
         raise RequestError("Unexpected run id")
     folder = workspace / "reviews" / run_id
-    try:
-        (folder / "inputs").mkdir(parents=True)
-    except FileExistsError as exc:  # a saved review (and the decisions bound to it) is never overwritten
+    safeio.private_root(workspace)
+    try:  # all or nothing: written into a private staging folder, then renamed into place (SEC-003)
+        with safeio.publish_folder(workspace, folder) as staging:
+            os.mkdir(staging / "inputs", safeio.PRIVATE_DIR)
+            safeio.write_private(staging / "run_output.json", json.dumps(run, ensure_ascii=False, indent=2))
+            safeio.write_private(staging / "briefing.md", briefing)
+            safeio.write_private(staging / "settings.json", json.dumps(settings, ensure_ascii=False, indent=2))
+            for name in CSV_FILES:
+                safeio.write_private(staging / "inputs" / name, files[name])
+    except safeio.AlreadyPublished as exc:  # a saved review (and the decisions bound to it) is never overwritten
         raise RequestError("This review is already saved; run again in a moment") from exc
-    (folder / "run_output.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
-    (folder / "briefing.md").write_text(briefing, encoding="utf-8")
-    (folder / "settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
-    for name in CSV_FILES:
-        (folder / "inputs" / name).write_text(files[name], encoding="utf-8")
+    except OSError as exc:
+        errorlog.log("SAVE_INCOMPLETE", error=type(exc).__name__)
+        raise
     return str(folder)
 
 
@@ -260,8 +324,8 @@ def list_reviews(workspace: Path) -> list[dict]:
         if not RUN_ID.match(folder.name) or not (folder / "run_output.json").exists():
             continue
         try:
-            run = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))
-            settings = json.loads((folder / "settings.json").read_text(encoding="utf-8")) if (folder / "settings.json").exists() else {}
+            run = json.loads(safeio.read_text(folder / "run_output.json"))
+            settings = json.loads(safeio.read_text(folder / "settings.json")) if (folder / "settings.json").exists() else {}
         except ValueError:
             continue
         r = run["reporting"]
@@ -294,7 +358,7 @@ def review_items(workspace: Path, run_id: str) -> tuple[Path, list[str]] | None:
     folder = workspace / "reviews" / run_id
     if not (folder / "run_output.json").is_file():
         return None
-    run = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))
+    run = json.loads(safeio.read_text(folder / "run_output.json"))
     return folder, [item["id"] for item in run["reviewQueue"]]
 
 
@@ -316,9 +380,73 @@ def analyst_body(workspace: Path, provider: Provider | None) -> dict:
             "callsToday": usage(workspace, None, datetime.now(timezone.utc))[1]}
 
 
+class _Receiver(io.RawIOBase):
+    """The request side of a connection. Each read waits at most the idle timeout, and never past the deadline of the
+    current phase: the headers (from the first byte of a request) or the body. Processing and the answer are not
+    bounded here, so a long financial run or Analyst call still completes."""
+
+    def __init__(self, sock: socket.socket, idle: float, header: float):
+        super().__init__()
+        self.sock, self.idle, self.header = sock, idle, header
+        self.deadline: float | None = None
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer) -> int:
+        if self.deadline is None:
+            self.sock.settimeout(self.idle)
+        else:
+            left = self.deadline - time.monotonic()
+            if left <= 0:
+                raise TimeoutError("The request was not received in time")
+            self.sock.settimeout(min(self.idle, left))
+        count = self.sock.recv_into(buffer)
+        if count and self.deadline is None and self.header:
+            self.deadline = time.monotonic() + self.header   # a request has started: its headers must follow
+        return count
+
+    def phase(self, seconds: float | None) -> None:
+        self.deadline = None if seconds is None else time.monotonic() + seconds
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "cio-control"
     sys_version = ""
+    timeout = IDLE_TIMEOUT
+
+    def setup(self) -> None:
+        super().setup()
+        self.rfile.close()            # replaced by a reader that enforces the deadlines
+        self._rx = _Receiver(self.connection, getattr(self.server, "idle_timeout", IDLE_TIMEOUT),
+                             getattr(self.server, "header_deadline", HEADER_DEADLINE))
+        self.rfile = io.BufferedReader(self._rx)
+
+    def handle_one_request(self) -> None:
+        self._rx.phase(None)          # waiting for the next request: only the idle timeout applies
+        super().handle_one_request()
+
+    def parse_request(self) -> bool:
+        ok = super().parse_request()
+        self._rx.phase(getattr(self.server, "body_deadline", BODY_DEADLINE))
+        return ok
+
+    def _receive(self, length: int) -> bytes | None:
+        """The body, or None after answering 408/400: never more than ``length`` bytes, never past the deadline."""
+        try:
+            raw = self.rfile.read(length)
+        except (TimeoutError, OSError):
+            self.close_connection = True
+            self._send(HTTPStatus.REQUEST_TIMEOUT, {"ok": False, "error": "The request was not received in time"})
+            return None
+        finally:
+            self._rx.phase(None)
+            self.connection.settimeout(self._rx.idle)
+        if len(raw) != length:
+            self.close_connection = True
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "The request body is incomplete"})
+            return None
+        return raw
 
     def log_message(self, fmt: str, *args) -> None:  # no request logging: nothing about client data leaves the process
         return
@@ -396,7 +524,7 @@ class Handler(BaseHTTPRequestHandler):
             if not RUN_ID.match(run_id) or not target.exists():
                 self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Review not found"})
                 return
-            self._send(HTTPStatus.OK, {"ok": True, "run": json.loads(target.read_text(encoding="utf-8")),
+            self._send(HTTPStatus.OK, {"ok": True, "run": json.loads(safeio.read_text(target)),
                                        "folder": str(target.parent)})
         else:
             self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
@@ -440,7 +568,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         folder, items = found
         try:
-            request = parse_request(json.loads(raw.decode("utf-8")), set(items))
+            request = parse_request(parse_body(raw), set(items))
             record = append_decision(folder, request, set(items))
             status, body = HTTPStatus.CREATED, {**decisions_body(folder, items), "record": record}
         except DecisionError as exc:
@@ -473,7 +601,7 @@ class Handler(BaseHTTPRequestHandler):
         target = {k: v[-1] for k, v in query.items()}
 
         def action():
-            run = json.loads((found[0] / "run_output.json").read_text(encoding="utf-8"))
+            run = json.loads(safeio.read_text(found[0] / "run_output.json"))
             config = load_config()
             p = payload(run, target, config)
             return HTTPStatus.OK, {"ok": True, "provider": config.provider, "model": config.model, "system": p.system, "user": p.user, "schema": p.schema}
@@ -483,7 +611,7 @@ class Handler(BaseHTTPRequestHandler):
         def action():
             config = load_config()
             try:
-                body = json.loads(raw.decode("utf-8"))
+                body = parse_body(raw)
                 if not isinstance(body, dict) or set(body) != {"action", "author", "scope"}:
                     raise ValueError("Expected {action, author, scope}")
                 record_consent(self.server.workspace, body["action"], body["author"], body["scope"], config)
@@ -501,7 +629,7 @@ class Handler(BaseHTTPRequestHandler):
 
         def action():
             try:
-                target = json.loads(raw.decode("utf-8"))
+                target = parse_body(raw)
             except (ValueError, RecursionError):
                 target = None
             lang = target.pop("lang", "en") if isinstance(target, dict) else None
@@ -533,17 +661,20 @@ class Handler(BaseHTTPRequestHandler):
         if length <= 0 or length > (MAX_DECISION_BYTES if small else MAX_BODY_BYTES):
             self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Request too large or empty"})
             return
+        raw = self._receive(length)
+        if raw is None:
+            return
         if decisions:
-            self._post_decision(decisions.group(1), self.rfile.read(length))
+            self._post_decision(decisions.group(1), raw)
             return
         if analyst:
-            self._post_generate(analyst.group(1), self.rfile.read(length))
+            self._post_generate(analyst.group(1), raw)
             return
         if consent:
-            self._post_consent(self.rfile.read(length))
+            self._post_consent(raw)
             return
         try:
-            body = json.loads(self.rfile.read(length).decode("utf-8"), parse_float=Decimal)  # amounts as written (LIQ-002)
+            body = parse_body(raw, exact=True)  # amounts as written (LIQ-002)
             if not isinstance(body, dict) or not isinstance(body.get("settings"), dict) or not isinstance(body.get("files"), dict):
                 raise RequestError("Expected {settings: {...}, files: {...}}")
             status, result = run_engine(json_settings(body["settings"]), body["files"], self.server.workspace)
@@ -554,7 +685,39 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class WorkspaceServer(ThreadingHTTPServer):
-    """Release workspace resources when the local server closes."""
+    """Bound the connections handled at once (SEC-004) and release workspace resources when the local server closes."""
+
+    idle_timeout, header_deadline, body_deadline, max_connections = IDLE_TIMEOUT, HEADER_DEADLINE, BODY_DEADLINE, MAX_CONNECTIONS
+
+    def server_activate(self) -> None:
+        self._slots = threading.BoundedSemaphore(self.max_connections)
+        super().server_activate()
+
+    def process_request(self, request, client_address) -> None:
+        if not self._slots.acquire(blocking=False):
+            try:
+                request.settimeout(1)
+                request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json\r\nContent-Length: 0\r\n"
+                                b"Connection: close\r\nCache-Control: no-store\r\n\r\n")
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)   # starts the thread that releases the slot
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+    def handle_error(self, request, client_address) -> None:
+        """A connection that failed (timeout, reset): logged by class only, never printed with its data."""
+        errorlog.log("CONNECTION_FAILED", logging.WARNING, error=type(sys.exc_info()[1]).__name__)
 
     def server_close(self) -> None:
         try:
@@ -570,6 +733,7 @@ def make_server(port: int = 8765, workspace: Path | None = None, provider: Provi
     server = WorkspaceServer(("127.0.0.1", port), Handler)
     server.workspace = workspace
     server.provider = provider  # tests only; otherwise the provider named in config/analyst.yaml
+    safeio.private_root(workspace)
     errorlog.setup(workspace)
     server.integrity = check_workspace(workspace)  # every chain, once at start-up; /api/integrity verifies again
     for problem in server.integrity["problems"]:
@@ -601,6 +765,20 @@ def print_integrity(state: dict, out=None) -> None:
             print(f"Receipt {r['review']['id']}={r['fingerprint']}: DOES NOT MATCH. {r['error']}", file=out)
 
 
+def print_storage(workspace: Path, out=None) -> None:
+    """What the storage check found (SEC-002, SEC-003): nothing is printed when there is nothing to report."""
+    out = out or sys.stdout
+    report = safeio.storage_report(workspace)
+    for item in report["incomplete"]:
+        print(f"Incomplete save (nothing listed, kept for diagnosis): {item['path']}, {item['bytes']} bytes, "
+              f"{datetime.fromtimestamp(item['modified'], timezone.utc).isoformat(timespec='seconds')}", file=out)
+    if report["loose"]:
+        print(f"{len(report['loose'])} path(s) of the workspace can be read by other users, e.g. {report['loose'][0]}. "
+              "Run: cio-control verify --fix-permissions", file=out)
+    for line in report["parents"] + report["acl"]:
+        print(f"Storage warning: {line}", file=out)
+
+
 def _serve(args) -> int:
     try:
         server = make_server(args.port, args.workspace)
@@ -617,6 +795,7 @@ def _serve(args) -> int:
     print(f"Reviews are saved in: {server.workspace / 'reviews'}")
     if isinstance(getattr(server, "integrity", None), dict):
         print_integrity(server.integrity)
+    print_storage(server.workspace)
     errorlog.log("SERVE_START", logging.INFO, port=args.port, version=__version__)
     if not args.no_browser:
         webbrowser.open(url)
@@ -641,6 +820,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved")
     parser.add_argument("--out", type=Path, help="backup: folder for the archive (default: backups/ beside the workspace)")
     parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
+    parser.add_argument("--fix-permissions", action="store_true",
+                        help="verify: make every file and folder of the workspace private to you (reports each change; deletes nothing)")
+    parser.add_argument("--max-size", type=int, metavar="MIB", default=None,
+                        help="restore: the most the archive may write, in MiB (default 2048)")
     parser.add_argument("--expect", action="append", default=[], metavar="REVIEW=FINGERPRINT",
                         help="verify, restore: a receipt of a decision register (repeatable); it reveals a changed last line "
                              "or removed final lines, which the chain alone cannot")
@@ -649,6 +832,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("restore takes one archive; the other commands take none")
     if args.expect and args.command not in ("verify", "restore"):
         parser.error("--expect is for verify and restore")
+    if args.fix_permissions and args.command != "verify":
+        parser.error("--fix-permissions is for verify")
+    if args.max_size is not None and (args.command != "restore" or args.max_size <= 0):
+        parser.error("--max-size is for restore and must be a positive number of MiB")
     try:
         expect: dict[str, str] = {}
         for text in args.expect:
@@ -664,19 +851,27 @@ def main(argv: list[str] | None = None) -> int:
         state = check_workspace(args.workspace, expect)
         print(f"Workspace: {Path(args.workspace).resolve()}")
         print_integrity(state)
+        if args.fix_permissions:
+            for change in safeio.fix_permissions(Path(args.workspace)):
+                print(f"Made private: {change}")
+        print_storage(Path(args.workspace))
         return 0 if state["ok"] else 1
     try:
         if args.command == "backup":
             state = check_workspace(args.workspace)
             target = backup(args.workspace, args.out)
             print(f"Backup written: {target}")
+            left = safeio.incomplete(Path(args.workspace))
+            if left:
+                print(f"{len(left)} incomplete save(s) were not archived; they stay in the workspace (cio-control verify).")
             print("It holds your reviews and journals: keep it like the workspace. Nothing was sent anywhere.")
             if not state["ok"]:
                 print_integrity(state, sys.stderr)
                 print("This archive keeps the workspace as it is; it will be refused at restore until the altered journal is dealt with.", file=sys.stderr)
                 return 1
             return 0
-        result = restore(args.archive, args.workspace, force=args.force, expect=expect)
+        limit = {} if args.max_size is None else {"max_bytes": args.max_size * 1024 * 1024}
+        result = restore(args.archive, args.workspace, force=args.force, expect=expect, **limit)
     except BackupError as exc:
         print(f"{args.command.capitalize()} refused: {exc}", file=sys.stderr)
         return 1
