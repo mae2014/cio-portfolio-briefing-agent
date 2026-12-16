@@ -4,6 +4,23 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security
+- Security foundation (baseline of 15 Dec 2026, documentation and tests only; no behaviour change):
+  - `SECURITY.md`: vulnerability disclosure and known limitations;
+  - `docs/security/`: threat model, risk register, SOC 2 control matrix (five Trust Services Criteria), data flows,
+    security architecture with the proposed target, roadmap, validation results and SOC 2 readiness statement.
+    CIO Control is not SOC 2 compliant or attested.
+  - `tests/test_security_baseline.py`: 8 passing protection tests. Seven confirmed weaknesses are recorded as strict xfail
+    tests: the local API has no credential; files follow the umask; a review save is not atomic; there is no request
+    timeout; nested JSON returns 500; restore has no total size cap; data at rest is not encrypted. Each one passes the
+    day its fix lands.
+  - `docs/security/SECURITY-FINDINGS.md`: a versioned register of findings SEC-001 to SEC-012, with observations and
+    accepted limitations.
+  - `TRUST-BOUNDARIES.md`: what each party is trusted for, and the limits against compromised endpoints.
+  - `REMEDIATION-ARCHITECTURE.md`: designs for SEC-001 to SEC-007, separating hardening from migration.
+  - `tests/test_security_concurrency.py`: 4 concurrency protection tests (simultaneous decisions, two server processes,
+    simultaneous runs, backup during writes).
+
 ### Fixed
 - LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
   check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,
