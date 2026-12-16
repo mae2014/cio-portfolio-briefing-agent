@@ -104,7 +104,7 @@ def test_windows_workspace_acl_is_private(tmp_path):
     srv.server_close()
     assert safeio.acl_problems(tmp_path / "ws") == []
     sids = {sid for sid, kind in safeio.acl_entries(tmp_path / "ws") if kind == "Allow"}
-    assert sids <= {safeio._current_sid(), safeio.SYSTEM_SID, safeio.ADMINS_SID}
+    assert sids and sids <= {safeio._current_sid(), safeio.SYSTEM_SID, safeio.ADMINS_SID}
 
 
 # ---------- atomic persistence ----------

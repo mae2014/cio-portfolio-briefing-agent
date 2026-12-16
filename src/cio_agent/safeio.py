@@ -335,8 +335,20 @@ def storage_report(root: Path) -> dict:
 
 # ---------- Windows ACL ----------
 
+def _system_tool(*parts: str) -> str:
+    """Absolute path of a Windows system tool: never resolved through PATH."""
+    return os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", *parts)
+
+
+def _run(args: list[str], **kw) -> str:
+    # PowerShell 7 sets PSModulePath for its children; Windows PowerShell 5.1 then cannot load Get-Acl's module.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    env.update(kw.pop("env", {}))
+    return subprocess.run(args, capture_output=True, text=True, check=True, env=env, **kw).stdout
+
+
 def _current_sid() -> str:
-    out = subprocess.run(["whoami", "/user", "/fo", "csv", "/nh"], capture_output=True, text=True, check=True).stdout
+    out = _run([_system_tool("whoami.exe"), "/user", "/fo", "csv", "/nh"])
     return out.strip().rsplit(",", 1)[-1].strip().strip('"')
 
 
@@ -347,7 +359,10 @@ def restrict(path: Path, force: bool = False) -> bool:
         return False
     sid = _current_sid()
     grants = [f"*{s}:(OI)(CI)F" for s in (sid, SYSTEM_SID, ADMINS_SID)]
-    subprocess.run(["icacls", str(path), "/inheritance:r", "/grant:r", *grants], capture_output=True, check=True)
+    try:
+        _run([_system_tool("icacls.exe"), str(path), "/inheritance:r", "/grant:r", *grants])
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise OSError(errno.EACCES, f"The private access rights could not be set ({type(exc).__name__})", str(path)) from None
     return True
 
 
@@ -355,8 +370,8 @@ def acl_entries(path: Path) -> list[tuple[str, str]]:
     """Windows only: (SID, Allow|Deny) of each access entry of ``path``, read with Get-Acl (SIDs: locale-independent)."""
     script = ("(Get-Acl -LiteralPath $env:CIO_ACL_PATH).Access | ForEach-Object { "
               "$_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value + '|' + $_.AccessControlType }")
-    out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True, text=True,
-                         check=True, env={**os.environ, "CIO_ACL_PATH": str(path)}).stdout
+    out = _run([_system_tool("WindowsPowerShell", "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", script],
+               env={"CIO_ACL_PATH": str(path)})
     return [tuple(line.strip().split("|", 1)) for line in out.splitlines() if "|" in line]
 
 
@@ -364,5 +379,11 @@ def acl_problems(root: Path) -> list[str]:
     """Windows only: access granted to anyone beyond this user, SYSTEM and Administrators on the workspace root."""
     if not WINDOWS or not Path(root).is_dir():
         return []
-    allowed = {_current_sid(), SYSTEM_SID, ADMINS_SID}
-    return [f"{root} grants access to {sid}" for sid, kind in acl_entries(root) if kind == "Allow" and sid not in allowed]
+    try:
+        allowed = {_current_sid(), SYSTEM_SID, ADMINS_SID}
+        entries = acl_entries(root)
+    except (OSError, subprocess.CalledProcessError) as exc:   # reported, never fatal: verify must still run
+        return [f"{root}: its access rights could not be read ({type(exc).__name__}); check them with icacls"]
+    if not entries:
+        return [f"{root}: no access entry could be read; check it with icacls"]
+    return [f"{root} grants access to {sid}" for sid, kind in entries if kind == "Allow" and sid not in allowed]
