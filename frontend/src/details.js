@@ -37,7 +37,7 @@ function detailsFinding() {
   return `<section><h3>${tr('ui.finding')}</h3><p class="prose">${esc(excTitle(s))}</p>
     <div class="kv">${dtRow(tr('ui.identifier'), dtCopy(s.id, tr('ui.identifier')))}${dtRow(tr('ui.decision_request'), items.map(r => esc(r.id)).join(', ') || tr('ui.none'))}
       ${dtRow(tr('ui.rule'), esc(s.rule))}${dtRow(tr('ui.rule_reference'), `<span lang="en">${esc(s.ruleRef)}</span>`)}
-      ${dtRow(tr('ui.files'), sourcesOf(s).map(f => `${esc(f)} <span class="${V.failingFiles.includes(f) ? 't-warn' : 't-ok'}">${V.failingFiles.includes(f) ? tr('ui.failed') : tr('ui.passed_2')}</span>`).join('<br>'))}
+      ${dtRow(tr('ui.files'), sourcesOf(s).map(f => { const h = DB.inputs.find(i => i.file === f)?.sha256; return `${esc(f)} <span class="${V.failingFiles.includes(f) ? 't-warn' : 't-ok'}">${V.failingFiles.includes(f) ? tr('ui.failed') : tr('ui.passed_2')}</span>${h ? `<div class="mut3" title="${esc(h)}">SHA-256 ${esc(short(h))}</div>` : ''}`; }).join('<br>'))}
       ${dtRow(tr('ui.run'), `<a href="#" data-goto-run="${esc(s.facts.run)}">${esc(s.facts.run)}</a>`)}</div>
     <div class="dec-h">${tr('ui.recorded_events')}</div>
     <div class="trail">${(s.trail || []).map(t => `<div class="tev"><span class="p"></span><div><div class="h"><b>${esc(label(t.state))}</b><span class="mono mut3">${esc(t.ts)}</span></div><div class="w mono" lang="en">${esc(t.note)}</div></div></div>`).join('') || `<p class="mut">${tr('ui.none')}</p>`}</div>
@@ -59,7 +59,7 @@ function helpClose() { $('#help-menu').hidden = true; $('#help-btn').setAttribut
 function helpToggle() { const open = $('#help-menu').hidden; $('#help-menu').hidden = !open; $('#help-btn').setAttribute('aria-expanded', String(open)); if (open) $('#help-menu button')?.focus(); }
 document.addEventListener('click', e => {
   const t = e.target; if (!t.closest) return;
-  if (t.closest('#details-btn')) { detailsOpen(); return; }
+  if (t.closest('#details-btn') || t.closest('[data-open-details]')) { detailsOpen(); return; }
   if (t.closest('#help-btn')) { helpToggle(); return; }
   if (!$('#help-menu').hidden) helpClose();
 });

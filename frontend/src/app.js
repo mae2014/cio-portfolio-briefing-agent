@@ -298,6 +298,7 @@ function renderOverview(){
     ${liquidityCard()}
     ${toDecideCard(F)}
   </div>
+  ${domainStrip(F)}
   ${quietLines(F)}
   ${foot()}`;
 }
@@ -339,6 +340,22 @@ function indicators(F){
     ${stat(0, ex0 ? `data-goto-exc="${esc(ex0.id)}"` : 'data-goto="exceptions"', F.ex.length?'warn':'ok', tr('ui.open_findings'), FMT.count(F.ex.length), findLine)}
     ${stat(1, 'data-prep-liq', F.constraints.length?'crit':'ok', tr('ui.lowest_projected_cash'), esc(moneyM(F.lowest.projectedCash)), cashLine + (liqProvisional()?` <span class="t-warn">${tr('ui.provisional_2')}</span>`:'') + (DB.liquidityOpening?'':` <span class="t-warn" data-opening-unchecked>${tr('ui.opening_not_checked')}</span>`))}
     ${stat(2, decAttr, 'info', tr('ui.decisions'), decV, decLine, 'dec-progress')}
+  </section>`;
+}
+
+/* ---------- by domain (a close dashboard's status row), for the domains with no card of their own here: stress
+   scenarios, compliance and manager oversight. Allocation and liquidity have their card above; each is said once.
+   Every count is the engine's own rows; the tile opens the screen that holds them. ---------- */
+function domainStrip(F){
+  const n = FMT.count, hit = F.stress.filter(st=>(st.path||[]).some(x=>x.status==='CONSTRAINT'));
+  const tile = (key, name, tone, state, line, attr) => `<button class="dom" data-dom="${key}" ${attr}><span class="h"><span class="l">${esc(name)}</span>${badge(state, tone)}</span><span class="x">${esc(line)}</span></button>`;
+  const found = (key, name, list, high, cat) => tile(key, name, list.length ? (high ? 'crit' : 'warn') : 'ok', list.length ? tr('ui.dom_to_review') : tr('ui.dom_clear'),
+    tr('ui.dom_findings_n', {n:n(list.length)}), list.length ? `data-goto-cat="${esc(cat)}"` : 'data-goto="exceptions"');
+  return `<section class="doms" aria-label="${esc(tr('ui.dom_title'))}">
+    ${F.stress.length ? tile('stress', tr('ui.dom_stress'), hit.length ? 'warn' : 'ok', hit.length ? tr('ui.dom_to_review') : tr('ui.above_cash_floor'),
+      tr('ui.dom_scen_below', {a:n(hit.length), b:n(F.stress.length)}), 'data-panel="liquidity"') : ''}
+    ${found('compliance', tr('ui.compliance'), F.compliance, F.highCompliance.length > 0, 'Compliance')}
+    ${found('managers', tr('ui.manager_oversight'), F.managers, false, 'Manager Oversight')}
   </section>`;
 }
 
@@ -404,9 +421,7 @@ function quietLines(F){
     <div class="rows">${V.checks.map(c=>`<div class="rowi"><span class="dot ${ST_TONE[c.computed]||''}"></span><span class="mono" style="flex:1">${esc(c.file)}</span><span class="${c.mismatch?'t-warn':'mut3'}" style="font-size:12px">${esc(label(c.computed))}${c.mismatch?' *':''}</span></div>`).join('')}</div>
     ${V.mismatches.length?`<p class="note">${trn('ui.the_file_declares_another_status_for_1_fil', V.mismatches.length)}</p>`:''}
     <button class="btn ghost sm" data-goto="data">${tr('ui.confirm_data_checks')}</button></details>`;
-  const mgr = `<details class="line" id="managers-line"><summary>${F.managers.length ? stateLine('todo', esc(trn('ui.1_manager_on_the_watch_list_n_managers', F.managers.length))) : stateLine('done', tr('ui.no_manager_on_the_watch_list'))}</summary>
-    ${F.managers.map(e=>`<div class="mgr"><div class="kv">${quoteHtml(quotesOf(e).slice(0,3))}</div></div>`).join('')}</details>`;
-  return `<section class="lines" aria-label="${esc(tr('ui.other_checks'))}">${checks}${mgr}${analystCard()}</section>`;
+  return `<section class="lines" aria-label="${esc(tr('ui.other_checks'))}">${checks}${analystCard()}</section>`;
 }
 const obsHtml = e => { const o = findOf(e).observed(e); return o ? esc(o) : e.category==='Compliance' ? `<span data-quote>${quoted(e.observed)}</span>` : '—'; };
 
@@ -436,7 +451,18 @@ function regShared(list){
   return sharedLine([REG_SHARED.st.value !== undefined && { text: label(REG_SHARED.st.value), all: REG_SHARED.st.all },
     REG_SHARED.sev.value !== undefined && { text: REG_SHARED.sev.value == null ? tr('ui.not_rated') : tr('ui.materiality_x', {x:matName(REG_SHARED.sev.value)}), all: REG_SHARED.sev.all }]);
 }
-const filtersOn = () => [EXC_STATE.sev!=='ALL', EXC_STATE.cat!=='ALL', EXC_STATE.status!=='ALL', EXC_STATE.sort!=='ENGINE'].filter(Boolean).length;
+const filtersOn = () => [EXC_STATE.sev!=='ALL', EXC_STATE.cat!=='ALL', EXC_STATE.sort!=='ENGINE'].filter(Boolean).length;
+/* Status tabs with their counts (a review queue's tabs): shown only when the review holds two statuses or more.
+   With one status, the shared line above the list already says it, once. The counts are the review's own rows. */
+const ST_ORDER = Object.keys(LABELS);   // the life of a finding: open, investigating, acknowledged, resolved, closed
+const statusesOf = () => [...new Set(DB.exceptions.map(e=>e.status))].sort((a,b)=>((ST_ORDER.indexOf(a)+1)||99)-((ST_ORDER.indexOf(b)+1)||99));
+function statusTabs(){
+  const sts = statusesOf();
+  if(sts.length < 2) { EXC_STATE.status = 'ALL'; return ''; }
+  if(EXC_STATE.status!=='ALL' && !sts.includes(EXC_STATE.status)) EXC_STATE.status = 'ALL';
+  const n = s => FMT.count(s==='ALL' ? DB.exceptions.length : DB.exceptions.filter(e=>e.status===s).length);
+  return `<div class="seg st-tabs" role="group" aria-label="${esc(tr('ui.status'))}">${['ALL', ...sts].map(s=>`<button class="${EXC_STATE.status===s?'on':''}" data-fst="${esc(s)}" aria-pressed="${EXC_STATE.status===s}">${s==='ALL'?tr('ui.all'):label(s)}<span class="n">${n(s)}</span></button>`).join('')}</div>`;
+}
 function regItems(list, sel){
   if(!DB.exceptions.length) return `<div class="empty">${tr('ui.no_findings_in_this_review')}</div>`;
   if(!list.length) return `<div class="empty">${tr('ui.no_finding_matches_these_filters')}<br><button class="btn sm" style="margin-top:12px" data-reset>${tr('ui.clear_filters')}</button></div>`;
@@ -486,9 +512,22 @@ function excDetail(sel){
         <div><div class="k">${tr('ui.due')}</div><div class="v ${due!==null&&due<=4?'t-warn':''}">${FMT.dayYear(tl.reviewDue)}</div></div>
       </div>
     </div>
+    ${srcSection(sel)}
     ${analystSection(sel.id)}
     ${decSections(sel.id)}
   </section>`;
+}
+/* Where a finding comes from (a lineage view): the files the engine read for it, who supplied them, their date and
+   the result of their checks, the same rows as Data checks. Identifiers and fingerprints stay in Details. */
+function srcSection(sel){
+  const files = sourcesOf(sel).map(f=>({ f, i: DB.inputs.find(x=>x.file===f), c: checkOf(f) })).filter(x=>x.i);
+  if(!files.length) return '';
+  return `<div class="sec lin">
+      <div class="sec-h"><span class="sec-t">${tr('ui.src_title')}</span><span class="sec-s">${tr('ui.src_lead')}</span></div>
+      <ol class="lin-list">${files.map(({f, i, c})=>`<li><span class="mono">${esc(f)}</span>
+        <span class="mut"><span data-quote>${esc(i.owner)}</span> · ${FMT.dayTable(i.asOf)}</span>${c ? stTag(c.computed) : ''}</li>`).join('')}</ol>
+      <div class="lin-a"><button class="btn ghost sm" data-goto="data">${tr('ui.open_data_checks')}</button><button class="btn ghost sm" data-open-details>${tr('ui.details')}</button></div>
+    </div>`;
 }
 function currentSel(list){
   const sel = list.find(e=>e.id===EXC_STATE.sel) || list[0];
@@ -499,7 +538,6 @@ const regCount = list => tr('ui.a_of_b_findings', {a:FMT.count(list.length), b:F
 function renderExceptions(){
   const list = filteredExceptions(), sel = currentSel(list);
   const cats = [...new Set(DB.exceptions.map(e=>e.category))];
-  const sts = [...new Set(DB.exceptions.map(e=>e.status))];
   const provCount = DB.exceptions.filter(e=>provisionalBy(e).length).length;
   const opt = (v, text, cur) => `<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(text)}</option>`;
   return `
@@ -519,6 +557,7 @@ function renderExceptions(){
           <input id="exc-search" type="text" placeholder="${esc(tr('ui.search_a_finding_or_an_owner'))}" value="${esc(EXC_STATE.q)}" autocomplete="off">
           <span class="kbd">/</span>
         </label>
+        ${statusTabs()}
         <button class="btn sm fbtn" id="f-toggle" aria-expanded="${EXC_STATE.filters}" aria-controls="f-more">${filtersOn()?esc(tr('ui.filter_n', {n:FMT.count(filtersOn())})):tr('ui.filter')}</button>
         <div id="f-more" ${EXC_STATE.filters?'':'hidden'}>
         <div class="frow">
@@ -526,11 +565,10 @@ function renderExceptions(){
         </div>
         <div class="frow">
           <select class="sel" id="f-cat" aria-label="${esc(tr('ui.category'))}">${opt('ALL', tr('ui.all_categories'), EXC_STATE.cat)}${cats.map(c=>opt(c, catName(c), EXC_STATE.cat)).join('')}</select>
-          <select class="sel" id="f-st" aria-label="${esc(tr('ui.status'))}">${opt('ALL', tr('ui.any_status'), EXC_STATE.status)}${sts.map(s=>opt(s, label(s), EXC_STATE.status)).join('')}</select>
           <select class="sel" id="f-sort" aria-label="${esc(tr('ui.sort_order'))}">${opt('ENGINE', tr('ui.review_order'), EXC_STATE.sort)}${opt('RATING', tr('ui.by_materiality'), EXC_STATE.sort)}${opt('DUE', tr('ui.by_due_date'), EXC_STATE.sort)}</select>
         </div></div>
       </div>
-      <div class="reg-meta"><span id="reg-count">${regCount(list)}</span><span>${[common(DB.exceptions, e=>e.status, CALM.finding).all ? '' : trn('ui.1_open_n_open', DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length), provCount ? trn('ui.1_provisional_n_provisional', provCount) : ''].filter(Boolean).join(' · ')}</span></div>
+      <div class="reg-meta"><span id="reg-count">${regCount(list)}</span><span>${[common(DB.exceptions, e=>e.status, CALM.finding).all || statusesOf().length > 1 ? '' : trn('ui.1_open_n_open', DB.exceptions.filter(e=>OPEN_STATES.includes(e.status)).length), provCount ? trn('ui.1_provisional_n_provisional', provCount) : ''].filter(Boolean).join(' · ')}</span></div>
       <div class="reg-meta reg-shared" id="reg-shared">${regShared(list)}</div>
       <div class="reg-list" id="reg-list" role="listbox" aria-label="${esc(tr('ui.findings'))}">${regItems(list, sel)}</div>
     </section>
@@ -547,6 +585,7 @@ function refreshExceptions(){
   $('#exc-detail').innerHTML = excDetail(sel);
   moFigures(); moEdges();
   document.querySelectorAll('[data-fsev]').forEach(b=>{ const on = b.dataset.fsev===EXC_STATE.sev; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('[data-fst]').forEach(b=>{ const on = b.dataset.fst===EXC_STATE.status; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 
 /* ============================================================
@@ -737,6 +776,7 @@ function renderData(){
     </div>
     <div class="actions"><button class="btn" data-goto="checks">${tr('ui.open_technical_checks')}</button></div>
   </div>
+  ${checkSummary()}
   <div class="grid">
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(FMT.cutoff()), limit:fmtH(DB.validationPolicy.freshnessMaxH)})}</div></div>
@@ -765,6 +805,19 @@ function renderData(){
     </section>
   </div>
   ${foot()}`;
+}
+/* One figure per kind of check (a data-quality scorecard), each counted from the rows below; nothing is scored. */
+function checkSummary(){
+  const n = FMT.count, measured = k => V.checks.filter(c=>c[k]==='PASS'||c[k]==='FAIL');
+  const errs = V.contract.filter(c=>c.level==='error'&&c.violations.length).length;
+  const fig = (key, name, a, b) => `<div class="dom" data-dq="${key}"><span class="l">${esc(name)}</span>${badge(tr('ui.dq_of', {a:n(a), b:n(b)}), a===b ? 'ok' : 'crit')}</div>`;
+  return `<section class="doms dq" aria-label="${esc(tr('ui.dq_title'))}">
+    ${fig('files', tr('ui.dq_files'), V.checks.length - V.failing.length, V.checks.length)}
+    ${fig('recent', tr('ui.dq_recent'), measured('fresh').filter(c=>c.fresh==='PASS').length, measured('fresh').length)}
+    ${fig('formed', tr('ui.dq_formed'), measured('schema').filter(c=>c.schema==='PASS').length, measured('schema').length)}
+    ${fig('fingerprints', tr('ui.dq_fp'), DB.manifest.verified, DB.manifest.inputsHashed)}
+    ${fig('contract', tr('ui.dq_rules'), V.contract.length - errs, V.contract.length)}
+  </section>`;
 }
 const resTag = r => r==='PASS' ? `<span class="res t-ok">✓ ${tr('ui.passed_2')}</span>` : r==='FAIL' ? `<span class="res t-crit">✕ ${tr('ui.failed')}</span>` : r==='NOT_MEASURED' ? `<span class="res mut3">${tr('ui.not_measured')}</span>` : `<span class="res mut3">${tr('ui.exempt')}</span>`;
 function renderChecks(){
@@ -864,6 +917,13 @@ function renderChecks(){
    05 — RUNS & AUDIT (from the engine's audit folder)
    ============================================================ */
 const RUN_STATE = { sel:null };
+/* Counters by run status (an execution monitor's top row), from the audit records themselves; shown only when the
+   runs do not all share one status, which the list already says on every row. */
+function runCounts(){
+  const sts = [...new Set(DB.runs.map(r=>r.status))];
+  if(sts.length < 2) return '';
+  return `<div class="run-counts">${sts.map(s=>`<span>${stTag(s)}<span class="n">${FMT.count(DB.runs.filter(r=>r.status===s).length)}</span></span>`).join('')}</div>`;
+}
 function renderRuns(){
   const sel = DB.runs.find(r=>r.id===RUN_STATE.sel) || DB.runs[0];
   RUN_STATE.sel = sel.id;
@@ -880,6 +940,7 @@ function renderRuns(){
   <div class="split" style="grid-template-columns:360px minmax(0,1fr)">
     <section class="card reg">
       <div class="card-h"><div><div class="card-t">${tr('ui.runs')}</div><div class="card-s">${trn('ui.1_audit_record_n_audit_records', DB.runs.length)}</div></div></div>
+      ${runCounts()}
       <div class="reg-list" style="max-height:calc(100vh - 260px)" role="listbox" aria-label="${esc(tr('ui.runs'))}">
         ${DB.runs.map(r=>`
         <button class="ri ${r.id===sel.id?'on':''}" data-run="${esc(r.id)}" role="option" aria-selected="${r.id===sel.id}">
@@ -904,6 +965,7 @@ function renderRuns(){
         ${sel.errorDetail?`<div class="sec"><div class="sec-h"><span class="sec-t t-crit">${tr('ui.checks_failed')}</span><span class="sec-s">${tr('ui.no_briefing_was_written')}</span></div>
           <div class="code" lang="en">${esc(sel.errorDetail)}</div></div>`:''}
       </section>
+      ${isLoaded ? decJournal() : ''}
       <section class="card">
         <div class="card-h"><div><div class="card-t">${tr('ui.fingerprints_recorded_by_the_engine')}</div></div></div>
         <div class="scroll-x"><table class="tbl facts"><tbody>
@@ -1136,6 +1198,7 @@ document.addEventListener('click', e=>{
   const gs = t.closest('[data-scroll-to]');   if(gs){ e.preventDefault(); gotoSection(gs.dataset.scrollTo); return; }
   const gid = t.closest('[data-scroll-to-id]'); if(gid){ e.preventDefault(); goto(gid.dataset.goto); requestAnimationFrame(()=>document.getElementById(gid.dataset.scrollToId)?.scrollIntoView({block:'start'})); return; }
   const g = t.closest('[data-goto]');         if(g){ e.preventDefault(); goto(g.dataset.goto); return; }
+  const gc = t.closest('[data-goto-cat]');    if(gc){ e.preventDefault(); Object.assign(EXC_STATE, { cat: gc.dataset.gotoCat, status: 'ALL', q: '', sel: null, filters: true }); goto('exceptions'); return; }
   const ge = t.closest('[data-goto-exc]');    if(ge){ e.preventDefault(); goto('exceptions', ge.dataset.gotoExc); return; }
   const gr = t.closest('[data-goto-run]');    if(gr){ e.preventDefault(); RUN_STATE.sel = gr.dataset.gotoRun; goto('runs'); return; }
   const exc = t.closest('[data-exc]');        if(exc){ EXC_STATE.sel = exc.dataset.exc; refreshExceptions(); moDetail(); moSaveSoon(); return; }
@@ -1149,6 +1212,7 @@ document.addEventListener('click', e=>{
   }
   if(t.closest('#f-toggle')){ EXC_STATE.filters = !EXC_STATE.filters; $('#f-more').hidden = !EXC_STATE.filters; $('#f-toggle').setAttribute('aria-expanded', String(EXC_STATE.filters)); if(EXC_STATE.filters) $('#f-more button, #f-more select')?.focus(); return; }
   const fs = t.closest('[data-fsev]');        if(fs){ EXC_STATE.sev = fs.dataset.fsev; refreshExceptions(); return; }
+  const fst = t.closest('[data-fst]');        if(fst){ EXC_STATE.status = fst.dataset.fst; refreshExceptions(); return; }
   if(t.closest('[data-reset]')){ Object.assign(EXC_STATE,{q:'',sev:'ALL',cat:'ALL',status:'ALL'}); render(); return; }
   const sc = t.closest('[data-scroll]');
   if(sc){ e.preventDefault(); moEnter(null); document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:moBehavior(), block:'start'}); return; }
@@ -1161,7 +1225,6 @@ document.addEventListener('click', e=>{
 });
 document.addEventListener('change', e=>{
   if(e.target.id==='f-cat'){ EXC_STATE.cat = e.target.value; refreshExceptions(); }
-  if(e.target.id==='f-st'){ EXC_STATE.status = e.target.value; refreshExceptions(); }
   if(e.target.id==='f-sort'){ EXC_STATE.sort = e.target.value; refreshExceptions(); }
 });
 document.addEventListener('input', e=>{

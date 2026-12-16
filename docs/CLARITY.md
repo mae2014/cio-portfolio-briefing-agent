@@ -28,7 +28,8 @@ Every screen reads at a glance and loses nothing. This changes the screens only:
 | Allocation | Asset class with its current weight, position in the range (bar and bounds), state + *View*. | Target and drift: on hover (row title) and in the *Details* panel; concentration in one sentence above the table. |
 | Liquidity | The chart, with its lowest point and the first date below the floor written on it. | Dated rows and the stress table: *Details* panel (the stress table no longer cuts its last column). |
 | To decide | Findings and decision requests as one list: finding, due date, state + action. | Observed values and quotes: the findings register. |
-| Lines | Data checks, managers on the watch list, the Analyst when off: one line each, unfolding on demand. | The briefing card is gone: *Review the briefing* is the main button of the page. |
+| By domain | One tile each for the domains with no card above: stress scenarios, compliance, manager oversight. State, the engine's count, and the screen that holds the rows. | The managers line: the managers tile opens their findings, where the quotes are. |
+| Lines | Data checks, the Analyst when off: one line each, unfolding on demand. | The briefing card is gone: *Review the briefing* is the main button of the page. |
 
 ## Other screens
 

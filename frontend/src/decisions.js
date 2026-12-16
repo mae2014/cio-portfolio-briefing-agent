@@ -160,3 +160,25 @@ document.addEventListener('click', e => {
   }
   if (t.closest('[data-dec-retry]') && DEC.id) { DEC.error = null; decisionsLoad(DEC.id); }
 }, true);
+
+/* The decision log (an audit log's pattern): every recorded line of this review, newest first, with who (as the
+   person declared it), what, on which item and when, and a search. It reads the register; it records nothing. */
+const JOURNAL = { q: '' };
+function decJournalRows() {
+  const q = JOURNAL.q.trim().toLowerCase(), items = Object.fromEntries(DB.reviewQueue.map(r => [r.id, itemLabel(r)]));
+  const rows = [...DEC.data.decisions].reverse().filter(d => !q || [d.author, DECISION_LABEL[d.decision], items[d.item] || d.item, d.comment].join(' ').toLowerCase().includes(q));
+  if (!rows.length) return `<p class="mut">${tr('ui.log_none')}</p>`;
+  return `<ol class="dec-log">${rows.map(d => `<li data-log-seq="${d.seq}"><div class="h"><span><span data-quote>${esc(d.author)}</span> – ${decTagOf(d.decision)}</span><span class="mut3">${decTime(d.recordedAt)}</span></div>
+    <div class="w">${esc(items[d.item] || d.item)}</div>${d.comment ? `<div class="w mut" data-quote>${esc(d.comment)}</div>` : ''}</li>`).join('')}</ol>`;
+}
+const decTagOf = k => `<span class="tag ${DECISION_TONE[k]}"><span class="dot ${DECISION_TONE[k]}"></span>${DECISION_LABEL[k]}</span>`;
+function decJournal() {
+  if (!decReview() || !DEC.data || !DEC.data.decisions.length) return '';
+  return `<section class="card" id="dec-journal">
+    <div class="card-h"><div><div class="card-t">${tr('ui.log_title')}</div><div class="card-s">${tr('ui.log_lead')}</div></div></div>
+    <div class="card-b"><label class="search" for="log-q"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="log-q" type="text" placeholder="${esc(tr('ui.log_search'))}" aria-label="${esc(tr('ui.log_search'))}" value="${esc(JOURNAL.q)}" autocomplete="off"></label>
+      <div id="log-rows" aria-live="polite">${decJournalRows()}</div></div>
+  </section>`;
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'log-q') { JOURNAL.q = e.target.value; $('#log-rows').innerHTML = decJournalRows(); } });
