@@ -773,7 +773,8 @@ def print_storage(workspace: Path, out=None) -> None:
         print(f"Incomplete save (nothing listed, kept for diagnosis): {item['path']}, {item['bytes']} bytes, "
               f"{datetime.fromtimestamp(item['modified'], timezone.utc).isoformat(timespec='seconds')}", file=out)
     if report["loose"]:
-        print(f"{len(report['loose'])} path(s) of the workspace can be read by other users, e.g. {report['loose'][0]}. "
+        example = "the workspace folder itself" if report["loose"][0] == "." else report["loose"][0]
+        print(f"{len(report['loose'])} path(s) of the workspace can be read by other users, for example {example}. "
               "Run: cio-control verify --fix-permissions", file=out)
     for line in report["parents"] + report["acl"]:
         print(f"Storage warning: {line}", file=out)

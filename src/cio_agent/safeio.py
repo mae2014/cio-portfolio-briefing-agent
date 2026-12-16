@@ -237,7 +237,7 @@ def publish_folder(root: Path, final: Path) -> Iterator[Path]:
     yield staging
     for folder, _dirs, files in os.walk(staging):
         for name in files:
-            fd = os.open(Path(folder) / name, os.O_RDONLY | NOFOLLOW | BINARY)
+            fd = os.open(Path(folder) / name, os.O_RDWR | NOFOLLOW | BINARY)   # Windows syncs only a writable handle
             try:
                 _full_sync(fd)
             finally:
