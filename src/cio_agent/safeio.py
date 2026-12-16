@@ -359,10 +359,18 @@ def restrict(path: Path, force: bool = False) -> bool:
         return False
     sid = _current_sid()
     grants = [f"*{s}:(OI)(CI)F" for s in (sid, SYSTEM_SID, ADMINS_SID)]
+    allowed = {sid, SYSTEM_SID, ADMINS_SID}
+    icacls = _system_tool("icacls.exe")
     try:
-        _run([_system_tool("icacls.exe"), str(path), "/inheritance:r", "/grant:r", *grants])
+        _run([icacls, str(path), "/inheritance:r", "/grant:r", *grants])
+        # /grant:r leaves other explicit entries (OWNER RIGHTS S-1-3-4 was observed on CI): remove each, then re-read
+        for other in {s for s, _kind in acl_entries(path)} - allowed:
+            _run([icacls, str(path), "/remove", f"*{other}"])
+        left = {s for s, _kind in acl_entries(path)} - allowed
     except (OSError, subprocess.CalledProcessError) as exc:
         raise OSError(errno.EACCES, f"The private access rights could not be set ({type(exc).__name__})", str(path)) from None
+    if left:
+        raise OSError(errno.EACCES, f"Access beyond this user remains: {', '.join(sorted(left))}", str(path))
     return True
 
 
