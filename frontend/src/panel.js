@@ -61,9 +61,17 @@ function panelBody() {
         <td class="num ${st.lowestCash < 0 ? 't-crit' : st.firstBreach ? 't-warn' : ''}" data-k="lowestCash">${esc(liqCol.cell(st.lowestCash))}</td>
         <td class="num" data-k="fundingGap">${esc(liqCol.cell(st.fundingGap))}</td></tr>`).join('')}</tbody></table></section>` : ''}`;
   }
+  if (PANEL.topic === 'finding') {
+    const e = DB.exceptions.find(x => x.id === PANEL.at); if (!e) return '';
+    return `<section data-panel-finding="${esc(e.id)}"><div class="kv quotes">${quoteHtml(quotesOf(e))}
+      <div><div class="k">${tr('ui.owner')}</div><div class="v">${esc(ownerName(e.owner, e))}</div></div>
+      <div><div class="k">${tr('ui.due')}</div><div class="v">${FMT.dayYear(e.timeline?.reviewDue)}</div></div></div>
+      <div class="dt-links"><button class="btn sm" data-goto-exc="${esc(e.id)}">${tr('ui.open_finding')}</button></div></section>`;
+  }
   return '';
 }
-const PANEL_TITLE = { allocation: () => tr('ui.allocation_against_policy'), liquidity: () => tr('ui.liquidity_outlook') };
+const findingTitle = () => { const e = DB.exceptions.find(x => x.id === PANEL.at); return e ? (e.category === 'Manager Oversight' ? rowName(e) : excTitle(e)) : ''; };
+const PANEL_TITLE = { allocation: () => tr('ui.allocation_against_policy'), liquidity: () => tr('ui.liquidity_outlook'), finding: findingTitle };
 function panelRender() {
   if (!PANEL.topic) return;
   $('#panel-t').textContent = PANEL_TITLE[PANEL.topic]();

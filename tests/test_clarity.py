@@ -325,3 +325,153 @@ def test_no_button_beside_an_alert_is_cut(start, lang, width, n):  # noqa: F811
       .forEach((a, i) => { DB.policy[i].asset = a; DB.policy[i].current = [17.25, 28.25, 4.75, 34.25, 15.5][i]; })""")
     page.evaluate(SHAPE, [n, "allocation"])
     assert page.evaluate(CUT) == []
+
+
+# ---------- the four portfolio screens (G01-P01 lot 1) under the same standard ----------
+# Each screen answers one question; a piece of information is shown once; the detail opens in the side panel; an alert
+# keeps its badge and its button on its row; only a compliant state is said once above the list. Checked in five
+# states: the sample as it is, mixed alerts, all in alert, nothing to list, and a failed input file.
+
+MONITORS = ["allocation", "liquidity", "managers", "compliance"]
+MON_STATES = ["normal", "mixed", "all_alert", "empty", "blocked"]
+CATEGORY = {"managers": "Manager Oversight", "compliance": "Compliance"}
+SOURCE = {"allocation": "portfolio.csv", "liquidity": "liquidity.csv", "managers": "managers.csv", "compliance": "compliance.csv"}
+
+# Five rows, the first n in alert; `empty` leaves no row; `blocked` fails the screen's own input file.
+MON_SHAPE = """([route, state, cat, file]) => {
+  const n = state === 'all_alert' ? 5 : state === 'mixed' ? 3 : null;
+  if (state === 'blocked') { DB.inputs.find(i => i.file === file).sha256Verified = false; validate(); }
+  if (route === 'allocation') {
+    if (state === 'empty') DB.policy = [];
+    if (n !== null) DB.policy.forEach((p, i) => { p.status = i < n ? 'BREACH' : 'OK'; });
+  }
+  if (route === 'liquidity') {
+    if (state === 'empty') { DB.liquidity = []; DB.liquidityStress = []; }
+    if (n !== null) { const l0 = DB.liquidity[0];
+      DB.liquidity = ['2026-11-17', '2026-12-01', '2026-12-15', '2026-12-29', '2027-01-12'].map((d, i) => ({ ...l0, period: d,
+        status: i < n ? 'CONSTRAINT' : 'OK', projectedCash: i < n ? l0.floor * 0.5 : l0.floor * 1.5 }));
+      DB.liquidityStress = []; }
+  }
+  if (cat) {
+    const one = DB.exceptions.find(e => e.category === cat), rest = DB.exceptions.filter(e => e.category !== cat);
+    if (state === 'empty') DB.exceptions = rest;
+    if (n !== null) DB.exceptions = rest.concat([0, 1, 2, 3, 4].map(i => ({ ...structuredClone(one), id: one.id + '-' + i,
+      status: i < n ? 'OPEN' : 'CLOSED' })));
+  }
+  goto(route); render(); }"""
+
+# Every row of the screen: [is it in alert, its badge texts, has a button beside the badge].
+MON_ROWS = """route => [...document.querySelectorAll('#page tr[data-monitor-asset], #page tr[data-monitor-period], #page tr[data-monitor-scenario], #page tr[data-monitor-finding]')].map(r => {
+  let alert;
+  if (r.dataset.monitorAsset !== undefined) alert = DB.policy.find(p => p.asset === r.dataset.monitorAsset).status !== 'OK';
+  else if (r.dataset.monitorPeriod !== undefined) alert = DB.liquidity.find(l => l.period === r.dataset.monitorPeriod).status === 'CONSTRAINT';
+  else if (r.dataset.monitorScenario !== undefined) alert = !!facts().stress.find(s => s.name === r.dataset.monitorScenario).firstBreach;
+  else alert = OPEN_STATES.includes(DB.exceptions.find(e => e.id === r.dataset.monitorFinding).status);
+  return [alert, [...r.querySelectorAll('.tag')].map(t => t.textContent.trim()), !!r.querySelector('.sa .tag') && !!r.querySelector('.sa button')]; })"""
+
+ALERT_WORDS = {"en": ["Breach", "Watch", "Below cash floor", "Open", "Investigating", "High", "Medium", "Low"],
+               "fr": ["Dépassement", "Vigilance", "Sous le plancher de trésorerie", "Ouvert", "En cours d’analyse", "Élevée", "Moyenne", "Faible"]}
+SHARED = {"en": ("Unless stated: ", "All: "), "fr": ("Sauf mention : ", "Tous : ")}
+
+# Buttons cut by a scrolling table, and anything that sticks out of its card.
+MON_CUT = """() => [...document.querySelectorAll('#page .scroll-x')].flatMap(s => { const box = s.getBoundingClientRect();
+  return [...s.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect())
+    .filter(r => r.right > box.right + 1 || r.left < box.left - 1).map(() => 'cut'); })"""
+MON_OUT = """() => [...document.querySelectorAll('#page .card')].flatMap(c => { const r = c.getBoundingClientRect();
+  return [...c.querySelectorAll('*')].filter(e => !e.closest('svg,.lc-tip,[aria-hidden=true]') && e.getClientRects().length
+    && e.getBoundingClientRect().right > r.right + 1).map(e => e.tagName + '.' + e.className); }).slice(0, 5)"""
+
+
+def monitor(start, lang, width, route, state):  # noqa: F811
+    page = opened(start, lang, width)
+    page.evaluate(MON_SHAPE, [route, state, CATEGORY.get(route), SOURCE[route]])
+    page.wait_for_timeout(80)
+    return page
+
+
+@pytest.mark.parametrize("state", MON_STATES)
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("route", MONITORS)
+def test_portfolio_screens_keep_every_alert_with_its_action(start, route, lang, width, state):  # noqa: F811
+    page = monitor(start, lang, width, route, state)
+    rows = page.evaluate(MON_ROWS, route)
+    alerts = [r for r in rows if r[0]]
+    # an alert keeps its own badge and its button on its row
+    assert all(tags and act for _, tags, act in alerts), alerts
+    # an alert is never said once above the list
+    said = page.inner_text("#page .card-h") if page.query_selector("#page .card-h") else ""
+    for prefix in SHARED[lang]:
+        assert not any(prefix + w in said for w in ALERT_WORDS[lang]), said
+    # a compliant row never repeats the state said above the list
+    for alert, tags, _ in rows:
+        if not alert and any(p in said for p in SHARED[lang]):
+            assert not any(t and (p + t) in said for t in tags for p in SHARED[lang]), (tags, said)
+    if state == "all_alert":
+        assert len(alerts) == 5
+    if state == "mixed":
+        assert len(alerts) == 3 and len(rows) == 5
+    if state == "empty":
+        assert rows == [] and page.query_selector("#page [data-monitor-empty]")
+    if state == "blocked":
+        box = page.query_selector('#page [role="alert"]')
+        assert box and box.query_selector('[data-goto="data"]') and SOURCE[route] in box.inner_text()
+    else:
+        assert not page.query_selector('#page [role="alert"]')
+    # nothing cut, nothing sticks out, no sideways scroll of the page
+    assert page.evaluate(MON_CUT) == []
+    assert page.evaluate(MON_OUT) == []
+    assert page.evaluate("document.querySelector('#main').scrollWidth <= document.querySelector('#main').clientWidth")
+
+
+@pytest.mark.parametrize("width", WIDTHS)
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("route", MONITORS)
+def test_portfolio_screens_say_each_thing_once(start, route, lang, width):  # noqa: F811
+    page = monitor(start, lang, width, route, "normal")
+    text = page.inner_text("#page")
+    title = page.inner_text("#page h1.title")
+    assert title not in page.evaluate("() => [...document.querySelectorAll('#page .card-t')].map(t => t.textContent)")
+    assert "ui." not in text
+    # no second card repeating the rows: one list per screen; a row is named at most twice (its row, and one fact said
+    # once above the list such as the highest concentration), as on the other screens
+    names = page.evaluate("""() => [...document.querySelectorAll('#page tr[data-monitor-asset] td:first-child, #page tr[data-monitor-finding] td:first-child, #page tr[data-monitor-period] td:first-child')]
+      .map(td => td.childNodes[0].textContent.trim())""")
+    assert names and all(text.count(n) <= 2 for n in names), [(n, text.count(n)) for n in names]
+    assert len(page.query_selector_all("#page table")) == 1
+    # no figure, fingerprint or identifier repeated below the list
+    assert page.evaluate("document.querySelectorAll('#page .card').length === document.querySelectorAll('#page .grid > .card').length")
+    assert not page.query_selector("#page .kv.quotes")
+
+
+@pytest.mark.parametrize("lang", LANGS)
+@pytest.mark.parametrize("route", MONITORS)
+def test_portfolio_detail_opens_in_the_side_panel(start, route, lang):  # noqa: F811
+    page = monitor(start, lang, 1440, route, "normal")
+    button = page.query_selector("#page tr .sa button[data-panel]") or page.query_selector("#page [data-panel]")
+    topic = button.get_attribute("data-panel")
+    button.click()
+    until(page, "document.querySelector('#panel').classList.contains('open')")
+    assert page.evaluate("document.activeElement.id") == "panel-close"
+    assert page.inner_text("#panel-t").strip()
+    if topic == "finding":
+        at = button.get_attribute("data-panel-at")
+        assert page.query_selector(f'#panel [data-panel-finding="{at}"]')
+        page.click(f'#panel [data-goto-exc="{at}"]')
+        until(page, "currentRoute === 'exceptions'")
+        assert page.evaluate("EXC_STATE.sel") == at
+        assert not page.evaluate("document.querySelector('#panel').classList.contains('open')")
+    else:
+        page.keyboard.press("Escape")
+        until(page, "!document.querySelector('#panel').classList.contains('open')")
+        assert page.evaluate("currentRoute") == route
+
+
+@pytest.mark.parametrize("route", MONITORS)
+def test_portfolio_screens_change_no_engine_figure_and_never_move_for_decoration(start, route):  # noqa: F811
+    page = opened(start, "en", 1440)
+    before = page.evaluate("JSON.stringify(DB)")
+    page.evaluate("r => goto(r)", route)
+    page.wait_for_timeout(1500)
+    assert page.evaluate("JSON.stringify(DB)") == before
+    assert page.evaluate("document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations === Infinity).length") == 0

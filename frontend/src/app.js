@@ -195,6 +195,10 @@ const provTag = e => { const f = provisionalBy(e); return f.length ? `<span clas
    SHELL
    ============================================================ */
 const ICONS = {
+  allocation:'<rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="10" height="6" rx="1"/><rect x="16" y="14" width="5" height="6" rx="1"/>',
+  liquidity:'<path d="M3 3v18h18M6 7l5 8 4-4 5 3"/><path d="M3 12h18" stroke-dasharray="2 3"/>',
+  managers:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+  compliance:'<path d="M12 3l8 4v6c0 4-3 7-8 9-5-2-8-5-8-9V7z"/><path d="m9 12 2 2 4-4"/>',
   overview:'<rect x="3" y="12" width="4" height="8" rx="1"/><rect x="10" y="7" width="4" height="13" rx="1"/><rect x="17" y="3" width="4" height="17" rx="1"/>',
   exceptions:'<path d="M12 3 2.5 19.5h19L12 3z" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01"/>',
   policy:'<path d="M4 21V10M12 21V3M20 21v-7"/><path d="M2 21h20"/>',
@@ -206,6 +210,7 @@ const ICONS = {
 const icon = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">${ICONS[k]}</svg>`;
 const NAV = () => [
   [tr('ui.monitor'), [['overview',tr('ui.overview')],['exceptions',tr('ui.findings_register')],['policy',tr('ui.policy_and_limits')]]],
+  [tr('ui.monitor_portfolio'), [['allocation',tr('ui.allocation')],['liquidity',tr('ui.liquidity_outlook')],['managers',tr('ui.manager_oversight')],['compliance',tr('ui.compliance_register')]]],
   [tr('ui.report'),  [['briefing',tr('ui.committee_briefing')]]],
   [tr('ui.files'),[['data',tr('ui.data_checks')]]]
 ];
@@ -993,6 +998,88 @@ function renderPolicy(){
   ${foot()}`;
 }
 
+/* Portfolio workspaces (docs/CLARITY.md). Each answers one question from the governed export; nothing is recomputed.
+   A compliant state shared by most rows is said once above the list; an alert stays on its row with its button; the
+   detail opens in the side panel. */
+function monitorHead(title, lede, sources) {
+  const failed = V.failingFiles.filter(f => sources.includes(f));
+  return `<div class="head"><div>
+    <div class="eyebrow">${sourceLine()}<span>${tr('ui.reporting_period_period', {period:fmtPeriod()})}</span></div>
+    <h1 class="title">${tr(title)}</h1><p class="lede">${tr(lede)}</p>
+    </div></div>
+    ${failed.length ? `<div class="card monitor-block" role="alert"><div class="card-b"><span class="sa">
+      ${badge(tr('ui.provisional'),'warn')}<span>${esc(tr('ui.fix_x',{x:failed.join(', ')}))}</span>
+      <button class="btn sm" data-goto="data">${tr('ui.open_data_checks')}</button></span>
+    </div></div>` : ''}`;
+}
+const emptyRow = (cols, key) => `<tr><td colspan="${cols}" class="mut3" data-monitor-empty>${tr(key)}</td></tr>`;
+
+/* Allocation: which classes are outside or near their range? */
+function renderAllocationMonitor() {
+  const vp = DB.validationPolicy, st = common(DB.policy, p=>p.status, CALM.band), r = DB.reporting;
+  const over = (DB.concentration||[]).filter(c=>c.status==='breach'), top = [...(DB.concentration||[])].sort((a,b)=>b.observed-a.observed)[0];
+  const said = sharedLine([st.value !== undefined && { text: bandWord(st.value), all: st.all }]);
+  const capSaid = over.length ? trn('ui.1_class_above_the_cap_n_classes_above_the_cap', over.length, {cap:FMT.one(vp.concentrationCapPct)})
+    : tr('ui.every_class_is_below_the_cap_of_x', {x:FMT.one(vp.concentrationCapPct)}) + (top ? ' ' + tr('ui.highest_x_y', {x:top.holder, y:pct(top.observed)}) : '');
+  const mv = r.totalMarketValue == null ? '' : tr('ui.monitor_market_value_x', {x:FMT.money(r.totalMarketValue,null)}) + ' ';
+  return `${monitorHead('ui.allocation','ui.monitor_allocation_scope',['portfolio.csv','policy.csv'])}
+  <div class="grid"><section class="card c12 monitor-alloc" id="alloc">
+    <div class="card-h"><div><div class="card-t">${tr('ui.allocation_against_policy')}</div><div class="card-s">${esc(mv)}${said}${said?'. ':''}${esc(capSaid)}</div></div>
+      <button class="btn ghost sm" data-panel="allocation">${tr('ui.details')}</button></div>
+    <div class="scroll-x"><table class="tbl tight alloc">
+      <thead><tr><th>${tr('ui.asset_class')}</th><th>${tr('ui.range')}</th>${st.all?'':`<th>${tr('ui.status')}</th>`}</tr></thead>
+      <tbody>${DB.policy.map(p=>`<tr data-asset="${esc(p.asset)}" data-monitor-asset="${esc(p.asset)}">
+        <td class="nw">${esc(p.asset)}<div class="sub">${pct(p.current)} · <span class="${p.status==='BREACH'?'t-crit':p.status==='WATCH'?'t-warn':''}">${pp(p.drift)}</span>${p.marketValue==null?'':` · ${esc(FMT.money(p.marketValue,null))}`}</div></td>
+        <td class="rbc">${rangebar(p)}<div class="rb-scale"><span>${FMT.one(p.min)}</span><span>${FMT.one(p.max)}</span></div></td>
+        ${st.all?'':`<td>${!differs(st, p.status)?'':p.status==='OK'?bandTag(p):`<span class="sa">${bandTag(p)}${rowAct('ALLOC-'+slugOf(p.asset),'allocation',p.asset)}</span>`}</td>`}</tr>`).join('') || emptyRow(3,'ui.monitor_no_rows')}
+      </tbody></table></div>
+  </section></div>${foot()}`;
+}
+
+/* Liquidity: does cash stay above the floor, and on which dates or scenarios does it not? */
+function renderLiquidityMonitor() {
+  const F = facts();
+  const rows = DB.liquidity.map(l=>({ key:'period', at:l.period, name:tr('date.projected',{date:FMT.dayYear(l.period)}), alert:l.status==='CONSTRAINT',
+      act: () => rowAct('LIQ-'+l.period,'liquidity') }))
+    .concat(F.stress.map(s=>({ key:'scenario', at:s.name, name:scenName(s.name), sub:scenLabel(s), alert:!!s.firstBreach,
+      act: () => `<button class="btn ghost sm" data-panel="liquidity">${tr('ui.see')}</button>` })));
+  const st = common(rows, x=>x.alert ? 'CONSTRAINT' : 'OK', CALM.cash);
+  const said = sharedLine([st.value !== undefined && { text: label('OK'), all: st.all }]);
+  return `${monitorHead('ui.liquidity_outlook','ui.monitor_liquidity_scope',['portfolio.csv','liquidity.csv'])}
+  <div class="grid">${liquidityCard().replace('class="card c6" id="liq"','class="card c12 monitor-chart" id="liq"').replace(`<div class="card-t">${tr('ui.liquidity_outlook')}</div>`,`<div class="card-t">${tr('ui.projected_cash')}</div>`)}
+    <section class="card c12" id="liquidity-monitor">
+      <div class="card-h"><div><div class="card-t">${tr('ui.monitor_dates_and_scenarios')}</div>${said?`<div class="card-s">${said}</div>`:''}</div></div>
+      <div class="scroll-x"><table class="tbl tight">
+        <thead><tr><th>${tr('ui.monitor_date_or_scenario')}</th>${st.all?'':`<th>${tr('ui.status')}</th>`}</tr></thead>
+        <tbody>${rows.map(x=>`<tr data-monitor-${x.key}="${esc(x.at)}"><td>${esc(x.name)}${x.sub?`<div class="sub">${esc(x.sub)}</div>`:''}</td>
+          ${st.all?'':`<td>${!differs(st, x.alert?'CONSTRAINT':'OK')?'':x.alert?`<span class="sa">${stTag('CONSTRAINT')}${x.act()}</span>`:stTag('OK')}</td>`}</tr>`).join('') || emptyRow(2,'ui.monitor_no_rows')}
+        </tbody></table></div>
+    </section></div>${foot()}`;
+}
+
+/* Managers and compliance: which findings of this domain are open, who owns them, by when? */
+function renderFindingMonitor(category, title, lede, source) {
+  const list = DB.exceptions.filter(e=>e.category===category), isManager = category==='Manager Oversight';
+  const st = common(list, e=>e.status, CALM.finding), nOpen = list.filter(e=>OPEN_STATES.includes(e.status)).length;
+  const said = sharedLine([st.value !== undefined && { text: label(st.value), all: st.all }]);
+  return `${monitorHead(title,lede,[source])}
+  <div class="grid"><section class="card c12" id="finding-monitor">
+    <div class="card-h"><div><div class="card-t">${trn('ui.no_open_finding_1_open_finding_n_open_find',nOpen)}</div>${said?`<div class="card-s">${said}</div>`:''}</div></div>
+    <div class="scroll-x"><table class="tbl tight">
+      <thead><tr><th>${tr('ui.finding')}</th><th>${tr('ui.status')}</th></tr></thead>
+      <tbody>${list.map(e=>{ const open = OPEN_STATES.includes(e.status);
+        return `<tr data-monitor-finding="${esc(e.id)}"><td>${esc(isManager?rowName(e):excTitle(e))}<div class="sub">${esc(ownerName(e.owner,e))} · ${tr('ui.monitor_due_x',{x:FMT.dayTable(e.timeline?.reviewDue)})}</div></td>
+        <td><span class="sa">${open||differs(st,e.status)?stTag(e.status):''}${open?sevTag(e.severity):''}${provTag(e)}<button class="btn ghost sm" data-panel="finding" data-panel-at="${esc(e.id)}">${tr('ui.see')}</button></span></td></tr>`; }).join('') || emptyRow(2,'ui.no_findings_in_this_review')}
+      </tbody></table></div>
+  </section></div>${foot()}`;
+}
+function renderManagerMonitor() {
+  return renderFindingMonitor('Manager Oversight','ui.manager_oversight','ui.monitor_managers_scope','managers.csv');
+}
+function renderComplianceMonitor() {
+  return renderFindingMonitor('Compliance','ui.compliance_register','ui.monitor_compliance_scope','compliance.csv');
+}
+
 /* ============================================================
    COMMAND PALETTE
    ============================================================ */
@@ -1043,7 +1130,7 @@ const palIsOpen = () => $('#palette').classList.contains('open');
 /* ============================================================
    ROUTER
    ============================================================ */
-const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, checks:renderChecks, runs:renderRuns, policy:renderPolicy, system:renderSystem };
+const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, checks:renderChecks, runs:renderRuns, policy:renderPolicy, system:renderSystem, allocation:renderAllocationMonitor, liquidity:renderLiquidityMonitor, managers:renderManagerMonitor, compliance:renderComplianceMonitor };
 let currentRoute = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
 
 function resetState(){

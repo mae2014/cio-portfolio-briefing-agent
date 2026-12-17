@@ -37,6 +37,22 @@ Every screen reads at a glance and loses nothing. This changes the screens only:
 - **New review**: the drawing names only the slot that waits for the next file; the five names along the edges ran
   into one another.
 
+## Portfolio monitoring (G01-P01 lot 1)
+
+This standard is the acceptance standard for these four screens and for every CIO Control screen added after them.
+Each answers one question from the governed export and recomputes nothing.
+
+| Screen | Question | On the screen | In the *Details* panel |
+|--|--|--|--|
+| Allocation | Which classes are outside or near their range? | Class, current weight, drift and market value on one line; range bar; state + *View* for each class in breach or watch. Total market value and concentration said once above the list. | Target, drift and the concentration table (existing *allocation* panel). |
+| Liquidity outlook | Does cash stay above the floor, and when does it not? | The existing chart; one list of the projected dates and stress scenarios, each date or scenario below the floor with its state + *View*. | Dated rows with net flow and notes; stress table (existing *liquidity* panel). |
+| Manager oversight, Compliance register | Which findings are open, who owns them, by when? | One list: finding, owner and due date; state, rating + *View* on every open finding. | Source quotes, owner, due date and *Open finding* (new *finding* panel). |
+
+A failed input file of the screen shows *Provisional*, what to fix and *Open data checks* above the list; the rows stay.
+An empty export says so in one row. Removed from the first candidate: the second card per finding (said twice), the
+card title repeating the page title, the cash-flow and stress tables shown under the chart (the same figures as the
+chart and the panel), and the figure tiles repeating the badges of the list.
+
 ## Checks (tests/test_clarity.py)
 
 In English and French, at 360 and 1440 px:
@@ -49,6 +65,10 @@ In English and French, at 360 and 1440 px:
   every alert row keeps its badge and its button, and no alert is said once above the list;
 - the stress table in the panel cuts no cell; the setup drawing has no overlapping text with 0 to 5 files;
 - no animation runs forever on the page; a recorded decision is lit once.
+- the four portfolio screens, in the sample state, with mixed alerts, all in alert, empty, and with their input file
+  failed: every alert row keeps its badge and its button, no alert is said once above the list, nothing is cut or sticks
+  out; one list per screen, no card repeating it, the page title not repeated; *View* opens the side panel (focus on
+  *Close*, Escape closes it, *Open finding* reaches the register); no engine figure changes and nothing moves forever.
 
 Captures: `docs/media/clarity/before` and `after`, made with `python scripts/captures.py <folder>`; on the essai
 B_tensions (three classes in breach): `docs/media/clarity/b_tensions/before` and `after`, made with
