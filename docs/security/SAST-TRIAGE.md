@@ -67,3 +67,9 @@ and nothing is suppressed in code. Each alert stays open until the owner decides
 Alerts 5 and 6 are fixed in code; their closure is confirmed by CodeQL, not by a dismissal. New code on `sec/b2-c1`
 (`keystore.py`, `vault.py`, `signing.py`, `encryption.py`) is analysed by CodeQL on its pull request; any alert it raises
 is added here before review.
+
+### New alert on PR 8 (`sec/b2-c1`, 21 Dec 2026)
+
+| # | Rule | Where | Triage | Proposed | Owner decision |
+| --- | --- | --- | --- | --- | --- |
+| 10 | `py/weak-sensitive-data-hashing` (high) | `src/cio_agent/vault.py:201`, `_mac` | **Reasoned false positive.** The analysis marks keychain values as passwords (they are read with `keyring.get_password`). The data key they unwrap is 32 random bytes, not a password. `_mac` authenticates an archive's key block with HMAC-SHA256, keyed by HKDF of that random key; SHA-256 there hashes the archive's public header. Nothing stores or checks a password. The recovery code is also 256 random bits, so the slow password hash the rule asks for would add no protection. To be confirmed by the independent cryptographic review | Dismiss: false positive | Pending |
