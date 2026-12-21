@@ -64,7 +64,8 @@ evaluation there.
 | OBS-02 | addressed | ACL applied at creation and verified by SID (`test_windows_workspace_acl_is_private`, Windows CI) | — |
 | OBS-03 | **not addressed** | — | Windows has no cross-process lock on journals; one server per workspace remains a documented requirement |
 
-SEC-007 and SEC-008 are unchanged and still block confidential-data evaluation. The strict-xfail test
+SEC-007 and SEC-008 are open and still block confidential-data evaluation. SEC-008 is prepared, not active
+(`SEC-B2-IDENTITY.md`); SEC-007 has a design submitted for approval (`SEC-C-ENCRYPTION-ARCHITECTURE.md`). The strict-xfail test
 `test_backup_is_encrypted` is kept.
 
 **Package B1 (local API sessions), branch `sec/integration` (recovered from `sec/b1-session`, 74f7cc3), not merged.** On `main`,

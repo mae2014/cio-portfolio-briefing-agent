@@ -97,13 +97,16 @@ def verify_file(path: Path, check: Check, expected_head: str | None = None) -> d
     return verify_bytes(raw, check, expected_head)
 
 
-def append(path: Path, build: Callable[[list], dict], check: Check) -> dict:
-    """Verify the file, then append ``build(earlier records)`` plus ``seq`` and ``prev`` as one line, synced to disk."""
+def append(path: Path, build: Callable[[list], dict], check: Check, seal: Callable[[dict], dict] | None = None) -> dict:
+    """Verify the file, then append ``build(earlier records)`` plus ``seq`` and ``prev`` as one line, synced to disk.
+    ``seal`` receives the complete record, ``seq`` and ``prev`` included, and returns it signed (cio_agent.reviewers)."""
     with _exclusive(path.parent):
         state = verify_file(path, check)
         if not state["ok"]:
             raise ChainError(state["error"])
         record = {**build(state["records"]), "seq": state["count"] + 1, "prev": state["head"]}
+        if seal is not None:
+            record = seal(record)
         problem = check(record, record["seq"], state["records"])
         if problem:  # never write a line that would make the file fail its own verification
             raise ValueError(problem)

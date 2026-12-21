@@ -5,6 +5,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Security
+- Reviewer identity, roles and separation of duties (Package B2; SEC-008) are prepared in `cio_agent.reviewers` and
+  **not active**: nothing calls the module, no format and no dependency changes. Decisions stay SELF_DECLARED until the
+  owner authorises the upgrade (`docs/security/SEC-B2-IDENTITY.md`). The encryption design is submitted for approval
+  (`docs/security/SEC-C-ENCRYPTION-ARCHITECTURE.md`); none of it is implemented.
 - Two defects found by CodeQL are fixed (`docs/security/SAST-TRIAGE.md`). A crafted run file could put markup, and
   from disk a script, in the cash chart's tooltip through its currency. A link to a name every object inherits
   (`#constructor`) broke the view. No visible change otherwise; `tests/test_security_page_input.py` tries every text field.
