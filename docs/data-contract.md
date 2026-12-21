@@ -18,6 +18,15 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 ## Validation and formulas
 
 - Market values are nonnegative and expressed in **one configured currency**. Shorts and derivative look-through are out of scope.
+- **Currency columns are read, never ignored (EVI-001D).** A column of any input file whose name states a currency
+  (`currency`, `Currency`, `ccy`, `base_currency`, `devise`, ...) must hold the review's currency on every row; a
+  different or blank value refuses the file by name and row. `meta.json` may state `currency`, with the same rule.
+  Nothing is converted.
+- **File dates (EVI-001D).** In the local application, `portfolio.csv` is dated by its oldest `valuation_asof` (end of
+  that day, never after the cutoff). The user declares the date of each other file on the setup screen. An undeclared
+  file is dated at receipt but exported with status `VALID`, not `VERIFIED`, and the source text "date not declared, age
+  not checked"; the screen says "date not declared" instead of "recent". A declared date after the cutoff, or older than
+  the age limit, refuses the run.
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.

@@ -42,9 +42,11 @@ def validate_manifest(data_dir: Path, settings: Settings) -> DataManifest:
         record = manifest.files[filename]
         if record.as_of.tzinfo is None or record.as_of.utcoffset() is None:
             raise InputError(f"Manifest {filename} requires an as_of timestamp with timezone")
-        if record.as_of > settings.data_cutoff:
+        if record.as_of_basis == "NOT_DECLARED":
+            pass  # age unknown: dated at receipt, never checked as if known; exported with status VALID, not VERIFIED
+        elif record.as_of > settings.data_cutoff:
             raise InputError(f"Manifest {filename} is after data cutoff")
-        if (settings.data_cutoff - record.as_of).total_seconds() > settings.max_valuation_age_days * 86400:
+        elif (settings.data_cutoff - record.as_of).total_seconds() > settings.max_valuation_age_days * 86400:
             raise InputError(f"Manifest {filename} is stale")
         if record.classification != manifest.classification:
             raise InputError(f"Manifest classification mismatch: {filename}")

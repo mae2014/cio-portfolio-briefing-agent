@@ -4,7 +4,17 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+- EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
+  how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
+  Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).
+
 ### Fixed
+- EVI-000 F1: every file uploaded to the local application was dated at the data cutoff, so its age check could never
+  fail. `portfolio.csv` is now dated by its valuation dates, the user declares the date of the other files, and an
+  undeclared file is shown as "date not declared", not as recent. Contract 2.2 unchanged.
+- EVI-000 F7: a currency column in an input file was ignored, so EUR amounts were accepted in a USD review. A file in
+  another currency, or with a blank currency, is now refused by name and row. No conversion.
 - LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
   check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,
   2.007 million becoming 2007000.0000000002). Every monetary boundary now keeps the written decimal or refuses the input by

@@ -263,7 +263,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         inputs_out.append({
             "file": filename, "kind": filename.split(".")[0], "source": rec.source, "owner": rec.owner,
             "asOf": utc_label(rec.as_of), "freshness": f"{age_h:g}h", "classification": rec.classification,
-            "schema": "VALID", "status": "VERIFIED", "sha256": hashes[filename], "sha256Verified": rec.sha256 == hashes[filename],
+            "schema": "VALID", "status": "VALID" if rec.as_of_basis == "NOT_DECLARED" else "VERIFIED", "sha256": hashes[filename], "sha256Verified": rec.sha256 == hashes[filename],
         })
 
     runs = _audit_history(audit_path.parent, run_id)
@@ -293,6 +293,8 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         },
         "validationPolicy": {
             "freshnessMaxH": s.max_valuation_age_days * 24,
+            # Contract 2.2 validators read only "all" here; an undated file is told apart by its status VALID (not
+            # VERIFIED) and its source text (EVI-000 F1). A list of dated kinds waits for contract 2.3.
             "freshnessAppliesTo": "all",
             "freshnessSource": "config monitoring.max_valuation_age_days",
             "allocationWatchBufferPp": s.allocation_watch_buffer_pp,

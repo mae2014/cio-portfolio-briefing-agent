@@ -40,6 +40,7 @@ function setupLang() { const own = ['en', 'fr'].map(l => CATALOG[l][OWNER_KEY]);
 const OWNER_KEY = 'ui.investment_committee';
 /* Messages of the local server and engine, in the words of the catalogue. The raw message stays available as a technical text. */
 const SRV = [
+  [/currency/i, () => tr('setup.currency_differs')], [/source_dates|Manifest .* (is stale|after data cutoff)/i, () => tr('setup.source_date_refused')],
   [/add up to exactly 100|target weights/i, () => tr('ui.policy_csv_targets_must_total_100')], [/asset classes must match|Asset-class names|Manager asset classes/i, () => tr('ui.the_asset_classes_of_the_files_must_be_the')],
   [/cash asset class is missing/i, () => tr('ui.the_cash_asset_class_is_missing_from_the_f')], [/Valuation|stale/i, () => tr('ui.a_valuation_is_older_than_the_limit_or_dat')],
   [/precede data cutoff|Liquidity periods/i, () => tr('ui.liquidity_csv_each_date_appears_once_on_or')], [/Committee date/i, () => tr('ui.the_committee_date_is_before_the_data_cuto')],
@@ -142,6 +143,9 @@ function setupFileRow(x) {
     <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
     ${st && st.err ? `<div class="su-err">${esc(st.err())}</div>` : ''}
     ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)}</div>` : ''}
+    ${st && !st.err ? (x.f === 'portfolio.csv' ? `<div class="su-meta">${esc(tr('setup.dated_by_valuation'))}</div>`
+      : `<label class="su-field su-asof"><span>${esc(tr('setup.accurate_as_of'))}</span><input type="date" data-su-date="${x.f}" value="${esc(st.asOf || '')}" max="${esc((SETUP.s.data_cutoff || '').slice(0, 10))}"></label>
+         ${st.asOf ? '' : `<div class="su-meta mut3">${esc(tr('setup.date_not_declared_hint'))}</div>`}`) : ''}
     <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? tr('ui.replace_file') : tr('ui.choose_file')}</button>
       <button class="btn ghost sm" data-su-tpl="${x.f}">${tr('ui.download_template')}</button>
       ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">${tr('ui.remove_file')}</button>` : ''}</div>
@@ -296,7 +300,9 @@ function floorLine() {
 }
 async function setupRun() {
   const s = SETUP.s;
-  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText() };
+  /* EVI-000 F1: the date at which each file was accurate. Undeclared files are run, and shown as "date not declared". */
+  const source_dates = Object.fromEntries(Object.entries(SETUP.files).filter(([k, v]) => k !== 'portfolio.csv' && v.asOf).map(([k, v]) => [k, v.asOf]));
+  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText(), source_dates };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
   SETUP.running = true; SETUP.error = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -330,6 +336,9 @@ function wireSetup() {
       if (again) { again.focus(); try { if (pos != null) again.setSelectionRange(pos, pos); } catch (_) {} }
     }
   });
+  document.querySelectorAll('[data-su-date]').forEach(el => el.addEventListener('change', () => {
+    const f = SETUP.files[el.dataset.suDate]; if (f) { f.asOf = el.value; SETUP.error = null; render(); }
+  }));
   const d = $('#su-drop'); if (!d) return;
   ['dragenter', 'dragover'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.remove('over'); }));

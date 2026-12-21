@@ -82,19 +82,19 @@ stated, and the status stays WATCH. A presentation must show this as "within the
 | Reference oracle and precision laboratory | REPRODUCED here (macOS, Python 3.12.8, Node 24.18.0) |
 | Exposure core `src/cio_agent/exposure.py` | IMPLEMENTED, TESTED |
 | JavaScript recalculation of the serialized report | IMPLEMENTED, TESTED (test instrument) |
-| Reading the operands from the user's files | Specified in section 10; not implemented |
+| Reading the operands from the user's files | IMPLEMENTED, TESTED (EVI-001D; `EVI-001D-IMPLEMENTATION.md`) |
 | Contract, product validators, export, screens | Proposal in section 11; not implemented |
 | Any acceptance | None |
 
 **End-to-end exactness is not claimed.** It is shown from canonical text to serialized report, not from the user's file to
 the screen.
 
-## 10. EVI-001D: reading the operands (proposal)
+## 10. EVI-001D: reading the operands (implemented 21 Dec 2026; owner decisions applied)
 1. The loader keeps the text of `min_pct`, `max_pct` and the concentration limit beside today's floats. It changes
    neither what is accepted nor what the rules use.
 2. Source pointers: file, row (header is row 1) and column; or the YAML key.
 3. **No file accepted today may be refused because of exposures.** Known cases accepted today that the core refuses:
-   - `1e1` as a percentage: `NOT_EXACT` (or converted, since the exponent form is exact: owner's choice);
+   - `1e1` as a percentage: converted exactly to `10` (owner's decision of 21 Dec 2026);
    - a maximum such as `100.00000000000000001`, or a minimum above its maximum beyond the 16th digit: the float hides it.
      The exposures become unavailable with the error code; the review continues as today.
 4. A saved review reopened without its text gives `NOT_EXACT`, or a round trip proven value by value.

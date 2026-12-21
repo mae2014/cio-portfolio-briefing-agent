@@ -13,7 +13,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function replay(r) {
   const bad = [], differ = (w, got, want) => { if (!same(got, want)) bad.push(`${w}: ${JSON.stringify(got)} instead of ${JSON.stringify(want)}`); };
-  differ('method', r.method, 'evi-exposure/1'); differ('additive', r.additive, false);
+  differ('method', r.method, 'evi-exposure/1'); differ('measure', r.measure, 'CAPITAL_EXPOSURE'); differ('additive', r.additive, false);
   const gone = o => o.text === null, why = o => ({ reason: o.reason, source: o.source });
   const held = r.assets.map(a => a.marketValue), lost = held.filter(gone);
   let s = 0, T = 0n;

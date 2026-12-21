@@ -115,3 +115,14 @@ here), ACCEPTED (owner's decision only).
 - Next task: EVI-001D, after the owner's answers (`EVI-001C-IMPLEMENTATION.md`, section 6). Contract 2.3 is EVI-001F and
   needs separate approval.
 - Lessons: `docs/engineering/LESSONS.md`.
+
+## Checkpoint: 21 December 2026 (evening) - EVI-001D, source dates and currency
+
+- Correction to the previous checkpoint: EVI-001C was committed locally as `be44f82` after it was written.
+- Owner decisions: exponent notation read exactly; currency mismatches refused, never converted; contract 2.2 unchanged
+  until EVI-001D is validated and 2.3 reviewed independently; F1 and F7 before any amount is shown.
+- IMPLEMENTED and TESTED: F7 currency refusal, F1 true file dates, exact percentage texts, `exposure_inputs`.
+  1,914 passed, 0 failed (`EVI-001D-IMPLEMENTATION.md`, section 4).
+- Behaviour change for users: a file in another currency is refused; undated uploads say "date not declared".
+- Found: contract 2.2's schema and its validators disagree on `freshnessAppliesTo` (section 3 of that file).
+- ACCEPTED: nothing. No amount is shown yet; EVI-001F waits for the contract 2.3 review.

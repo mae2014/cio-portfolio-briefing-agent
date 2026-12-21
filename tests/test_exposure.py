@@ -190,7 +190,7 @@ def test_overlap_is_declared_and_never_summed():
     assert [a.overlap for a in report.assets] == [True, False]
     data = report.as_dict()
     assert data["additive"] is False
-    assert set(data) == {"method", "currency", "additive", "concentrationPct", "total", "assets"}   # no sum of exposures
+    assert set(data) == {"method", "measure", "currency", "additive", "concentrationPct", "total", "assets"}   # no sum of exposures
 
 
 def test_same_report_same_bytes_whatever_the_caller_context():
@@ -374,14 +374,15 @@ def test_the_core_has_no_float_and_no_outside_dependency():
     assert modules == {"__future__", "collections", "dataclasses", "decimal", "json", "re", "typing"}
 
 
-def test_nothing_in_the_product_uses_the_core_yet():
-    """EVI-001D/F need the owner's approval. This test changes with that decision, not before."""
+def test_nothing_in_the_product_shows_the_amounts_yet():
+    """EVI-001D (approved 21 Dec 2026) reads the operands through ``exposure_inputs``. Showing the amounts is EVI-001F,
+    after contract 2.3 is reviewed: until then no other module imports the core or its bridge."""
     for path in (ROOT / "src" / "cio_agent").glob("*.py"):
-        if path.name != "exposure.py":
+        if path.name not in ("exposure.py", "exposure_inputs.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             used = {a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
             used |= {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-            assert not [u for u in used if u.split(".")[-1] == "exposure"], path.name
+            assert not [u for u in used if u.split(".")[-1] in ("exposure", "exposure_inputs")], path.name
 
 
 # --- second implementation, on the serialized report -----------------------------------------------------------------

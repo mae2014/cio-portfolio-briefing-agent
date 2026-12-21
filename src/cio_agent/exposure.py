@@ -17,7 +17,8 @@ Specification: docs/EVI-001-SPECIFICATION.md.
   coexist with a class that the rules report as within its range.
 - No sum of exposures: upper and concentration exposure overlap, and one class's excess can be another's shortfall.
 
-An exposure is not a loss, a realized value, a trade size or cash that can be raised.
+An exposure is not a loss, a realized value, a trade size or cash that can be raised. It is the first of five measures
+kept apart (``MEASURES``); the others are not calculated here.
 """
 
 from __future__ import annotations
@@ -30,15 +31,21 @@ from decimal import Context, Decimal, DivisionByZero, Inexact, InvalidOperation,
 from typing import Any
 
 METHOD = "evi-exposure/1"
+MEASURE = "CAPITAL_EXPOSURE"
+# Never added, netted or converted into one another (EVI-001-SPECIFICATION, section 2).
+MEASURES = ("CAPITAL_EXPOSURE", "POTENTIAL_LIQUIDITY", "ESTIMATED_OPPORTUNITY", "APPROVED_INTERVENTION", "VERIFIED_OUTCOME")
 AVAILABLE, UNAVAILABLE = "AVAILABLE", "UNAVAILABLE"
-MISSING, NOT_EXACT = "MISSING", "NOT_EXACT"   # why an operand is absent: nothing written, or no longer the written number
-REASONS = (MISSING, NOT_EXACT)
+# Why an operand is absent: nothing written; a number whose written text is no longer known; a written text refused
+# (form, range or precision).
+MISSING, NOT_EXACT, INVALID = "MISSING", "NOT_EXACT", "INVALID"
+REASONS = (MISSING, NOT_EXACT, INVALID)
 
 MAX_TEXT = 256        # characters of one operand
 MAX_ASSETS = 10_000
 MAX_LABEL = 200       # characters of an asset name or a source pointer
 CANONICAL = re.compile(r"(?:0|[1-9][0-9]*)(?:\.[0-9]*[1-9])?")
 PLAIN = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")   # the spelling cio_agent.loader accepts for an amount
+SCIENTIFIC = re.compile(r"([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+))[eE]([+-]?[0-9]{1,4})")   # 1e1, 1.25E-2
 
 # Enough digits for any sum of MAX_ASSETS operands multiplied by another operand; if it ever were not, Inexact raises.
 EXACT = Context(prec=2000, Emin=-999_999, Emax=999_999, traps=[Inexact, InvalidOperation, Overflow, DivisionByZero])
@@ -71,6 +78,28 @@ def written(text: str) -> str:
     if value < 0:
         raise ExposureError("NEGATIVE", f"{text[:40]} is negative")
     return _text(value)
+
+
+def percent(text: str) -> str:
+    """Canonical form of a written percentage, plain or in exponent notation (``1e1`` is ``10``), parsed exactly.
+
+    Finite only, 0 to 100, and at most 256 characters once written out: ``1e-300`` is refused, never rounded."""
+    if not isinstance(text, str):
+        raise ExposureError("NOT_TEXT", f"expected the written text, got {type(text).__name__}")
+    stripped = text.strip()
+    match = SCIENTIFIC.fullmatch(stripped)
+    if match is None:
+        value = written(stripped)
+    else:
+        mantissa, exponent = written(match.group(1)), int(match.group(2))
+        if abs(exponent) > MAX_TEXT:
+            raise ExposureError("TOO_LONG", f"{stripped[:40]!r}: exponent beyond {MAX_TEXT}")
+        value = _text(EXACT.scaleb(Decimal(mantissa), exponent))
+    if len(value) > MAX_TEXT:
+        raise ExposureError("TOO_LONG", f"{stripped[:40]!r} has more than {MAX_TEXT} characters once written out")
+    if Decimal(value) > HUNDRED:
+        raise ExposureError("PERCENT_RANGE", f"{stripped[:40]!r} is above 100")
+    return value
 
 
 def _label(value: object, name: str) -> str:
@@ -162,7 +191,7 @@ class ExposureReport:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "method": METHOD, "currency": self.currency, "additive": False,
+            "method": METHOD, "measure": MEASURE, "currency": self.currency, "additive": False,
             "concentrationPct": self.concentration_pct.as_dict(), "total": self.total.as_dict(),
             "assets": [{
                 "asset": a.asset.asset, "marketValue": a.asset.market_value.as_dict(),

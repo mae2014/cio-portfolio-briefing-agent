@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import csv
 import errno
 import hashlib
 import io
@@ -25,7 +26,7 @@ import re
 import sys
 import tempfile
 import webbrowser
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,7 +43,7 @@ from .consent import consent_state, record_consent, scope_of
 from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
 from .formats import LANGUAGES
 from .integrity import check_workspace
-from .loader import InputError, exact_money
+from .loader import WRITTEN_NUMBER, InputError, exact_money
 from .providers import Provider, make_provider
 from .receipt import ReceiptError
 from .receipt import of as receipt_of
@@ -124,9 +125,59 @@ def _money(settings: dict, key: str) -> float:
     return amount
 
 
+WRITTEN_SETTINGS = ("max_asset_class_concentration_pct",)   # kept as typed for exact exposure (EVI-001D)
+
+
 def json_settings(settings: dict) -> dict:
-    """Settings read with exact decimals: amounts keep the written value; other numbers become floats as before."""
-    return {k: v if k in MONEY_SETTINGS or not isinstance(v, Decimal) else float(v) for k, v in settings.items()}
+    """Settings read with exact decimals: amounts keep the written value; other numbers become floats as before.
+
+    The concentration limit is also kept as written (``<key>_written``), since its float may lose digits."""
+    out = {k: v if k in MONEY_SETTINGS or not isinstance(v, Decimal) else float(v) for k, v in settings.items()}
+    for key in WRITTEN_SETTINGS:
+        if isinstance(settings.get(key), Decimal):
+            out[f"{key}_written"] = format(settings[key], "f") if settings[key].is_finite() else str(settings[key])
+    return out
+
+
+def _written(settings: dict, key: str, value: float) -> str | None:
+    """The setting as typed, when it is decimal text equal to the number used; otherwise None (exposure unavailable)."""
+    raw = settings.get(f"{key}_written", settings.get(key))
+    text = str(raw).strip() if isinstance(raw, (str, int)) and not isinstance(raw, bool) else None
+    if text is None or not WRITTEN_NUMBER.fullmatch(text) or abs(float(text) - value) > 1e-9:
+        return None
+    return text
+
+
+def source_dates(settings: dict, cutoff: datetime) -> dict[str, date]:
+    """EVI-000 F1. The date at which each file was accurate, as declared by the user; files not listed are undated.
+
+    portfolio.csv is dated by its own valuation_asof column and is not declared here."""
+    raw = settings.get("source_dates") or {}
+    if not isinstance(raw, dict):
+        raise RequestError("Setting must be a mapping of file to date: source_dates")
+    dates = {}
+    for name, value in raw.items():
+        if name not in CSV_FILES or name == "portfolio.csv":
+            raise RequestError(f"Setting source_dates: unexpected file {str(name)[:40]}")
+        if value in (None, ""):
+            continue
+        try:
+            day = date.fromisoformat(str(value))
+        except ValueError as exc:
+            raise RequestError(f"Setting source_dates: {name} must be a date (YYYY-MM-DD)") from exc
+        if day > cutoff.date():
+            raise RequestError(f"Setting source_dates: {name} is dated after the data cutoff")
+        dates[name] = day
+    return dates
+
+
+def _valuation_day(content: str) -> date | None:
+    """The oldest valuation_asof of portfolio.csv, or None when unreadable (the loader then refuses the file by name)."""
+    try:
+        days = [date.fromisoformat(row["valuation_asof"].strip()) for row in csv.DictReader(io.StringIO(content.lstrip("\ufeff")))]
+    except (KeyError, ValueError, AttributeError, csv.Error):
+        return None
+    return min(days) if days else None
 
 
 def _iso_date(settings: dict, key: str) -> str:
@@ -177,6 +228,9 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
             "trading_enabled": False,
         },
     }
+    cap_text = _written(settings, "max_asset_class_concentration_pct", config["monitoring"]["max_asset_class_concentration_pct"])
+    if cap_text is not None:
+        config["monitoring"]["max_asset_class_concentration_written"] = cap_text
     if settings.get("standard_stress", True):
         config["stress"] = {"scenarios": STANDARD_STRESS}
     return config, cutoff
@@ -191,6 +245,7 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
     if missing:
         raise RequestError(f"Missing file(s): {', '.join(missing)}")
     config, cutoff = build_config(settings)
+    declared = source_dates(settings, cutoff)
     with tempfile.TemporaryDirectory(prefix="cio-run-") as tmp:
         root = Path(tmp)
         data, out = root / "data", root / "out"
@@ -204,8 +259,15 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
             if len(raw) > MAX_FILE_BYTES:
                 raise RequestError(f"{name} is larger than 5 MB")
             (data / name).write_bytes(raw)
-            manifest_files[name] = {"source": "uploaded by the user to the local workspace", "owner": config["report"]["institution"],
-                                    "as_of": cutoff.isoformat(), "classification": "CONFIDENTIAL",
+            # F1: each file carries the date at which it was accurate, never the cutoff as if it had just been made
+            day = _valuation_day(content) if name == "portfolio.csv" else declared.get(name)
+            as_of = min(datetime.combine(day, time(23, 59, 59), tzinfo=cutoff.tzinfo), cutoff) if day else cutoff
+            basis = "NOT_DECLARED" if day is None else "FILE" if name == "portfolio.csv" else "DECLARED"
+            source = {"FILE": "uploaded by the user; dated by its oldest valuation_asof",
+                      "DECLARED": "uploaded by the user; date declared by the user",
+                      "NOT_DECLARED": "uploaded by the user; date not declared, age not checked"}[basis]
+            manifest_files[name] = {"source": source, "owner": config["report"]["institution"],
+                                    "as_of": as_of.isoformat(), "as_of_basis": basis, "classification": "CONFIDENTIAL",
                                     "sha256": hashlib.sha256(raw).hexdigest()}
         meta = {"dataset_type": "client_unverified", "verified": False,
                 "portfolio_source": "files supplied by the user; not reconciled to custody records",

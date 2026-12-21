@@ -17,3 +17,10 @@ Append only. One entry per lesson: what happened, what to do. Newest section las
 7. **Mutants need a reason to fail.** Read how each one is caught, and fail the test when its pattern no longer applies.
 8. **A temporary folder name can break a screen test.** `test_setup_screen_is_plain` shows the workspace path and refuses
    anything that looks like a run identifier; a folder named with 12 digits failed it. Use a neutral folder.
+
+## 21 December 2026 — EVI-001D
+1. **A schema and its validators can disagree.** `run_output.schema.json` allows a list for `freshnessAppliesTo`; both
+   validators refuse it. Test a contract change against every reader, not against the schema alone.
+2. **A placeholder date is a claim.** Dating every upload at the cutoff made the age check pass for any file. When a fact
+   is unknown, say so in a field the readers already show (here the status `VALID` and the source text).
+3. **Count the cells, not the words.** A browser test that counted a phrase found it twice per row (age and source).
