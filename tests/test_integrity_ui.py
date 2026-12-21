@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE
 from test_plain_ui import OFFLINE, until  # noqa: F401
@@ -43,7 +44,7 @@ def opened(browser, tmp_path):
         page.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective));")
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/?notour")
+        page.goto(live_session.url(srv.server_address[1], "/?notour"))
         page.wait_for_selector("#prep", state="attached")
         until(page, "SETUP.checked && MODE === 'app'")
         page.evaluate("l => setLang(l)", lang)

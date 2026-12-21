@@ -691,5 +691,7 @@
  "ui.your_consent_is_recorded_with_your_name_an": "Your consent is recorded with your name and the time. You can revoke it. It is asked again if the provider, the model or the fields change.",
  "ui.your_files": "Your files",
  "ui.your_name": "Your name",
- "ui.your_name_is_required": "Your name is required."
+ "ui.your_name_is_required": "Your name is required.",
+ "ui.session_ended": "This window's session has ended.",
+ "ui.open_it_again_from_the_terminal": "Open CIO Control again from the terminal:"
 }

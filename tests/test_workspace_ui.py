@@ -6,9 +6,11 @@ import os
 import threading
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
+
 
 from cio_agent.server import CSV_FILES, make_server  # noqa: E402
 
@@ -57,7 +59,7 @@ def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):
     page = ctx.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.goto(live_session.url(port, "/"))
     page.wait_for_selector(".su")
     assert "No review" in page.inner_text(".ws")
     assert "sample" not in page.inner_text("body").lower()
@@ -68,7 +70,7 @@ def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):
     assert "Test Foundation · 9–13\u00a0Nov\u00a02026" in page.inner_text(".ws")
     assert "Test Foundation" in page.inner_text("#page")
     # The review is kept: reopening the workspace lands on it, and it is listed in the left bar.
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.reload()
     page.wait_for_selector("#prep", timeout=20000)
     assert "Test Foundation" in page.inner_text("#nav")
     page.click("#details-btn")
@@ -90,7 +92,7 @@ def test_engine_refusal_is_explained_in_the_setup_screen(browser, port, tmp_path
     policy.write_text(policy.read_text().replace("Public Equity,40,35,45", "Public Equity,41,35,45"))
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Africa/Nairobi")
     page = ctx.new_page()
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.goto(live_session.url(port, "/"))
     page.wait_for_selector(".su")
     fill_and_add(page, tmp_path)
     page.click("#su-run")
@@ -106,19 +108,19 @@ def test_guide_opens_at_once_after_the_first_review_and_never_on_a_reopened_one(
     after a review is created, in the same turn as the review appears, never over an open panel and never on reopening."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, timezone_id="Africa/Nairobi")
     page = ctx.new_page()
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.goto(live_session.url(port, "/"))
     page.wait_for_selector(".su")
     fill_and_add(page, ROOT / "data" / "sample")
     page.click("#su-run")
     page.wait_for_selector("#prep", timeout=20000)
     assert page.evaluate("TOUR.open && document.querySelector('#scrim').classList.contains('open')")   # at once, no timer
     page.keyboard.press("Escape")
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.goto(live_session.url(port, "/"))
     page.wait_for_selector("#prep", timeout=20000)
     page.wait_for_timeout(1500)
     assert not page.evaluate("TOUR.open || document.querySelector('#scrim').classList.contains('open')")
     page.evaluate("localStorage.removeItem('cio.tour.v1')")
-    page.goto(f"http://127.0.0.1:{port}/")
+    page.goto(live_session.url(port, "/"))
     page.wait_for_selector("#prep", timeout=20000)
     page.wait_for_timeout(1500)
     assert not page.evaluate("TOUR.open")                       # a reopened review never opens it, even when it was never seen

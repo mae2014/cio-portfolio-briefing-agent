@@ -16,6 +16,7 @@ import threading
 from decimal import Decimal
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from test_plain_ui import browser, until  # noqa: F401  (fixture)
 
@@ -91,7 +92,7 @@ def post_raw(port: int, floor_json: str):
     body = json.dumps({"settings": SETTINGS, "files": FILES})
     body = body.replace('"settings": {', '"settings": {"liquidity_floor": ' + floor_json + ", ", 1)
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
-    conn.request("POST", "/api/run", body=body.encode(), headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json"})
+    conn.request("POST", "/api/run", body=body.encode(), headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **live_session.headers(port)})
     r = conn.getresponse()
     return r.status, json.loads(r.read())
 
@@ -161,7 +162,7 @@ def test_browser_sends_the_exact_floor_and_reopens_it(browser, tmp_path):  # noq
     port = srv.server_address[1]
     try:
         page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
-        page.goto(f"http://127.0.0.1:{port}/?notour")
+        page.goto(live_session.url(port, "/?notour"))
         page.wait_for_selector(".su")
         page.fill("[name=institution]", SETTINGS["institution"])
         page.select_option("[name=floor_unit]", "1000000")
@@ -171,14 +172,14 @@ def test_browser_sends_the_exact_floor_and_reopens_it(browser, tmp_path):  # noq
             const settings = { ...SETUP.s, liquidity_floor: floorText() };
             const s = JSON.stringify({ settings: { ...settings, reporting_period_start: '2026-12-28', reporting_period_end: '2026-12-31',
               data_cutoff: '2026-12-31T17:00:00+00:00', committee_date: '2027-01-04', currency: 'USD' }, files });
-            const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: s });
+            const r = await api('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: s });
             return [s.includes('"liquidity_floor":"2007000"'), await r.json()]; }""", FILES)
         assert sent[0] is True and sent[1]["ok"] is True, sent[1].get("error")
         run = sent[1]["run"]
         assert run["validationPolicy"]["liquidityFloor"] == 2007000 and run["liquidityOpening"]["status"] == "OK"
         page.close()
         page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
-        page.goto(f"http://127.0.0.1:{port}/?notour")
+        page.goto(live_session.url(port, "/?notour"))
         until(page, "typeof SETUP !== 'undefined' && SETUP.checked")
         assert page.evaluate("[String(SETUP.s.liquidity_floor), +SETUP.s.floor_unit, floorText()]") == ["2.007", 1000000, "2007000"]
         page.context.close()

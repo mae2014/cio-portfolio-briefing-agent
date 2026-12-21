@@ -6,7 +6,7 @@
    ============================================================ */
 const INTEGRITY = { state: null };
 async function integrityLoad() {
-  try { const r = await fetch('/api/integrity', { cache: 'no-store' }); const j = await r.json(); INTEGRITY.state = j.ok ? j.integrity : null; }
+  try { const r = await api('/api/integrity', { cache: 'no-store' }); const j = await r.json(); INTEGRITY.state = j.ok ? j.integrity : null; }
   catch (_) { INTEGRITY.state = null; }
   integrityBar();
 }
@@ -63,7 +63,7 @@ async function receiptCheck(value) {
   RCPT.busy = true; RCPT.out = null; receiptRefresh();
   let out;
   try {
-    const r = await fetch(`/api/integrity?expect=${encodeURIComponent(value.trim())}`, { cache: 'no-store' }); const j = await r.json();
+    const r = await api(`/api/integrity?expect=${encodeURIComponent(value.trim())}`, { cache: 'no-store' }); const j = await r.json();
     out = j.ok && j.integrity.receipts && j.integrity.receipts[0] ? j.integrity.receipts[0] : { code: r.status === 400 ? 'BAD_FORM' : 'OFFLINE' };
   } catch (_) { out = { code: 'OFFLINE' }; }
   Object.assign(RCPT, { busy: false, out });

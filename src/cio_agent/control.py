@@ -21,7 +21,7 @@ from pathlib import Path
 
 import yaml
 
-from . import ledger
+from . import ledger, safeio
 from .formats import LANGUAGES
 from .resources import asset_path
 from .sourced import FORMATS, SourceError, references, render
@@ -304,7 +304,7 @@ def control_text(text: object, review: Path, agent: str, *, displayed: object = 
         raise ControlUnavailable("Unknown language")
     rules = load_rules(config)
     try:
-        raw = (review / "run_output.json").read_bytes()
+        raw = safeio.read_private(review / "run_output.json")
         run = json.loads(raw.decode("utf-8"))
         run_id = run["reporting"]["runId"]
     except (OSError, ValueError, KeyError, TypeError, RecursionError) as exc:

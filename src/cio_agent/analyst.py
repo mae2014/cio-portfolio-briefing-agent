@@ -19,7 +19,7 @@ from pathlib import Path
 
 import yaml
 
-from . import ledger
+from . import ledger, safeio
 from .consent import consent_state
 from .control import ControlUnavailable, control_text, load_rules
 from .formats import LANGUAGES
@@ -357,7 +357,7 @@ def generate(workspace: Path, review: Path, target: object, provider: Provider, 
     if not consent_state(workspace, config)["active"]:
         raise AnalystError("CONSENT_MISSING")
     try:
-        run = json.loads((review / "run_output.json").read_text(encoding="utf-8"))
+        run = json.loads(safeio.read_text(review / "run_output.json"))
     except (OSError, ValueError, RecursionError):
         raise AnalystError("RUN_UNREADABLE") from None
     p = payload(run, target, config, lang)

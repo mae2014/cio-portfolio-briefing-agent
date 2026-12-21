@@ -8,6 +8,7 @@ import json
 import threading
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 
 from cio_agent.server import CSV_FILES, MAX_DECISION_BYTES, RequestError, make_server, run_engine, save_review
@@ -23,7 +24,7 @@ OK = {"item": "RE-01", "decision": "APPROVE", "author": "A. Chair", "comment": "
 def call(port, method, path, body=None, headers=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     data = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else None
-    conn.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **(headers or {})})
+    conn.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **live_session.headers(port), **(headers or {})})
     r = conn.getresponse()
     out = r.status, json.loads(r.read())
     conn.close()
@@ -140,7 +141,7 @@ def test_expected_head_detects_truncation(review):
 @pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
 def test_no_edit_or_delete_method(review, method):
     conn = http.client.HTTPConnection("127.0.0.1", review[0], timeout=10)
-    conn.request(method, review[1], headers={"Host": f"127.0.0.1:{review[0]}"})
+    conn.request(method, review[1], headers={"Host": f"127.0.0.1:{review[0]}", **live_session.headers(review[0])})
     assert conn.getresponse().status == 501
     conn.close()
 

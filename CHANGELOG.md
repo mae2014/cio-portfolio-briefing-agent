@@ -4,6 +4,68 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security
+- Reviewer identity, roles and separation of duties (Package B2; SEC-008) are prepared in `cio_agent.reviewers` and
+  **not active**: nothing calls the module, no format and no dependency changes. Decisions stay SELF_DECLARED until the
+  owner authorises the upgrade (`docs/security/SEC-B2-IDENTITY.md`). The encryption design is submitted for approval
+  (`docs/security/SEC-C-ENCRYPTION-ARCHITECTURE.md`); none of it is implemented.
+- Two defects found by CodeQL are fixed (`docs/security/SAST-TRIAGE.md`). A crafted run file could put markup, and
+  from disk a script, in the cash chart's tooltip through its currency. A link to a name every object inherits
+  (`#constructor`) broke the view. No visible change otherwise; `tests/test_security_page_input.py` tries every text field.
+- Local API sessions (Package B1; SEC-001). Binding to 127.0.0.1 and the Host and Origin checks are not
+  authentication; every `/api/` route now needs a session, and `test_local_api_requires_a_credential` lost its
+  strict-xfail marker.
+  - `cio-control serve` opens a one-time link (`/#c=…`, 128-bit code, 2 minutes, spent on first use). The page
+    exchanges it for a session token kept in that tab only and sent as `X-CIO-Session`.
+  - The server ends a session after 30 minutes without use or 12 hours in all, when it is ended
+    (`cio-control end-sessions`), and at every restart (the token key exists only in memory).
+  - `cio-control open` prints and opens a new link for the running workspace. It finds the server through
+    `.server/control.json`, private to the OS user and never archived.
+  - Without a session the page shows a notice and calls nothing else. The bundled sample run is byte-identical.
+  - The time limits count the hours the computer sleeps (`time.monotonic` does not on macOS and Linux: a laptop
+    closed overnight would have come back with its session still live).
+  - A new link opened in a tab that already shows CIO Control renews that tab's session; a spent link changes nothing.
+  - Tests reach the server through a real session (`tests/live_session.py`); refusals are tested without one.
+- Runtime and persistence hardening (Package A; SEC-002 to SEC-006). Five strict-xfail weaknesses now pass and lost
+  their markers; the credential and encryption weaknesses (SEC-001, SEC-007) are unchanged and still xfail.
+  - `safeio`: one module for every workspace read, write and append. Files 0600 and folders 0700 from creation,
+    whatever the umask; Windows ACL limited to the user, SYSTEM and Administrators; links and reparse points inside
+    the workspace refused; `cio-control verify --fix-permissions` (reports each change, stays inside the workspace).
+  - A review is published all or nothing: unique staging folder, fsync (F_FULLFSYNC on macOS), rename under a lock,
+    never over an existing folder. Incomplete saves are reported by `verify` and at start-up, never deleted.
+  - HTTP: idle timeout 30 s, header deadline 4 s, body deadline 120 s (408), 32 connections at once (503 beyond).
+    Processing time is not limited.
+  - One JSON parser for every route: duplicate keys, NaN/Infinity, overflow and nesting deeper than 64 are refused
+    with 400; amounts stay `Decimal` exactly as written (LIQ-002).
+  - Restore: limits checked before anything is written (2 GiB, `--max-size`; 200:1; free space + 10 %); entry sizes
+    checked against the archive headers; case, Unicode and file/folder collisions and Windows reserved names refused;
+    extraction into a private staging folder. Backup archives are 0600.
+  - CI runs the security tests against the installed package on Ubuntu, macOS and Windows.
+- Trusted supply chain, first part (Package D1-D3; SEC-009). Nothing is published and no repository setting changes.
+  - Every GitHub Action is pinned to a full commit SHA (signed commit, verified), the tag kept as a comment;
+    Dependabot proposes updates of the pins and of Python packages as ordinary pull requests.
+  - `requirements.lock`: universal, hash-locked (`uv pip compile --universal --generate-hashes`, Python 3.11+, every
+    platform). CI installs with `--require-hashes` and audits the lock with `pip-audit`.
+  - Static analysis: Bandit in `make check` and CI (medium or high fails); CodeQL for Python and JavaScript. Findings
+    are triaged in `docs/security/SAST-TRIAGE.md`, none suppressed in code. The one medium finding (a fixed `/tmp`
+    path in the demo recorder) is fixed.
+  - `tests/test_supply_chain.py`: pins, hashes and the gate are checked on every run.
+- Security foundation (baseline of 15 Dec 2026, documentation and tests only; no behaviour change):
+  - `SECURITY.md`: vulnerability disclosure and known limitations;
+  - `docs/security/`: threat model, risk register, SOC 2 control matrix (five Trust Services Criteria), data flows,
+    security architecture with the proposed target, roadmap, validation results and SOC 2 readiness statement.
+    CIO Control is not SOC 2 compliant or attested.
+  - `tests/test_security_baseline.py`: 8 passing protection tests. Seven confirmed weaknesses are recorded as strict xfail
+    tests: the local API has no credential; files follow the umask; a review save is not atomic; there is no request
+    timeout; nested JSON returns 500; restore has no total size cap; data at rest is not encrypted. Each one passes the
+    day its fix lands.
+  - `docs/security/SECURITY-FINDINGS.md`: a versioned register of findings SEC-001 to SEC-012, with observations and
+    accepted limitations.
+  - `TRUST-BOUNDARIES.md`: what each party is trusted for, and the limits against compromised endpoints.
+  - `REMEDIATION-ARCHITECTURE.md`: designs for SEC-001 to SEC-007, separating hardening from migration.
+  - `tests/test_security_concurrency.py`: 4 concurrency protection tests (simultaneous decisions, two server processes,
+    simultaneous runs, backup during writes).
+
 ### Fixed
 - LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
   check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,

@@ -20,7 +20,7 @@ const decReset = id => Object.assign(DEC, { id, data: null, error: null, saving:
 async function decisionsLoad(id, quiet = false) {
   let data = null, error = null;
   try {
-    const r = await fetch(decUrl(id), { cache: 'no-store' }); const j = await r.json();
+    const r = await api(decUrl(id), { cache: 'no-store' }); const j = await r.json();
     if (j.ok) data = j; else error = srvMsg(j.error) || tr('ui.the_decision_register_could_not_be_read');
   } catch (_) { error = tr('ui.the_local_engine_did_not_answer'); }
   if (DEC.id !== id) return;
@@ -122,7 +122,7 @@ async function decSubmit(item) {
   DEC.saving = true; delete DEC.errors[item]; decRefresh();
   let error = null;
   try {
-    const r = await fetch(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await api(decUrl(id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json();
     if (DEC.id !== id) return;
     if (j.ok) { DEC.stacked = { item, before: j.chain.count - 1, fresh: true }; DEC.data = j; DEC.author = body.author; delete DEC.drafts[item]; toast(tr('ui.decision_recorded_x', { x: DECISION_LABEL[body.decision] })); }

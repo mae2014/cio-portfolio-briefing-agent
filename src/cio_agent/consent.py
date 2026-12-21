@@ -12,7 +12,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import ledger
+from . import ledger, safeio
 from .decisions import MAX_AUTHOR, _clean
 
 FILENAME = "analyst_consent.jsonl"
@@ -65,7 +65,7 @@ def record_consent(workspace: Path, action: object, author: object, scope: objec
         raise ValueError("Author is required")
     if scope != scope_of(config):
         raise ValueError("What is sent has changed; read it again before consenting")
-    workspace.mkdir(parents=True, exist_ok=True)
+    safeio.private_root(workspace)
     return ledger.append(workspace / FILENAME, lambda _: {
         "action": action, "author": name, "authorStatus": "SELF_DECLARED", "scope": scope, "provider": config.provider, "model": config.model,
         "recordedAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}, _check)

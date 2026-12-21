@@ -6,10 +6,12 @@ import os
 import re
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE, FakeProvider, good_summary, save
 
 playwright_api = pytest.importorskip("playwright.sync_api")
+
 
 from cio_agent.server import make_server  # noqa: E402
 
@@ -57,7 +59,7 @@ def start(browser, tmp_path):
         page.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective));")
         problems = []
         page.on("pageerror", lambda e: problems.append(str(e)))
-        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/{query}")
+        page.goto(live_session.url(srv.server_address[1], f"/{query}"))
         page.wait_for_selector("#prep")
         until(page, "!document.querySelector('#analyst') || !/Loading/.test(document.querySelector('#analyst').textContent)")
         opened.append((srv, context, page, problems))
@@ -137,7 +139,7 @@ def test_setup_screen_is_plain(browser, tmp_path):
     srv = make_server(0, tmp_path)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     page = browser.new_page()
-    page.goto(f"http://127.0.0.1:{srv.server_address[1]}/")
+    page.goto(live_session.url(srv.server_address[1], "/"))
     page.wait_for_selector(".su")
     found = technical(visible(page))
     found.pop("snake case", None)          # column names of the files to supply

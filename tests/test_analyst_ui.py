@@ -6,10 +6,12 @@ import json
 import os
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE, KEY, ROOT, FakeProvider, blocks, good_summary, save
 
 playwright_api = pytest.importorskip("playwright.sync_api")
+
 
 from cio_agent.server import make_server  # noqa: E402
 
@@ -45,7 +47,7 @@ def start(browser, tmp_path, monkeypatch):
         problems, hosts = [], set()
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.on("request", lambda r: hosts.add(r.url.split("/")[2]))
-        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/?notour")
+        page.goto(live_session.url(srv.server_address[1], "/?notour"))
         page.wait_for_selector("#analyst")
         opened.append((srv, page, problems, hosts))
         return page, provider

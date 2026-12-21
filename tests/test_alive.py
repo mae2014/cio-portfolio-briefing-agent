@@ -6,6 +6,7 @@ import re
 import threading
 import time
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import ROOT, FakeProvider, save
 from test_motion import scroll
@@ -41,7 +42,7 @@ def slow(browser, tmp_path, monkeypatch):  # noqa: F811
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         page = browser.new_page(viewport={"width": 1440, "height": 900})
         page.add_init_script("""window.__seen = []; new MutationObserver(() => { const p = document.querySelector('#page'); if (p) window.__seen.push([!!p.querySelector('.su'), !!p.querySelector('#prep'), !!p.querySelector('.loading')].join()); }).observe(document, {childList: true, subtree: true});""")
-        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/?notour", wait_until="commit")
+        page.goto(live_session.url(srv.server_address[1], "/?notour"), wait_until="commit")
         opened.append((srv, page))
         return page
     yield go
@@ -161,7 +162,7 @@ def empty(browser, tmp_path):  # noqa: F811
         page = c.new_page()
         page.problems = []
         page.on("pageerror", lambda e: page.problems.append(str(e)))
-        page.goto(f"http://127.0.0.1:{srv.server_address[1]}/?notour")
+        page.goto(live_session.url(srv.server_address[1], "/?notour"))
         page.wait_for_selector(".su")
         opened.append((srv, c, page))
         return page

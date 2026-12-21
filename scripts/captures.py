@@ -59,7 +59,7 @@ def main(out: Path, essai: Path | None = None) -> int:
             for width in (360, 1440):
                 ctx = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                 page = ctx.new_page()
-                page.goto(f"http://127.0.0.1:{srv.server_address[1]}/?notour")
+                page.goto(srv.launch_url().replace("/#", "/?notour#"))   # one-time opening link (SEC-001)
                 page.wait_for_selector("#prep, .su", timeout=20000)
                 page.evaluate("l => setLang(l)", lang)
                 for screen in screens:

@@ -27,21 +27,26 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
 import zipfile
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from . import __version__
+from . import __version__, safeio
 from .integrity import check_workspace
 
 FORMAT = "cio-control-backup"
 FORMAT_VERSION = 1
 MANIFEST = "MANIFEST.json"
 PREFIX = "workspace/"
-SKIPPED = ("logs",)
+SKIPPED = ("logs", ".server")   # .server: the running server's hand-off file (a secret), never archived
 PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.\-]{0,127}\Z")
 MAX_FILES = 20000
+MAX_RESTORE_BYTES = 2 * 1024 ** 3   # total a restore may write (SEC-006); cio-control restore --max-size
+MAX_RATIO = 200                     # declared total / archive size
+FREE_MARGIN = 1.10                  # free space needed: the declared total plus 10 %
+RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
 class BackupError(RuntimeError):
@@ -63,15 +68,29 @@ def _stamp(now: datetime | None = None) -> str:
 def _safe(rel: str) -> bool:
     """A relative path of plain names: no folder above, no absolute path, no drive, no hidden trick."""
     parts = PurePosixPath(rel).parts
-    return bool(parts) and "\\" not in rel and not rel.startswith("/") and all(PART.match(p) and p not in (".", "..") for p in parts)
+    return bool(parts) and "\\" not in rel and not rel.startswith("/") and all(
+        PART.match(p) and p not in (".", "..") and not p.endswith(".") and p.split(".")[0].upper() not in RESERVED for p in parts)
+
+
+def _collisions(paths: list[str]) -> str | None:
+    """A path that would land on another one on some platform: same name ignoring case or Unicode form (macOS,
+    Windows), or a file that is also a folder of another entry. Returns the first such path."""
+    seen: dict[str, str] = {}
+    for rel in paths:
+        key = unicodedata.normalize("NFC", rel).casefold()
+        if key in seen:
+            return rel
+        seen[key] = rel
+    folders = {"/".join(PurePosixPath(k).parts[:i]) for k in seen for i in range(1, len(PurePosixPath(k).parts))}
+    return next((seen[k] for k in seen if k in folders), None)
 
 
 def _files(workspace: Path) -> list[tuple[str, Path]]:
     out = []
     for path in sorted(workspace.rglob("*")):
         rel = path.relative_to(workspace)
-        if rel.parts[0] in SKIPPED:
-            continue
+        if rel.parts[0] in SKIPPED or any(part.startswith(safeio.STAGING) for part in rel.parts):
+            continue        # an incomplete save is evidence left in place, reported by verify; never archived
         if path.is_symlink():
             raise BackupError(f"The workspace holds a symbolic link, which is not backed up: {rel.as_posix()}")
         if path.is_file():
@@ -92,20 +111,24 @@ def backup(workspace: Path, out_dir: Path | None = None, now: datetime | None = 
     manifest = {"format": FORMAT, "formatVersion": FORMAT_VERSION, "created": stamp, "version": __version__,
                 "files": [{"path": rel, "size": path.stat().st_size, "sha256": _sha256(path)} for rel, path in files]}
     out_dir = Path(out_dir) if out_dir else workspace.resolve().parent / "backups"
-    out_dir.mkdir(parents=True, exist_ok=True)
+    safeio.private_root(out_dir)
     target = out_dir / f"cio-control-backup-{stamp}.zip"
     if target.exists():
         raise BackupError(f"An archive with this name already exists: {target}")
     partial = target.with_suffix(".zip.partial")
     try:
-        with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as z:
-            for rel, path in files:
-                z.write(path, PREFIX + rel)
-            z.writestr(MANIFEST, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        with safeio.open_private_new(partial) as stream:        # 0600 from creation (SEC-002)
+            with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as z:
+                for rel, path in files:
+                    z.write(path, PREFIX + rel)
+                z.writestr(MANIFEST, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+            stream.flush()
+            safeio.sync_fd(stream.fileno())
         for entry, (rel, path) in zip(manifest["files"], files):     # nothing changed while it was read
             if path.stat().st_size != entry["size"] or _sha256(path) != entry["sha256"]:
                 raise BackupError(f"A file changed during the backup: {rel}. Stop the server and try again")
         os.replace(partial, target)
+        safeio.fsync_dir(out_dir)
     finally:
         partial.unlink(missing_ok=True)
     return target
@@ -131,6 +154,9 @@ def _read_manifest(z: zipfile.ZipFile) -> list[dict]:
     names = [i.filename for i in z.infolist()]
     if len(set(listed)) != len(listed) or len(set(names)) != len(names):
         raise BackupError("The archive lists a file twice")
+    clash = _collisions([e["path"] for e in entries])
+    if clash:
+        raise BackupError(f"The archive holds paths that would collide on some systems: {clash}; nothing was restored")
     if set(names) != set(listed) | {MANIFEST}:
         extra, missing = sorted(set(names) - set(listed) - {MANIFEST}), sorted(set(listed) - set(names))
         raise BackupError("The archive does not hold exactly the files of its manifest"
@@ -138,13 +164,32 @@ def _read_manifest(z: zipfile.ZipFile) -> list[dict]:
     return entries
 
 
+def _limits(entries: list[dict], archive: Path, parent: Path, max_bytes: int) -> None:
+    """Before anything is written: what the archive declares must fit the limits and the free space (SEC-006). The
+    sizes actually extracted are checked again, file by file, against these declarations."""
+    total = sum(e["size"] for e in entries)
+    if total > max_bytes:
+        raise BackupError(f"The archive would write {total} bytes, above the restore limit of {max_bytes} bytes "
+                          "(cio-control restore --max-size); nothing was restored")
+    packed = max(Path(archive).stat().st_size, 1)
+    if total > MAX_RATIO * packed:
+        raise BackupError(f"The archive expands more than {MAX_RATIO} times its size ({total} bytes from {packed}); "
+                          "nothing was restored")
+    free = shutil.disk_usage(parent).free
+    if free < total * FREE_MARGIN:
+        raise BackupError(f"Not enough free space: the restore needs {int(total * FREE_MARGIN)} bytes, {free} are free; "
+                          "nothing was restored")
+
+
 def _extract(z: zipfile.ZipFile, e: dict, temp: Path) -> None:
     """Extract one listed file into the temporary folder and check its size and fingerprint."""
     dest = temp.joinpath(*PurePosixPath(e["path"]).parts)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    safeio.private_dir(temp, dest.parent)
     digest, size = hashlib.sha256(), 0
+    if z.getinfo(PREFIX + e["path"]).file_size != e["size"]:
+        raise BackupError(f"The archive is altered: {e['path']} does not match its fingerprint; nothing was restored")
     try:
-        with z.open(PREFIX + e["path"]) as src, dest.open("wb") as f:
+        with z.open(PREFIX + e["path"]) as src, safeio.open_private_new(dest) as f:
             for chunk in iter(lambda: src.read(1 << 20), b""):
                 size += len(chunk)
                 if size > e["size"]:
@@ -158,7 +203,7 @@ def _extract(z: zipfile.ZipFile, e: dict, temp: Path) -> None:
 
 
 def restore(archive: Path, workspace: Path, force: bool = False, now: datetime | None = None,
-            expect: dict[str, str] | None = None) -> dict:
+            expect: dict[str, str] | None = None, max_bytes: int = MAX_RESTORE_BYTES) -> dict:
     """Restore the archive into ``workspace``. Returns {workspace, files, reviews, keptAside}. Raises BackupError."""
     archive, workspace = Path(archive), Path(workspace)
     if workspace.is_symlink():
@@ -173,10 +218,13 @@ def restore(archive: Path, workspace: Path, force: bool = False, now: datetime |
         raise BackupError(f"The archive cannot be opened: {type(exc).__name__}") from None
     parent = workspace.resolve().parent
     parent.mkdir(parents=True, exist_ok=True)
-    temp = Path(tempfile.mkdtemp(prefix=".cio-restore-", dir=parent))
+    with z:
+        entries = _read_manifest(z)
+        _limits(entries, archive, parent, max_bytes)
+    temp = Path(tempfile.mkdtemp(prefix=".cio-restore-", dir=parent))   # 0700, on the workspace's file system
     try:
-        with z:
-            entries = _read_manifest(z)
+        safeio.restrict(temp)                                               # Windows: private ACL, inherited below
+        with zipfile.ZipFile(archive) as z:
             for e in entries:
                 _extract(z, e, temp)
         state = check_workspace(temp, expect)

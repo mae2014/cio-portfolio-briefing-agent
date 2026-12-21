@@ -80,7 +80,7 @@ LC.show = i => {
   const tip = document.querySelector('.lc-tip'), cur = document.querySelector('.lc-cursor'); if (!tip || !LC.points[i]) return;
   const p = LC.points[i], rows = LC.series.filter(s => !LC.hidden.has(s.id)), found = lcFinding(p.period) && rows.some(s => s.v[i] < p.floor);
   LC.i = i;
-  tip.innerHTML = `<b>${esc(p.full)}</b><table><thead><tr><th></th><th>${tr('ui.cash')}</th><th>${esc(tr('ui.against_the_cash_floor_of_floor', { floor: money(p.floor) }))}</th></tr></thead><tbody>${rows.map(s => `<tr data-tip="${esc(s.id)}"><td>${esc(s.name)}</td><td>${money(s.v[i])}</td><td class="${s.v[i] < p.floor ? 't-crit' : ''}">${lcSigned(s.v[i] - p.floor)}</td></tr>`).join('')}</tbody></table>${found ? `<span>${tr('ui.enter_open_the_finding')}</span>` : ''}`;
+  tip.innerHTML = `<b>${esc(p.full)}</b><table><thead><tr><th></th><th>${tr('ui.cash')}</th><th>${esc(tr('ui.against_the_cash_floor_of_floor', { floor: money(p.floor) }))}</th></tr></thead><tbody>${rows.map(s => `<tr data-tip="${esc(s.id)}"><td>${esc(s.name)}</td><td>${esc(money(s.v[i]))}</td><td class="${s.v[i] < p.floor ? 't-crit' : ''}">${esc(lcSigned(s.v[i] - p.floor))}</td></tr>`).join('')}</tbody></table>${found ? `<span>${tr('ui.enter_open_the_finding')}</span>` : ''}`;
   tip.dataset.i = i;
   const px = LC.geo.x(i); cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.classList.add('on');
   tip.classList.add('on');

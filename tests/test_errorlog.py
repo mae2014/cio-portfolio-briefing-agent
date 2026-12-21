@@ -7,6 +7,7 @@ import json
 import logging
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import KEY
 from test_server import SETTINGS, files
@@ -24,7 +25,7 @@ AMOUNT = "987654321"
 def call(port, method, path, body=None):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
     data = json.dumps(body).encode() if body is not None else None
-    c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json"})
+    c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **live_session.headers(port)})
     r = c.getresponse()
     r.read()
     c.close()

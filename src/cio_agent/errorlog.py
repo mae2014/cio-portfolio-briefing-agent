@@ -10,10 +10,13 @@ as their route (``/api/reviews/{id}/decisions``).
 from __future__ import annotations
 
 import logging
+import os
 import re
 import traceback
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+
+from . import safeio
 
 MAX_BYTES = 1024 * 1024
 FILES = 5                      # the current file and 4 older ones
@@ -76,19 +79,29 @@ def setup(workspace: Path) -> logging.Logger:
     logger = logging.getLogger(NAME)
     logger.setLevel(logging.INFO)
     logger.propagate = False
-    folder = (Path(workspace) / "logs").resolve()
+    root = Path(workspace).resolve()
+    folder = root / "logs"
     target = folder / "cio-control.log"
     for handler in list(logger.handlers):
         if getattr(handler, "baseFilename", None) == str(target):
             return logger
         logger.removeHandler(handler)
         handler.close()
-    folder.mkdir(parents=True, exist_ok=True)
-    handler = RotatingFileHandler(target, maxBytes=MAX_BYTES, backupCount=FILES - 1, encoding="utf-8")
+    safeio.private_root(root)
+    safeio.private_dir(root, folder)
+    handler = _PrivateFile(target, maxBytes=MAX_BYTES, backupCount=FILES - 1, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s", "%Y-%m-%dT%H:%M:%S%z"))
     logger.addHandler(handler)
     return logger
 
+
+
+class _PrivateFile(RotatingFileHandler):
+    """Each log file, including after rotation, is created 0600 and never through a link."""
+
+    def _open(self):
+        fd = os.open(self.baseFilename, os.O_WRONLY | os.O_APPEND | os.O_CREAT | safeio.NOFOLLOW, safeio.PRIVATE_FILE)
+        return open(fd, self.mode, encoding=self.encoding, errors=self.errors)
 
 
 def close(workspace: Path) -> None:

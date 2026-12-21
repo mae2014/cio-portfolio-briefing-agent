@@ -32,7 +32,7 @@ def font_faces() -> str:
         for family, name, weights in FONTS)
 
 
-PARTS = ("i18n.js", "contract_rules.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
+PARTS = ("session.js", "i18n.js", "contract_rules.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
          "liqchart.js", "details.js", "motion.js", "panel.js", "integrity.js", "app.js")
 
 

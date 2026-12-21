@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import socket
 from unittest import mock
 
@@ -24,7 +25,8 @@ def test_serve_opens_the_browser_on_the_local_address(tmp_path, capsys):
     code, opened = run_serve(["serve", "--port", "0", "--workspace", str(tmp_path)])
     assert code == 0 and opened.call_count == 1
     url = opened.call_args.args[0]
-    assert url.startswith("http://127.0.0.1:") and url.endswith("/") and url in capsys.readouterr().out
+    assert re.fullmatch(r"http://127\.0\.0\.1:\d+/#c=[A-Za-z0-9_-]{22}", url)      # a one-time opening link (SEC-001)
+    assert url in capsys.readouterr().out
 
 
 def test_no_browser_opens_nothing(tmp_path):

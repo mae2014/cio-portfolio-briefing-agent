@@ -20,6 +20,7 @@ import json
 import re
 from pathlib import Path
 
+from . import safeio
 from .analyst import verify_calls
 from .consent import verify_register
 from .control import verify_journal
@@ -53,7 +54,7 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
         reviews += 1
         review = {"id": folder.name, "institution": None, "period": None}
         try:
-            run = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))
+            run = json.loads(safeio.read_text(folder / "run_output.json"))
             review.update(institution=run["reporting"].get("institution"), period=run["reporting"].get("period"))
             items = {item["id"] for item in run["reviewQueue"]}
         except (OSError, ValueError, KeyError, TypeError):

@@ -1044,7 +1044,9 @@ const palIsOpen = () => $('#palette').classList.contains('open');
    ROUTER
    ============================================================ */
 const ROUTES = { overview:renderOverview, exceptions:renderExceptions, briefing:renderBriefing, data:renderData, checks:renderChecks, runs:renderRuns, policy:renderPolicy, system:renderSystem };
-let currentRoute = ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'overview';
+/* Own names only: `#constructor` and the other names every object inherits are not pages (CodeQL js/unvalidated-dynamic-method-call). */
+const isRoute = r => Object.hasOwn(ROUTES, r);
+let currentRoute = Object.keys(ROUTES).find(r => r === location.hash.slice(1)) || 'overview';
 
 function resetState(){
   Object.assign(EXC_STATE, { q:'', sev:'ALL', cat:'ALL', status:'ALL', sel:null });
@@ -1108,7 +1110,7 @@ function gotoSection(id){
   moEnter(null);
   requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({behavior:moBehavior(), block:'start'}));
 }
-window.addEventListener('hashchange', ()=>{ const r = location.hash.slice(1); if(ROUTES[r] && r!==currentRoute) goto(r); });
+window.addEventListener('hashchange', ()=>{ const r = location.hash.slice(1); if(isRoute(r) && r!==currentRoute) goto(r); });
 
 function wireDrop(){
   const d = $('#drop'); if(!d) return;

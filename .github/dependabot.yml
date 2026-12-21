@@ -1,0 +1,12 @@
+# Version updates (security updates are enabled in the repository settings). Every update is an ordinary pull
+# request that goes through CI; nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: github-actions      # keeps the commit-SHA pins of .github/workflows current
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly

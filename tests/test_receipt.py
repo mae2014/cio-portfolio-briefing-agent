@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE
 from workspace_helpers import SECOND, decide, workspace
@@ -129,7 +130,7 @@ def test_the_local_api_compares_a_receipt_and_gives_the_current_one(ws):
     try:
         def get(path):
             try:
-                with urllib.request.urlopen(base + path) as r:
+                with urllib.request.urlopen(urllib.request.Request(base + path, headers=live_session.headers(srv.server_address[1]))) as r:
                     return r.status, json.loads(r.read())
             except urllib.error.HTTPError as e:
                 return e.code, json.loads(e.read())
