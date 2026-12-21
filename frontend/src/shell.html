@@ -796,6 +796,8 @@ svg.dec-art{width:220px;max-width:100%;margin-top:14px} .dec-art.go .block-new{a
 #alloc .card-h,#liq .card-h,#to-decide .card-h{padding-top:18px}#alloc .tbl td{padding-top:7px;padding-bottom:7px}#alloc .rb-scale{margin-top:3px}
 #to-decide .tbl td{padding-top:6px;padding-bottom:6px}#to-decide .btn.sm,#alloc .btn.sm{min-height:30px;height:30px}
 #page .foot{margin-top:24px}
+/* the overview fits two screens with room for one more line of text (Linux draws the font a little wider) */
+@media(min-width:861px){#page>.head:has(+.summary){margin-bottom:16px}#page>.summary,#page>.stats.decide{margin-bottom:16px}#page>.lines+.foot{margin-top:12px}}
 .line>summary,.an-line{min-height:44px;font-size:13.5px}.an-line{padding:6px 22px}.lines{margin-top:12px}
 .due-list{gap:6px}.due{padding:5px 8px 5px 14px}.due-h{margin-bottom:8px}
 #alloc td.nw .sub{display:inline;margin-left:8px}#liq .lc-leg{margin-top:6px;gap:4px}#liq .lc-leg button,#liq .lc-leg>span{height:26px;min-height:26px;padding:0 10px}.stats.decide .stat{padding-top:4px;padding-bottom:4px}

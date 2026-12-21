@@ -30,6 +30,15 @@ def test_overview_is_at_most_two_screens_high_at_1440(start, lang):  # noqa: F81
     assert page.evaluate("document.querySelector('#main').scrollHeight") <= 2 * 900
 
 
+@pytest.mark.parametrize("lang", LANGS)
+def test_overview_keeps_room_for_text_that_another_system_draws_wider(start, lang):  # noqa: F811
+    """Linux draws the same font about 1 % wider than macOS: a line wraps, and the page must still fit. Tested at twice that."""
+    page = opened(start, lang, 1440)
+    page.evaluate("[...document.querySelectorAll('#page *')].forEach(e => e.style.setProperty('letter-spacing', '.02em', 'important'))")
+    page.wait_for_timeout(150)
+    assert page.evaluate("document.querySelector('#main').scrollHeight") <= 2 * 900
+
+
 # ---------- no table wider than four columns ----------
 
 COLUMNS = """() => [...document.querySelectorAll('#page table')].filter(t => t.getClientRects().length).map(t => {
