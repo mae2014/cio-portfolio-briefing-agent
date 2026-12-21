@@ -1,0 +1,81 @@
+"""The keychain store (SEC-B2, SEC-C): three OS keychains accepted by name, every other store refused, no fallback."""
+
+from __future__ import annotations
+
+import pytest
+
+keyring = pytest.importorskip("keyring")
+
+import keychain_helpers  # noqa: E402
+
+from cio_agent import keystore  # noqa: E402
+
+memory_keychain = keychain_helpers.memory_keychain
+
+
+def backend(module: str, name: str):
+    cls = type(name, (), {"get_password": lambda *a: None, "set_password": lambda *a: None})
+    cls.__module__ = module
+    return cls()
+
+
+@pytest.mark.parametrize("module, name", [
+    ("keyrings.alt.file", "PlaintextKeyring"), ("keyrings.alt.file", "EncryptedKeyring"), ("keyring.backends.null", "Keyring"),
+    ("keyring.backends.fail", "Keyring"), ("keyring.backends.chainer", "ChainerBackend"), ("keyring.backends.kwallet", "DBusKeyring"),
+    ("somebody.else", "Keyring"),
+])
+def test_every_other_store_is_refused_by_name_and_nothing_is_written(monkeypatch, module, name):
+    store = backend(module, name)
+    written = []
+    store.set_password = lambda *a: written.append(a)
+    monkeypatch.setattr(keyring, "get_keyring", lambda: store)
+    with pytest.raises(keystore.KeyStoreError, match=f"{module}.{name} is not accepted"):
+        keystore.put("kek:" + "0" * 32, {"key": "x"})
+    with pytest.raises(keystore.KeyStoreError):
+        keystore.create_signing_key("0" * 32, "ada")
+    assert written == []
+
+
+@pytest.mark.parametrize("module, name", sorted(keystore.ACCEPTED))
+def test_the_three_os_keychains_are_accepted(monkeypatch, module, name):
+    monkeypatch.setattr(keyring, "get_keyring", lambda: backend(module, name))
+    assert keystore.store_name() == f"{module}.{name}"
+
+
+def test_without_the_secure_extra_the_message_says_how_to_install_it(monkeypatch):
+    monkeypatch.setitem(__import__("sys").modules, "keyring", None)
+    with pytest.raises(keystore.KeyStoreError, match=r"\[secure\] extra"):
+        keystore.store_name()
+
+
+def test_a_key_is_never_overwritten_and_names_are_fixed(memory_keychain):
+    keystore.put("kek:" + "a" * 32, {"key": "one"})
+    with pytest.raises(keystore.KeyStoreError, match="never overwritten"):
+        keystore.put("kek:" + "a" * 32, {"key": "two"})
+    assert keystore.get("kek:" + "a" * 32) == {"key": "one"}
+    for bad in ("kek:short", "sign:" + "a" * 32 + ":Ada", "other:" + "a" * 32, "kek:" + "a" * 32 + "\n"):
+        with pytest.raises(ValueError):
+            keystore.get(bad)
+
+
+def test_a_signing_key_is_created_once_and_signs(memory_keychain):
+    pytest.importorskip("cryptography")
+    from cio_agent.reviewers import ed25519_verify
+    public = keystore.create_signing_key("b" * 32, "ada")
+    with pytest.raises(keystore.KeyStoreError):
+        keystore.create_signing_key("b" * 32, "ada")
+    sign, again = keystore.signer("b" * 32, "ada")
+    assert again == public and ed25519_verify(public, sign(b"line"), b"line") and not ed25519_verify(public, sign(b"line"), b"other")
+    with pytest.raises(keystore.KeyStoreError, match="no signing key"):
+        keystore.signer("b" * 32, "pam")
+    stored = memory_keychain.entries[(keystore.SERVICE, "sign:" + "b" * 32 + ":ada")]
+    assert "private" not in stored and keystore.b64(public) in stored
+
+
+def test_a_damaged_entry_is_an_error_not_an_empty_key(memory_keychain):
+    memory_keychain.entries[(keystore.SERVICE, "kek:" + "c" * 32)] = "not json"
+    with pytest.raises(keystore.KeyStoreError, match="not readable"):
+        keystore.get("kek:" + "c" * 32)
+    with pytest.raises(keystore.KeyStoreError):
+        keystore.key_bytes({"key": "AAAA"})
+

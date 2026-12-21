@@ -1,0 +1,129 @@
+# SEC-B2 activation and SEC-C stage 1: implementation record
+
+21 December 2026. Branch `sec/b2-c1`, from `sec/integration` at 8aa5324. **Not merged, not released.**
+Authorised by the owner on 21 Dec 2026: SEC-B2 as recommended in B-D1 to B-D6, signed envelopes included, and SEC-C
+stage 1 only. Stage 2 (encrypting the live workspace) is **not active**. Evaluation stays on synthetic data only until
+the confidential-data readiness gate is cleared.
+
+**Status: IMPLEMENTED and TESTED. Not accepted, not released.** Two release conditions set by the owner are not met
+yet: an independent cryptographic review (C-D6), and recovery tests on every platform (Windows and Linux beyond CI).
+
+## 1. SEC-B2: signed decisions through signed envelopes
+
+| Owner decision | Implemented as | Where |
+| --- | --- | --- |
+| B-D1 `KEYCHAIN` | Ed25519 keys created in the signer's own OS keychain. Only the macOS Keychain, Windows Credential Manager and Secret Service are accepted, by name. Every other store is refused, with no fallback | `keystore.py` |
+| B-D2 quorum 1 | GENESIS writes quorum 1. A proposal is always required, one REJECT closes the item, only a PROPOSER may ESCALATE or DEFER (confirmed by test) | `reviewers.decide` |
+| B-D3 first OWNER | The GENESIS request takes the owner's enrolment. `signing submit` prints the GENESIS fingerprint for the minutes; `signing status --anchor` checks it | `signing.py` |
+| B-D4 one way, opt-in, after a backup | GENESIS is refused unless every journal verifies and a backup has just been written. After it, the API refuses self-declared decisions (409 `SIGNED_ONLY`); the page says how decisions are signed | `server._backup_before_signing`, `_post_decision` |
+| B-D5 shared OS accounts refused | Refused at enrolment while another active reviewer uses the account. A policy allowing it is refused | `reviewers.advance`, `_policy` |
+| B-D6 signed envelopes | Below | `reviewers.prepare_*`, `sign_request`, `submit` |
+
+**The envelope.** The operator's account prepares a request file holding the exact line to sign. That line includes
+`seq` and `prev` (its place in its file), the review (`scope`), the reviewer register state (`register.seq`,
+`register.head`), a random 128-bit nonce and an expiry of at most 24 hours. Every rule except the signature is checked
+when the request is made. The signer runs `signing sign` on their own account: it shows the line in words, and they type
+`yes`. Submission is refused, and nothing is written, if:
+
+- the request expired;
+- the line is no longer the next one in its file (`Moved`);
+- the reviewer register changed since the request was made;
+- the nonce was already used in that file (`REPLAY`);
+- the signature does not verify with the registered key of the named signer;
+- any rule of the register, the maker-checker rule or the quorum refuses it.
+
+**Independent enrolment.** On the new reviewer's own account, `signing key` creates their key in their keychain. It
+writes an enrolment file that this key itself signs: the proof of possession, bound to the workspace and to the name,
+account and assurance level. An OWNER then signs the ENROL line, which carries that proof. Without the proof, or with a
+proof signed by another key, enrolment is refused (`POSSESSION`).
+
+**Verification.** `cio-control verify`, the data checks and restore check the reviewer register and every signed
+decision register. A signed workspace without the `[secure]` extra installed is reported as failing, never as verified.
+
+### Commands
+```
+cio-control signing id                                       # operator: the workspace id
+cio-control signing key --workspace-id ID --reviewer ada --name "A. Owner"   # each reviewer, on their own account
+cio-control signing genesis ada.enrolment.json               # operator; then ada: signing sign, operator: signing submit
+cio-control signing enrol pam.enrolment.json --roles PROPOSER --by ada
+cio-control signing start <review> --by ada
+cio-control signing decide <review> --item RE-01 --decision ESCALATE --comment "..." --by pam
+cio-control signing sign <request>.request.json              # the signer, on their own account
+cio-control signing submit <request>.signed.json             # operator
+cio-control signing status --anchor <GENESIS fingerprint>
+```
+
+## 2. SEC-C stage 1: encrypted backups
+
+As in `SEC-C-ENCRYPTION-ARCHITECTURE.md` §2 to §5, with its corrections in §8:
+
+- AES-256-GCM per 1 MiB chunk with the STREAM nonce (prefix, counter, last-chunk flag). The header is the associated data
+  of every chunk.
+- A data key per archive, wrapped by the workspace key with AES key wrap (RFC 3394). The workspace key is kept in the
+  keychain and wrapped by the recovery key.
+- The key block is authenticated with HMAC-SHA256 under an HKDF key derived from the data key, over the header's digest.
+- The recovery key comes from the code through HKDF-SHA256, salted with the workspace id.
+- All primitives come from `cryptography`. No algorithm is home-made.
+
+**No plaintext fallback.** When a workspace's backups are encrypted (`encryption.json`, which holds no key), a missing key,
+a refused key store or a damaged marker stops the backup, and no file is written. A plain archive is written only with
+`cio-control backup --plaintext`, which prints a warning. Existing plain archives are never rewritten or deleted; they
+still restore, and `encryption status` lists them as "UNENCRYPTED archive".
+
+**Restore.** The archive is decrypted, with every chunk authenticated, into a private temporary folder beside the
+workspace. It then goes through the usual restore checks (limits, manifest, every chain, receipts). The temporary folder
+is deleted in every case. It holds plain data for the time of the restore: full-disk encryption (CUST-01) covers it.
+
+**Recovery and rotation.** `encryption setup` shows the code once and stores nothing until the code is typed back.
+`verify-recovery --archive` opens an archive with the code alone, restores it into a temporary folder, verifies every
+journal, then deletes it. `rotate` requires the code and rewrites only key blocks; the data is not re-encrypted. `new-code`
+re-wraps the current key under a new code. `adopt` puts the key back into a new computer's keychain from an archive and
+the code.
+
+**Deviation for owner review (C-D1).** The architecture describes a code of 24 words. Implemented: 56 characters in
+Crockford base 32 (14 groups of 4). It carries 256 random bits and a 24-bit check, so a typing error is caught before
+use. It avoids shipping a third-party word list. Its strength is the same. A word list can replace it before release if
+preferred.
+
+`test_backup_is_encrypted` in `tests/test_security_baseline.py` remains a strict xfail on purpose. It checks the
+**default** backup, and encryption is opt-in for the pilot (C-D3).
+
+## 3. Dependencies (C-D2)
+`cryptography` 51.0.1 and `keyring` 25.7.0, optional extra `[secure]`, added to the universal hash lock with
+`uv pip compile --universal --generate-hashes` (no existing pin changed). The new transitive packages include
+`lazy-importer` 0.1.0, required by `importlib-metadata` 10.2.0 on Python < 3.12. Its PyPI record names no author.
+**To be looked at in the supply-chain review.**
+
+## 4. Verification
+macOS arm64, Python 3.12.8, 21 December 2026, API credentials removed from the environment, in-memory keychain in tests.
+
+| Check | Result |
+| --- | --- |
+| `tests/test_sec_b2_signing.py` | 24 passed: the whole exchange, expiry, double submission, nonce reuse, a moved register or decision file, changed lines, another review, another signer, another workspace, forged proof of possession, shared account, DEFER by a non-proposer, REJECT, verify, the page and the 409 API refusal, the signer's display |
+| `tests/test_sec_c_backups.py` | 29 passed: no readable client value, exact restore, code-only restore on an empty keychain, 11 kinds of damage refused with nothing restored, wrong code or key, no plaintext fallback (missing key, refused store, damaged marker), explicit `--plaintext`, rotation, new code, setup confirmation, drill and status commands, typing errors in the code, constant memory (4 and 32 MiB), the pinned archive, published vectors (AES-GCM, RFC 3394, RFC 5869, RFC 4231) |
+| `tests/test_sec_keystore.py` | 14 passed: seven other stores refused by name with nothing written, the three keychains accepted, no overwrite, damaged entries |
+| `tests/test_security_package_b2.py` | 43 passed. Plumbing change disclosed: the test helper adds the new proof of possession to ENROL lines. Two expectations changed by owner decisions: B-D5 (the shared-account test now expects refusal at enrolment) and activation (the "nothing uses this module" test now names its two users) |
+| `tests/test_sec_real_keychain.py` | Skipped locally on purpose (no write to this computer's keychain); runs in CI on macOS and Windows |
+| Full suite, four parallel parts | 1,815 passed, 1 skipped, 1 xfailed (`test_backup_is_encrypted`, see §2), **1 failed**: `test_decisions_ui.py::test_record_reload_find_again_and_correct` ("execution context was destroyed", a browser navigation race under parallel load). It passed 4 times out of 4 when rerun alone, on this branch and on its base. Recorded as intermittent, not fixed here |
+| ruff, bandit (`-ll`) | Clean |
+
+## 5. What this does not resolve
+The following are **not** resolved and must not be described as resolved:
+
+- The live workspace is not natively encrypted. Backups are, only when a workspace opts in, and only on this unreleased
+  branch.
+- Identities are keys in OS keychains, not verified persons. Two people with one person's keychain are one signer.
+- There is no comprehensive RBAC. Roles govern decisions only.
+- The audit trail is not independently immutable. A full rewrite of a workspace is detected only against a GENESIS
+  fingerprint or receipts kept elsewhere.
+- Protection against privileged local attackers is limited. A program running as the user reads that user's keychain
+  (LIM-01).
+- There has been no independent penetration test and no independent cryptographic review.
+- There is no SOC 2 attestation.
+
+## 6. Before release
+1. Independent cryptographic review, with the reviewer named (C-D6).
+2. CI green on macOS and Windows with the real keychain (`tests/test_sec_real_keychain.py`), plus a manual recovery drill
+   on Windows and on Linux with Secret Service.
+3. Owner review of the code format deviation (§2) and of `lazy-importer` (§3).
+4. Owner authorisation to merge.

@@ -33,7 +33,7 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from . import __version__, safeio
+from . import __version__, keystore, safeio, vault
 from .integrity import check_workspace
 
 FORMAT = "cio-control-backup"
@@ -100,9 +100,12 @@ def _files(workspace: Path) -> list[tuple[str, Path]]:
     return out
 
 
-def backup(workspace: Path, out_dir: Path | None = None, now: datetime | None = None) -> Path:
+def backup(workspace: Path, out_dir: Path | None = None, now: datetime | None = None, *,
+           encrypt: tuple[str, dict] | None = None) -> Path:
     """Write the archive and return its path. A workspace whose chains fail is backed up as it is (it may be the
-    evidence); `cio-control backup` says so, and such an archive is refused at restore."""
+    evidence); `cio-control backup` says so, and such an archive is refused at restore. ``encrypt`` (workspace id,
+    keychain entry) writes an encrypted archive (cio_agent.vault, SEC-C stage 1) instead: the same ZIP, sealed as it is
+    written, so its plain content never reaches the disk."""
     workspace = Path(workspace)
     if not workspace.is_dir():
         raise BackupError(f"There is no workspace at {workspace}")
@@ -112,16 +115,19 @@ def backup(workspace: Path, out_dir: Path | None = None, now: datetime | None = 
                 "files": [{"path": rel, "size": path.stat().st_size, "sha256": _sha256(path)} for rel, path in files]}
     out_dir = Path(out_dir) if out_dir else workspace.resolve().parent / "backups"
     safeio.private_root(out_dir)
-    target = out_dir / f"cio-control-backup-{stamp}.zip"
+    target = out_dir / f"cio-control-backup-{stamp}{vault.SUFFIX if encrypt else '.zip'}"
     if target.exists():
         raise BackupError(f"An archive with this name already exists: {target}")
-    partial = target.with_suffix(".zip.partial")
+    partial = target.with_name(target.name + ".partial")
     try:
         with safeio.open_private_new(partial) as stream:        # 0600 from creation (SEC-002)
-            with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as z:
+            sink = vault.seal(stream, *encrypt) if encrypt else stream
+            with zipfile.ZipFile(sink, "w", zipfile.ZIP_DEFLATED) as z:
                 for rel, path in files:
                     z.write(path, PREFIX + rel)
                 z.writestr(MANIFEST, json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+            if encrypt:
+                sink.close()                                    # the final, authenticated chunk
             stream.flush()
             safeio.sync_fd(stream.fileno())
         for entry, (rel, path) in zip(manifest["files"], files):     # nothing changed while it was read
@@ -203,9 +209,35 @@ def _extract(z: zipfile.ZipFile, e: dict, temp: Path) -> None:
 
 
 def restore(archive: Path, workspace: Path, force: bool = False, now: datetime | None = None,
-            expect: dict[str, str] | None = None, max_bytes: int = MAX_RESTORE_BYTES) -> dict:
-    """Restore the archive into ``workspace``. Returns {workspace, files, reviews, keptAside}. Raises BackupError."""
+            expect: dict[str, str] | None = None, max_bytes: int = MAX_RESTORE_BYTES, opener=None) -> dict:
+    """Restore the archive into ``workspace``. Returns {workspace, files, reviews, keptAside}. Raises BackupError.
+
+    An encrypted archive needs ``opener(archive, stream)``, which decrypts it (cio_agent.vault). It is decrypted, and
+    every part authenticated, into a private temporary folder beside the workspace, restored from there with the same
+    checks as any archive, and that folder is deleted whatever happens."""
     archive, workspace = Path(archive), Path(workspace)
+    if archive.is_file() and vault.is_encrypted(archive):
+        if opener is None:
+            raise BackupError("This archive is encrypted: open it with this workspace's keychain or its recovery code")
+        parent = workspace.resolve().parent
+        parent.mkdir(parents=True, exist_ok=True)
+        clear = Path(tempfile.mkdtemp(prefix=".cio-decrypt-", dir=parent))      # 0700
+        try:
+            safeio.restrict(clear)
+            plain = clear / "archive.zip"
+            try:
+                with safeio.open_private_new(plain) as out:
+                    opener(archive, out)
+            except (vault.VaultError, keystore.KeyStoreError) as exc:
+                raise BackupError(f"{exc}; nothing was restored") from None
+            return _restore(plain, workspace, force, now, expect, max_bytes)
+        finally:
+            shutil.rmtree(clear, ignore_errors=True)
+    return _restore(archive, workspace, force, now, expect, max_bytes)
+
+
+def _restore(archive: Path, workspace: Path, force: bool, now: datetime | None, expect: dict[str, str] | None,
+             max_bytes: int) -> dict:
     if workspace.is_symlink():
         raise BackupError("The workspace is a symbolic link; restore into a real folder")
     occupied = workspace.exists() and (not workspace.is_dir() or any(workspace.iterdir()))

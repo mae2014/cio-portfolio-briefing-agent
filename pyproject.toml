@@ -16,6 +16,7 @@ classifiers = ["Programming Language :: Python :: 3", "Operating System :: OS In
 dev = ["pytest>=8.0,<10", "ruff>=0.8,<1", "pip-audit>=2.7,<3", "jsonschema>=4.18,<5", "bandit>=1.8,<2"]
 ui-test = ["playwright>=1.40,<2"]
 llm = ["anthropic>=2.14,<3"]
+secure = ["cryptography>=44,<52", "keyring>=25,<26"]   # SEC-B2 signing, SEC-C encrypted backups (C-D2)
 
 [project.scripts]
 cio-briefing = "cio_agent.cli:main"

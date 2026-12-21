@@ -41,7 +41,7 @@ def route(path: str) -> str:
     return next((name for pattern, name in ROUTES if pattern.match(path)), "other")
 
 
-JOURNALS = {"decisions", "controls", "analyst_calls", "analyst_consent", "review"}
+JOURNALS = {"decisions", "controls", "analyst_calls", "analyst_consent", "review", "reviewers"}
 ALLOWED = {
     # each field has its own closed shape: a free word such as a name or a figure fits none of them
     "route": lambda v: v in KNOWN or v == "other" or v in {name for _, name in ROUTES},

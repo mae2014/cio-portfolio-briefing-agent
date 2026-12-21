@@ -1,8 +1,6 @@
-"""Reviewer identity, roles and separation of duties (SEC-008, Package B2). PREPARED, NOT ACTIVE.
-
-Nothing in CIO Control calls this module yet: decisions are still recorded as SELF_DECLARED by ``cio_agent.decisions``.
-Using it changes the format of the decision register, one way, for a workspace. That needs the owner's authorisation
-(docs/security/SEC-B2-IDENTITY.md, decisions B-D1 to B-D6).
+"""Reviewer identity, roles and separation of duties (SEC-008, Package B2). Active from the owner's decisions B-D1 to
+B-D6 of 21 Dec 2026 (docs/security/SEC-B2-IDENTITY.md), one way and per workspace: once a workspace holds a reviewer
+register, its decisions are signed (cio_agent.signing) and self-declared decisions are refused.
 
 Two chained registers (cio_agent.ledger), every line signed:
 
@@ -14,8 +12,13 @@ The rules are applied when a line is written and again, on the whole history, wh
 written by another program that skipped them is found. A signature covers its purpose, the workspace, the review and
 the exact line (``seq`` and ``prev`` included): it cannot be moved to another place.
 
-What it cannot do: tell apart two people who share one OS account (they reach the same keys), or detect a complete
-rewrite of the workspace when no fingerprint was kept elsewhere.
+Every signed line also carries an envelope: a random nonce, never seen before in its file, and an expiry at most
+24 hours after the line's time. A signature is therefore bound to one request, one place in one file, one review and one
+state of the reviewer register (B-D6, signed envelopes); a request that waited too long, or a register that moved, means
+a new request.
+
+What it cannot do: tell apart two people who share one OS account (they reach the same keys; such registers are
+refused, B-D5), or detect a complete rewrite of the workspace when no fingerprint was kept elsewhere.
 """
 
 from __future__ import annotations
@@ -25,9 +28,10 @@ import binascii
 import hashlib
 import json
 import re
+import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import decisions, ledger
@@ -42,20 +46,24 @@ MAX_QUORUM = 5
 _ID = re.compile(r"[a-z0-9][a-z0-9-]{1,39}\Z")
 _WORKSPACE = re.compile(r"[0-9a-f]{32}\Z")
 _ACCOUNT = re.compile(r"(uid:\d{1,10}|sid:S-[0-9-]{3,180})\Z")
-_COMMON = {"seq", "prev", "kind", "by", "recordedAt", "signature"}
+_COMMON = {"seq", "prev", "kind", "by", "recordedAt", "envelope", "signature"}
 _PERSON = {"reviewer", "name", "publicKey", "osAccount", "assurance", "roles"}
 _POLICY = {"quorum", "sharedAccounts"}
 _FIELDS = {
     "GENESIS": _COMMON | _PERSON | _POLICY | {"workspaceId"},
-    "ENROL": _COMMON | _PERSON,
+    "ENROL": _COMMON | _PERSON | {"possession"},
     "ROLE": _COMMON | {"reviewer", "roles"},
     "REVOKE": _COMMON | {"reviewer", "reason", "compromisedAfter"},
     "EXCEPTION": _COMMON | {"reviewer", "reason"},
     "POLICY": _COMMON | _POLICY,
 }
 _DECISION = {"seq", "prev", "item", "decision", "signer", "authorStatus", "recordedAt", "comment", "supersedes", "anchors",
-             "register", "signature"}
-_STARTS = {"seq", "prev", "kind", "signer", "recordedAt", "register", "signature"}
+             "register", "envelope", "signature"}
+_STARTS = {"seq", "prev", "kind", "signer", "recordedAt", "register", "envelope", "signature"}
+_NONCE = re.compile(r"[0-9a-f]{32}\Z")
+MAX_TTL = timedelta(hours=24)
+REQUEST = "cio-control-sign-request"
+_UNSIGNED = base64.b64encode(bytes(64)).decode()     # stands for the signature while a request is checked, never written
 
 Verify = Callable[[bytes, bytes, bytes], bool]
 """(public key, signature, signed bytes) -> valid"""
@@ -86,7 +94,7 @@ def canonical(record: dict) -> bytes:
 
 def signed_bytes(purpose: str, workspace_id: str, scope: str, record: dict) -> bytes:
     """Purpose, workspace and scope (the review id, or ``-`` for the register) separate every use of a key."""
-    if purpose not in ("decision", "reviewer") or not _WORKSPACE.match(workspace_id) or not scope or "\n" in scope:
+    if purpose not in ("decision", "reviewer", "possession") or not _WORKSPACE.match(workspace_id) or not scope or "\n" in scope:
         raise ValueError("Unknown signing context")
     return f"cio-control/{purpose}/v2\n{workspace_id}\n{scope}\n".encode() + canonical(record)
 
@@ -130,6 +138,34 @@ def now_text(now: datetime | None = None) -> str:
     return (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds")
 
 
+def stamp(now: datetime | None = None, ttl: timedelta = MAX_TTL) -> dict:
+    """``recordedAt`` and a new envelope for a line about to be signed."""
+    if not timedelta(minutes=1) <= ttl <= MAX_TTL:
+        raise ValueError("A request is valid for 1 minute to 24 hours")
+    when = _time(now_text(now))
+    return {"recordedAt": now_text(when), "envelope": {"nonce": secrets.token_hex(16), "expiresAt": now_text(when + ttl)}}
+
+
+def _envelope(record: dict, when: datetime, seen: frozenset[str] | set[str]) -> str:
+    """The line's nonce, once its envelope is checked: a new nonce, an expiry after the line's time and within 24 h."""
+    envelope = record["envelope"]
+    if not isinstance(envelope, dict) or set(envelope) != {"nonce", "expiresAt"} or not isinstance(envelope["nonce"], str) \
+            or not _NONCE.match(envelope["nonce"]):
+        raise Refused("ENVELOPE", "the request envelope is not valid")
+    expires = _time(envelope["expiresAt"])
+    if not when < expires <= when + MAX_TTL:
+        raise Refused("ENVELOPE", "a request expires after its time, and within 24 hours")
+    if envelope["nonce"] in seen:
+        raise Refused("REPLAY", "this request was already used")
+    return envelope["nonce"]
+
+
+def possession_bytes(workspace_id: str, record: dict) -> bytes:
+    """What a new reviewer signs with their own key, on their own account, to prove they hold it (B2 enrolment)."""
+    return signed_bytes("possession", workspace_id, record["reviewer"],
+                        {k: record[k] for k in ("reviewer", "name", "publicKey", "osAccount", "assurance")})
+
+
 # ---------- the reviewer register ----------
 
 @dataclass(frozen=True)
@@ -154,6 +190,7 @@ class Register:
     shared_accounts: bool = False
     seq: int = 0
     time: datetime | None = None
+    nonces: frozenset[str] = frozenset()
 
     def shared(self, person: Person, *, ever: bool = False) -> bool:
         """Another active reviewer (``ever``: any reviewer, revoked ones included) uses the same OS account."""
@@ -176,6 +213,8 @@ def _roles(value: object) -> frozenset[str]:
 def _policy(record: dict) -> dict:
     if type(record["quorum"]) is not int or not 1 <= record["quorum"] <= MAX_QUORUM or type(record["sharedAccounts"]) is not bool:
         raise Refused("BAD_POLICY", f"quorum is 1 to {MAX_QUORUM}; sharedAccounts is true or false")
+    if record["sharedAccounts"]:
+        raise Refused("SHARED_ACCOUNT", "reviewers sharing an OS account are refused (B-D5): signatures could not tell them apart")
     return {"quorum": record["quorum"], "shared_accounts": record["sharedAccounts"]}
 
 
@@ -198,8 +237,9 @@ def _reason(record: dict) -> None:
         raise Refused("REASON_REQUIRED", "a reason is required")
 
 
-def advance(state: Register, record: dict, verify: Verify) -> Register:
-    """The register after ``record``, or Refused. Used to write a line and to verify every line."""
+def advance(state: Register, record: dict, verify: Verify, *, check_signature: bool = True) -> Register:
+    """The register after ``record``, or Refused. Used to write a line and to verify every line. ``check_signature``
+    False only checks a request before it is signed; the proof of possession is still checked."""
     kind = record.get("kind")
     if kind not in _FIELDS or set(record) != _FIELDS[kind] or not isinstance(record["by"], str):
         raise Refused("BAD_LINE", "unexpected record structure")
@@ -208,26 +248,31 @@ def advance(state: Register, record: dict, verify: Verify) -> Register:
     when = _time(record["recordedAt"])
     if state.time is not None and when < state.time:
         raise Refused("TIME", "a line cannot be older than the line before it")
-    step = {"seq": state.seq + 1, "time": when}
+    step = {"seq": state.seq + 1, "time": when, "nonces": state.nonces | {_envelope(record, when, state.nonces)}}
     if kind == "GENESIS":
         if not isinstance(record["workspaceId"], str) or not _WORKSPACE.match(record["workspaceId"]):
             raise Refused("BAD_LINE", "the workspace id is not valid")
         first = _person(record, state)
         if first.roles != {"OWNER"} or record["by"] != first.id:
             raise Refused("GENESIS", "the first reviewer is an OWNER only, and signs the line")
-        if not _signed(record, first, "reviewer", record["workspaceId"], "-", verify):
+        if check_signature and not _signed(record, first, "reviewer", record["workspaceId"], "-", verify):
             raise Refused("BAD_SIGNATURE", "the signature does not match")
         return Register(record["workspaceId"], {first.id: first}, **_policy(record), **step)
 
     signer = state.people.get(record["by"])
     if signer is None or not signer.active or "OWNER" not in signer.roles:
         raise Refused("NOT_OWNER", "only an active OWNER changes the register")
-    if not _signed(record, signer, "reviewer", state.workspace_id, "-", verify):
+    if check_signature and not _signed(record, signer, "reviewer", state.workspace_id, "-", verify):
         raise Refused("BAD_SIGNATURE", "the signature does not match")
     if kind == "POLICY":
         return replace(state, **_policy(record), **step)
     if kind == "ENROL":
         person = _person(record, state)
+        proof = _b64(record["possession"], 64)
+        if proof is None or not verify(person.key, proof, possession_bytes(state.workspace_id, record)):
+            raise Refused("POSSESSION", "the new reviewer's own key did not sign this enrolment (proof of possession)")
+        if state.shared(person):
+            raise Refused("SHARED_ACCOUNT", "an active reviewer already uses this OS account (B-D5)")
         if {"OWNER", "APPROVER"} <= person.roles:
             raise Refused("OWNER_APPROVER", "an OWNER is not an APPROVER without a written exception by another OWNER")
         return replace(state, people={**state.people, person.id: person}, **step)
@@ -308,7 +353,7 @@ def append_register(workspace: Path, record: dict, sign: Sign, verify: Verify = 
         raise Refused("GENESIS", "the register starts with a GENESIS line that names its workspace")
     replay = _RegisterReplay(verify)
     try:
-        return ledger.append(Path(workspace) / FILENAME, lambda _: {**record, "recordedAt": now_text(now)}, replay.check,
+        return ledger.append(Path(workspace) / FILENAME, lambda _: {**record, **stamp(now)}, replay.check,
                              seal("reviewer", workspace_id, "-", sign))
     except ValueError as exc:
         raise replay.refusal or exc from exc
@@ -364,6 +409,8 @@ class _Replay:
         self.started = False
         self.time: datetime | None = None
         self.cited = 0
+        self.nonces: set[str] = set()
+        self.check_signature = True
         self.refusal: Exception | None = None
 
     def _people(self, record: dict, when: datetime) -> Register:
@@ -397,11 +444,13 @@ class _Replay:
         when = _time(record["recordedAt"])
         if self.time is not None and when < self.time:
             raise Refused("TIME", "a line cannot be older than the signed line before it")
+        nonce = _envelope(record, when, self.nonces)
         people = self._people(record, when)
         signer = people.people.get(record["signer"]) if isinstance(record["signer"], str) else None
         if signer is None:
             raise Refused("UNKNOWN_REVIEWER", "the signer is not in the reviewer register")
-        if not _signed(record, signer, "decision", people.workspace_id, self.run_id, self.verify):
+        self.nonces.add(nonce)
+        if self.check_signature and not _signed(record, signer, "decision", people.workspace_id, self.run_id, self.verify):
             raise Refused("BAD_SIGNATURE", "the signature does not match")
         if starts:
             if not signer.active or "OWNER" not in signer.roles:
@@ -462,18 +511,139 @@ def _append(review: Path, register: dict, item_ids: set[str], build: Callable[[l
 def start_signing(review: Path, register: dict, item_ids: set[str], signer: str, sign: Sign, verify: Verify = ed25519_verify,
                   now: datetime | None = None) -> dict:
     """From this line on, only signed decisions. One way."""
-    return _append(review, register, item_ids, lambda _: {
-        "kind": "SIGNING_STARTS", "signer": signer, "recordedAt": now_text(now),
-        "register": {"seq": register["count"], "head": register["head"]}}, sign, verify)
+    return _append(review, register, item_ids, _starts(register, signer, now), sign, verify)
+
+
+def _starts(register: dict, signer: str, now: datetime | None, ttl: timedelta = MAX_TTL) -> Callable[[list], dict]:
+    return lambda _: {"kind": "SIGNING_STARTS", "signer": signer, **stamp(now, ttl),
+                      "register": {"seq": register["count"], "head": register["head"]}}
 
 
 def append_signed(review: Path, register: dict, item_ids: set[str], request: dict, signer: str, sign: Sign,
                   verify: Verify = ed25519_verify, now: datetime | None = None) -> dict:
     """Record a signed decision: ``request`` is {item, decision, comment}. Refused, with nothing written, if a rule of
     the register, the maker-checker rule or the quorum does not allow it."""
+    return _append(review, register, item_ids, _decision(review, register, request, signer, now), sign, verify)
+
+
+def _decision(review: Path, register: dict, request: dict, signer: str, now: datetime | None,
+              ttl: timedelta = MAX_TTL) -> Callable[[list], dict]:
     def build(earlier: list[dict]) -> dict:
         previous = [r["seq"] for r in earlier if r.get("item") == request["item"]]
         return {"item": request["item"], "decision": request["decision"], "comment": request.get("comment", ""), "signer": signer,
-                "authorStatus": "SIGNED", "recordedAt": now_text(now), "supersedes": previous[-1] if previous else None,
+                "authorStatus": "SIGNED", **stamp(now, ttl), "supersedes": previous[-1] if previous else None,
                 "anchors": decisions.anchors(Path(review)), "register": {"seq": register["count"], "head": register["head"]}}
-    return _append(review, register, item_ids, build, sign, verify)
+    return build
+
+
+# ---------- signed envelopes (B-D6): prepared here, signed on the reviewer's own account, submitted here ----------
+
+def prepare_register(workspace: Path, record: dict, verify: Verify = ed25519_verify, now: datetime | None = None,
+                     ttl: timedelta = MAX_TTL) -> dict:
+    """A request to sign one line of the reviewer register: ``record`` is ``kind``, ``by`` and that kind's fields. Every
+    rule but the signature is checked now, so a request that could not be written is never sent to be signed."""
+    workspace = Path(workspace)
+    state = read_register(workspace, verify)
+    if not state["ok"]:
+        raise ledger.ChainError(state["error"])
+    history = state["history"]
+    workspace_id = history[-1].workspace_id if history else record.get("workspaceId")
+    if not isinstance(workspace_id, str) or not _WORKSPACE.match(workspace_id):
+        raise Refused("GENESIS", "the register starts with a GENESIS line that names its workspace")
+    line = {**record, **stamp(now, ttl), "seq": state["count"] + 1, "prev": state["head"]}
+    advance(history[-1] if history else Register(), {**line, "signature": _UNSIGNED}, verify, check_signature=False)
+    return {"format": REQUEST, "version": 1, "purpose": "reviewer", "workspaceId": workspace_id, "scope": "-",
+            "signer": record["by"], "record": line, "register": {"seq": state["count"], "head": state["head"]}}
+
+
+def prepare_decision(review: Path, register: dict, item_ids: set[str], signer: str, request: dict | None = None,
+                     verify: Verify = ed25519_verify, now: datetime | None = None, ttl: timedelta = MAX_TTL) -> dict:
+    """A request to sign one line of a review's decision register: a decision (``request`` = {item, decision, comment})
+    or, with ``request`` None, the SIGNING_STARTS line of that review."""
+    review = Path(review)
+    replay = _Replay(register, review.name, item_ids, verify)
+    state = _as_written(ledger.verify_file(review / decisions.FILENAME, replay.check))
+    if not state["ok"]:
+        raise ledger.ChainError(state["error"])
+    build = _starts(register, signer, now, ttl) if request is None else _decision(review, register, request, signer, now, ttl)
+    line = {**build(state["records"]), "seq": state["count"] + 1, "prev": state["head"]}
+    replay.check_signature = False
+    replay.step({**line, "signature": _UNSIGNED}, line["seq"])
+    return {"format": REQUEST, "version": 1, "purpose": "decision", "workspaceId": register["history"][-1].workspace_id,
+            "scope": review.name, "signer": signer, "record": line, "register": line["register"],
+            "decisions": {"count": state["count"], "head": state["head"]}}
+
+
+def _request(value: object) -> dict:
+    if (not isinstance(value, dict) or value.get("format") != REQUEST or value.get("version") != 1
+            or value.get("purpose") not in ("reviewer", "decision") or not isinstance(value.get("record"), dict)
+            or not isinstance(value.get("workspaceId"), str) or not _WORKSPACE.match(value["workspaceId"])
+            or not isinstance(value.get("scope"), str) or not isinstance(value.get("signer"), str)):
+        raise Refused("BAD_REQUEST", "this is not a CIO Control signing request")
+    record = value["record"]
+    if record.get("by", record.get("signer")) != value["signer"]:
+        raise Refused("BAD_REQUEST", "the request names another signer than its line")
+    return value
+
+
+def expiry(request: dict) -> datetime:
+    return _time(_request(request)["record"]["envelope"]["expiresAt"])
+
+
+def sign_request(request: dict, sign: Sign, now: datetime | None = None) -> dict:
+    """The answer to a request: the same request, its line signed. Refused once the request has expired."""
+    request = _request(request)
+    record = {k: v for k, v in request["record"].items() if k != "signature"}
+    if (now or datetime.now(timezone.utc)) > expiry(request):
+        raise Refused("EXPIRED", "this request has expired: ask for a new one")
+    signature = sign(signed_bytes(request["purpose"], request["workspaceId"], request["scope"], record))
+    return {**request, "record": {**record, "signature": base64.b64encode(signature).decode()}}
+
+
+def submit(workspace: Path, answer: dict, item_ids: Callable[[str], set[str]] | None = None, verify: Verify = ed25519_verify,
+           now: datetime | None = None) -> dict:
+    """Write a signed line returned by its signer. Refused, nothing written, if it expired, was already used, does not
+    verify, or if the register, the review's decisions or the reviewer register moved since the request was made.
+    ``item_ids(run id)`` gives the items of a review (decision requests only)."""
+    workspace, answer = Path(workspace), _request(answer)
+    record = answer["record"]
+    try:
+        when, current = _time(record["recordedAt"]), now or datetime.now(timezone.utc)
+        if current > expiry(answer):
+            raise Refused("EXPIRED", "this request has expired: make it again")
+        if current < when - timedelta(minutes=5):
+            raise Refused("TIME", "this request is dated in the future: check the computer's clock")
+    except (KeyError, TypeError) as exc:
+        raise Refused("BAD_REQUEST", "the request has no valid time or envelope") from exc
+    if answer["purpose"] == "reviewer":
+        if answer["scope"] != "-":
+            raise Refused("BAD_REQUEST", "a register request has no review")
+        replay = _RegisterReplay(verify)
+        try:     # the workspace id is in the signed bytes: a line signed for another workspace fails its signature
+            return ledger.append_prepared(workspace / FILENAME, record, replay.check)
+        except ledger.ChainError:
+            raise
+        except ValueError as exc:
+            raise replay.refusal or exc from exc
+    if item_ids is None or not re.fullmatch(r"[0-9A-Za-z-]{1,64}", answer["scope"]):
+        raise Refused("BAD_REQUEST", "the review of this request is not valid")
+    review = workspace / "reviews" / answer["scope"]
+    register = read_register(workspace, verify)
+    if not register["ok"] or not register["history"]:
+        raise ledger.ChainError(f"The reviewer register fails verification ({register['error'] or 'it is empty'})")
+    if register["history"][-1].workspace_id != answer["workspaceId"]:
+        raise Refused("BAD_REQUEST", "this request belongs to another workspace")
+
+    def unchanged() -> None:
+        latest = read_register(workspace, verify)
+        if record.get("register") != {"seq": latest["count"], "head": latest["head"]}:
+            raise ledger.Moved("The reviewer register changed since this request was made: make the request again")
+    replay = _Replay(register, review.name, item_ids(review.name), verify)
+    try:
+        return ledger.append_prepared(review / decisions.FILENAME, record, replay.check, unchanged)
+    except ledger.LedgerFull as exc:
+        raise Refused("FULL", "The decision register has reached its size limit") from exc
+    except ledger.ChainError:
+        raise
+    except ValueError as exc:
+        raise replay.refusal or exc from exc

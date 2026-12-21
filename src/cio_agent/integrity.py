@@ -29,9 +29,39 @@ from .ledger import GENESIS
 from .receipt import match
 
 RUN_ID = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}\Z")
-JOURNALS = ("decisions", "controls", "analyst_calls", "analyst_consent")
+JOURNALS = ("decisions", "controls", "analyst_calls", "analyst_consent", "reviewers")
 FILES = {"decisions": "decisions.jsonl", "controls": "controls.jsonl", "analyst_calls": "analyst_calls.jsonl",
-         "analyst_consent": "analyst_consent.jsonl", "review": "run_output.json"}
+         "analyst_consent": "analyst_consent.jsonl", "review": "run_output.json", "reviewers": "reviewers.jsonl"}
+
+
+def reviewer_register(workspace: Path) -> dict | None:
+    """The verified reviewer register of a signed workspace (SEC-B2), or None for a workspace that has none. Without
+    the [secure] extra a signed workspace cannot be verified: it is reported as failing, never as verified."""
+    if not (Path(workspace) / FILES["reviewers"]).exists():
+        return None
+    from . import reviewers
+    try:
+        return reviewers.read_register(workspace)
+    except ImportError:
+        return {"ok": False, "error": "Signed decisions need the [secure] extra to be verified", "line": None, "history": [],
+                "records": [], "heads": [], "head": GENESIS, "count": 0}
+
+
+def decision_chain(folder: Path, items: set[str], register: dict | None, expected_head: str | None = None) -> dict:
+    """The decision register of one review: self-declared lines only, or, in a signed workspace, the signed rules."""
+    if register is None:
+        return verify_chain(folder, items, expected_head)
+    from . import ledger, reviewers
+    if not register["ok"] or not register["history"]:
+        return {"ok": False, "error": "The reviewer register fails verification, so signed decisions cannot be checked",
+                "line": None, "records": [], "head": GENESIS, "count": 0, "heads": []}
+    try:
+        state = reviewers.verify_decisions(folder, register, items)
+    except (ImportError, ledger.ChainError) as exc:
+        return {"ok": False, "error": str(exc), "line": None, "records": [], "head": GENESIS, "count": 0, "heads": []}
+    if state["ok"] and expected_head is not None and state["head"] != expected_head:
+        state = {**state, "ok": False, "error": "The register does not end with the expected fingerprint (lines removed or rewritten)"}
+    return state
 
 
 def _problem(journal: str, state: dict, review: dict | None) -> dict:
@@ -47,6 +77,11 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
     receipts: list[dict] = []
     reviews = journals = 0
     calls = verify_calls(workspace)
+    register = reviewer_register(workspace)
+    if register is not None:
+        journals += 1
+        if not register["ok"]:
+            problems.append(_problem("reviewers", register, None))
     root = workspace / "reviews"
     for folder in sorted(root.iterdir()) if root.is_dir() else []:
         if not folder.is_dir() or not RUN_ID.match(folder.name):
@@ -63,7 +98,7 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
                 receipts.append({"review": review, "fingerprint": expect.pop(folder.name), "ok": False, "code": "UNREADABLE", "entry": None,
                                  "since": None, "error": "The saved review cannot be read"})
             continue
-        chain, controls = verify_chain(folder, items), verify_journal(folder)
+        chain, controls = decision_chain(folder, items, register), verify_journal(folder)
         for name, state in (("decisions", chain), ("controls", controls)):
             journals += (folder / FILES[name]).exists()
             if not state["ok"]:

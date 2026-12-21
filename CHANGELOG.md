@@ -4,6 +4,18 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security (branch `sec/b2-c1`; not released)
+- SEC-B2 activated (owner decisions B-D1 to B-D6): reviewers sign decisions with their own key in their own OS keychain,
+  through signed envelopes (`cio-control signing`). Each envelope has an expiry, a nonce, and a binding to the exact
+  line, review and reviewer-register state. Enrolment needs proof of key possession, and shared OS accounts are refused.
+  The switch is one way, after a backup. After it, self-declared decisions are refused.
+- SEC-C stage 1: opt-in encrypted backups (`cio-control encryption`). AES-256-GCM in 1 MiB chunks, data keys wrapped by a
+  keychain key, and a recovery code held by the institution. Recovery drill and rotation included. If the key is
+  unavailable, no backup is written, and no plaintext copy is written instead. The live workspace is not encrypted
+  (stage 2 is not authorised).
+- New optional extra `[secure]`: `cryptography` and `keyring`, hash-locked. Insecure key stores are refused by name.
+- Before release: independent cryptographic review, and recovery tests on every platform.
+
 ### Security
 - Reviewer identity, roles and separation of duties (Package B2; SEC-008) are prepared in `cio_agent.reviewers` and
   **not active**: nothing calls the module, no format and no dependency changes. Decisions stay SELF_DECLARED until the

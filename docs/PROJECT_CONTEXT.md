@@ -95,3 +95,15 @@ Excluded until decided otherwise:
 
 The broader target engines remain subject to implementation,
 scope control and independent acceptance.
+
+## Checkpoint: 21 December 2026 (evening) - SEC-B2 activation and SEC-C stage 1
+
+- Branch `sec/b2-c1`, from `sec/integration` (8aa5324). Not merged, not released.
+- Owner decisions applied: B-D1 to B-D6 as recommended, signed envelopes included; SEC-C stage 1 only. Stage 2 is not
+  active. Evaluation stays synthetic-only.
+- IMPLEMENTED and TESTED: signed envelopes (expiry, nonce, binding to the line, review and register state); enrolment
+  with proof of key possession; shared OS accounts refused; keychain-only key store; opt-in encrypted backups with no
+  plaintext fallback; recovery drill, rotation, new code, adoption on a new computer.
+- Release conditions not met: independent cryptographic review; recovery tests on every platform.
+- Six CodeQL dismissals recorded for owner review in `docs/security/SAST-TRIAGE.md`. None dismissed.
+- Record: `docs/security/SEC-B2-C1-IMPLEMENTATION.md`.

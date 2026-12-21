@@ -49,3 +49,21 @@ of its sources.
 
 **Result:** alert 4 closed; 5 and 6 fixed, closure to be confirmed; six alerts (1, 2, 3, 7, 8, 9) left open for the
 owner's dismissal.
+
+## Owner review of the six proposed dismissals (recorded 21 Dec 2026)
+
+The owner asked for these to be recorded for review and **not** dismissed automatically. Nothing was dismissed in GitHub
+and nothing is suppressed in code. Each alert stays open until the owner decides.
+
+| # | Rule | Where | Proposed | Reason | Owner decision |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `py/bad-tag-filter` | `scripts/build_demo.py` | Dismiss: false positive | Picks the demo's own script to allow it by hash; filters nothing | Pending |
+| 2 | `py/bad-tag-filter` | `src/cio_agent/server.py`, `content_security_policy` | Dismiss: false positive | Same; a script written another way gets no hash and is blocked | Pending |
+| 3 | `py/bad-tag-filter` | `tests/test_public_demo.py` | Dismiss: used in tests | Test code recomputing the same hash | Pending |
+| 7 | `py/overly-permissive-file` | `tests/test_security_package_a.py` | Dismiss: used in tests | Loosens modes on purpose in a temporary folder to prove `verify --fix-permissions` repairs them | Pending |
+| 8 | `py/overly-permissive-file` | `tests/test_security_package_a.py` | Dismiss: used in tests | Same | Pending |
+| 9 | `py/overly-permissive-file` | `tests/test_security_package_a.py` | Dismiss: used in tests | Same | Pending |
+
+Alerts 5 and 6 are fixed in code; their closure is confirmed by CodeQL, not by a dismissal. New code on `sec/b2-c1`
+(`keystore.py`, `vault.py`, `signing.py`, `encryption.py`) is analysed by CodeQL on its pull request; any alert it raises
+is added here before review.
