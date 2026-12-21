@@ -3,7 +3,7 @@ CONFIG ?= config/example.yaml
 DATA ?= data/sample
 OUT ?= output
 
-.PHONY: install install-ui-test test e2e lint audit check check-data run validate frontend demo public-demo examples serve hooks
+.PHONY: install install-ui-test test e2e lint sast audit check check-data run validate frontend demo public-demo examples serve hooks
 
 install:            ## engine, contract validator and developer tools
 	$(PY) -m pip install -e '.[dev]'
@@ -24,7 +24,10 @@ lint:
 audit:
 	$(PY) -m pip_audit -r requirements.txt -r requirements-llm.txt
 
-check: test lint audit  ## all quality checks: pytest, ruff, pip-audit (network required)
+sast:               ## static analysis (Bandit): medium or high findings fail; low ones are triaged in docs/security/SAST-TRIAGE.md
+	$(PY) -m bandit -q -r src scripts -ll
+
+check: test lint sast audit  ## all quality checks: pytest, ruff, bandit, pip-audit (network required)
 
 check-data:         ## validate inputs only, no briefing
 	cio-briefing --config $(CONFIG) --data-dir $(DATA) --check-only

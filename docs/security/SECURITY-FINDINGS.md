@@ -67,6 +67,13 @@ evaluation there.
 SEC-001, SEC-007 and SEC-008 are unchanged and still block confidential-data evaluation. Their strict-xfail tests
 (`test_local_api_requires_a_credential`, `test_backup_is_encrypted`) are kept.
 
+## 2c. Supply-chain status (16 Dec 2026)
+
+Package D items D1 to D3 are implemented on branch `sec/package-d`, **not merged**: pinned actions, a hash-locked
+universal lock audited in CI, Bandit and CodeQL (triage: `SAST-TRIAGE.md`). SEC-009 stays open on `main`. SEC-010
+(releases: SBOM, provenance, signatures), SEC-011 (ruleset) and SEC-012 (private vulnerability reporting) are
+unchanged: they need a release workflow or owner settings that are not authorised yet.
+
 ## 3. Observations and accepted limitations
 
 | ID | Class | Statement | Evidence | Treatment |
