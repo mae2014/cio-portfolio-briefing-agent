@@ -73,8 +73,15 @@ cd $HOME\Documents\cio-portfolio-briefing-agent
 Your browser opens on CIO Control. Leave the Terminal or PowerShell window open while you work; to stop CIO Control,
 go back to that window and press **Ctrl+C**. Next time, run only step 4.
 
-To start without opening a browser window (for example when one is already open), add `--no-browser`:
-`cio-control serve --no-browser`, then go to `http://127.0.0.1:8765` yourself.
+CIO Control opens with a link that works once, within 2 minutes; it is also printed in the window
+(`Open CIO Control: http://127.0.0.1:8765/#c=…`). The browser window it opens keeps a session: 30 minutes without
+use, or 12 hours in all, end it, and so does stopping CIO Control. To open CIO Control again, or in another browser
+window, run `cio-control open` in a second Terminal or PowerShell window. To close every open window's session at
+once: `cio-control end-sessions`. Going to `http://127.0.0.1:8765` without that link shows only a notice: other
+programs on this computer cannot use your workspace without the link.
+
+To start without opening a browser window, add `--no-browser`: `cio-control serve --no-browser`, then open the link
+printed in the window yourself.
 
 ## 5. Back up and check your reviews
 
@@ -112,7 +119,7 @@ change and deletes nothing. A restore is refused before anything is written if t
 | --- | --- |
 | `command not found: python3` (macOS) or `'py' is not recognized` (Windows) | Python is not installed, or the window was opened before it was. Install it (step 1), close the window, open a new one. On Windows, reinstall and tick "Add python.exe to PATH". |
 | `requires a different Python: 3.9.6 not in '>=3.11'`, or `--version` shows 3.10 or older | **Python is too old.** Install Python 3.12 from python.org (step 1). On macOS, then create the folder `.venv` again with the new version: `rm -rf .venv`, `python3.12 -m venv .venv`, and redo step 3. On Windows: `Remove-Item -Recurse .venv`, `py -3.12 -m venv .venv`, and redo step 3. |
-| `Port 8765 is already in use` | **The port is taken.** CIO Control is probably already open in another window: go to `http://127.0.0.1:8765`, or close that window (Ctrl+C) and start again. If another program uses the port, choose another one: `cio-control serve --port 8766`, then open `http://127.0.0.1:8766`. |
+| `Port 8765 is already in use` | **The port is taken.** CIO Control is probably already open in another window: run `cio-control open`, or close that window (Ctrl+C) and start again. If another program uses the port, choose another one: `cio-control serve --port 8766`, then open `http://127.0.0.1:8766`. |
 | `cio-control: command not found` | Type the full path, as in step 4: `.venv/bin/cio-control serve` (macOS) or `.venv\Scripts\cio-control serve` (Windows), from the project folder (`cd` line first). |
 | `No such file or directory` after `cd` | The folder is not where the line expects it. Check that it is in Documents and named exactly `cio-portfolio-briefing-agent`. |
 | The browser does not open | Open `http://127.0.0.1:8765` yourself. |
@@ -175,8 +182,15 @@ La dernière ligne télécharge les quelques bibliothèques nécessaires (seul t
 
 macOS : `.venv/bin/cio-control serve` ; Windows : `.venv\Scripts\cio-control serve` (depuis le dossier du projet,
 après la ligne `cd`). Le navigateur s’ouvre sur CIO Control. Laissez la fenêtre ouverte pendant le travail ; pour
-arrêter, revenez-y et appuyez sur **Ctrl+C**. Les fois suivantes, seule l’étape 4 est nécessaire. Pour ne pas ouvrir
-de fenêtre de navigateur, ajoutez `--no-browser` puis allez vous-même sur `http://127.0.0.1:8765`.
+arrêter, revenez-y et appuyez sur **Ctrl+C**. Les fois suivantes, seule l’étape 4 est nécessaire.
+
+CIO Control s’ouvre avec un lien valable une seule fois, pendant 2 minutes ; il est aussi affiché dans la fenêtre
+(`Open CIO Control: http://127.0.0.1:8765/#c=…`). La fenêtre de navigateur ouverte garde une session : 30 minutes
+sans utilisation, 12 heures au total, ou l’arrêt de CIO Control y mettent fin. Pour rouvrir CIO Control, ou l’ouvrir
+dans une autre fenêtre, lancez `cio-control open` dans une deuxième fenêtre de terminal. Pour fermer d’un coup les
+sessions de toutes les fenêtres : `cio-control end-sessions`. Sans ce lien, `http://127.0.0.1:8765` n’affiche qu’un
+avertissement : les autres programmes de l’ordinateur ne peuvent pas utiliser vos revues sans lui. Pour ne pas ouvrir
+de fenêtre de navigateur, ajoutez `--no-browser` puis ouvrez vous-même le lien affiché.
 
 ## 5. Sauvegarder et vérifier vos revues
 
@@ -200,7 +214,7 @@ qui entreraient en collision.
 | --- | --- |
 | `command not found: python3` ou `'py' is not recognized` | Python n’est pas installé, ou la fenêtre a été ouverte avant. Installez-le (étape 1), puis ouvrez une nouvelle fenêtre. Sous Windows, réinstallez en cochant « Add python.exe to PATH ». |
 | `requires a different Python: 3.9.6 not in '>=3.11'`, ou `--version` affiche 3.10 ou moins | **Python trop ancien.** Installez Python 3.12 (étape 1), recréez le dossier `.venv` avec cette version (`python3.12 -m venv .venv` sous macOS, `py -3.12 -m venv .venv` sous Windows, après avoir supprimé l’ancien `.venv`), puis refaites l’étape 3. |
-| `Port 8765 is already in use` | **Port occupé.** CIO Control est sans doute déjà ouvert : allez sur `http://127.0.0.1:8765`, ou fermez l’autre fenêtre (Ctrl+C). Si un autre programme l’utilise : `cio-control serve --port 8766`, puis `http://127.0.0.1:8766`. |
+| `Port 8765 is already in use` | **Port occupé.** CIO Control est sans doute déjà ouvert : lancez `cio-control open`, ou fermez l’autre fenêtre (Ctrl+C). Si un autre programme l’utilise : `cio-control serve --port 8766`, puis `http://127.0.0.1:8766`. |
 | `cio-control: command not found` | Tapez le chemin complet de l’étape 4, depuis le dossier du projet. |
 | Le navigateur ne s’ouvre pas | Ouvrez vous-même `http://127.0.0.1:8765`. |
 | Un bandeau rouge nomme une revue | Un registre de cette revue ne correspond plus à ses empreintes (modifié hors de CIO Control, ou endommagé). `cio-control verify` donne la ligne ; remettez la revue depuis votre dernière sauvegarde. Les autres revues ne sont pas touchées. |

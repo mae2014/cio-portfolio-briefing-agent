@@ -49,12 +49,13 @@ const SRV = [
   [/Missing setting|Setting|data_cutoff|monitoring thresholds/i, () => tr('ui.a_setting_is_missing_or_not_valid')], [/already saved/i, () => tr('ui.this_review_is_already_saved')], [/5 MB|too large/i, () => tr('ui.larger_than_5_mb')],
   [/comment/i, () => tr('ui.a_comment_is_required_for_this_decision')], [/author|name/i, () => tr('ui.your_name_is_required')], [/register fails|register cannot/i, () => tr('ui.the_decision_register_has_been_altered')], [/has changed/i, () => tr('ui.what_is_sent_has_changed_read_it_again')]
 ];
+SRV.unshift([/No valid session|opening link/i, () => `${tr('ui.session_ended')} ${tr('ui.open_it_again_from_the_terminal')} cio-control open`]);
 const srvMsg = m => m ? (SRV.find(([r]) => r.test(m)) || [])[1]?.() ?? null : null;
 const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
   if (DEMO || !/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
-  try { const r = await fetch('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
+  try { const r = await api('/api/health', { cache: 'no-store' }); const j = await r.json(); SETUP.server = j.ok ? j : null; }
   catch (_) { SETUP.server = null; }
   if (SETUP.server) {
     await Promise.all([reviewsRefresh(), integrityLoad()]);
@@ -77,13 +78,13 @@ async function setupProbe() {
 const setupWaiting = () => !DEMO && MODE === 'setup' && !SETUP.checked && /^https?:$/.test(location.protocol);
 const loadingHtml = () => `<div class="loading" role="status"><span></span><span></span><span></span><p>${tr('ui.opening_the_workspace')}</p></div>`;
 async function reviewsRefresh() {
-  try { const r = await fetch('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
+  try { const r = await api('/api/reviews', { cache: 'no-store' }); const j = await r.json(); SETUP.reviews = j.ok ? j.reviews : []; }
   catch (_) { SETUP.reviews = []; }
 }
 let OPENING = 0;
 async function openReview(id) {
   try {
-    const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
+    const r = await api('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
     if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
     /* The decision register and the Analyst state are read before the first drawing: the review is drawn once,
        complete, instead of being drawn again as each answer arrives (which also replaced every row under the pointer). */
@@ -195,6 +196,8 @@ function renderSetup() {
         ${SETUP.running ? runBox() : ''}${!SETUP.checked ? `<p class="note">${tr('ui.loading')}</p>` : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? tr('ui.checking') : tr('ui.start_review')}</button>
              <span class="note">${!formOk ? (odd && !s.floor_ok ? tr('setup.confirm_floor') : tr('ui.add_the_institution_and_the_cash_floor')) + ' ' : ''}${n < 5 ? trn('ui.1_file_to_add_n_files_to_add', 5 - n) : ''}</span></div>`
+          : SESSION.state.ended ? `<div class="callout su-off"><b>${tr('ui.session_ended')}</b> ${tr('ui.open_it_again_from_the_terminal')}
+             <pre class="mono">cio-control open</pre></div>`
           : `<div class="callout su-off"><b>${tr('ui.the_local_engine_is_needed')}</b> ${tr('ui.in_a_terminal_from_the_project_folder')}
              <pre class="mono">pip install -e .\ncio-control serve</pre><span class="mono">http://127.0.0.1:8765</span></div>`}
       </section>
@@ -302,7 +305,7 @@ async function setupRun() {
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   const shown = REDUCED() ? null : new Promise(r => setTimeout(r, 1400));   // long enough for a file to cross; the result is not altered
   try {
-    const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings, files }) });
+    const r = await api('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ settings, files }) });
     const j = await r.json();
     await shown;
     SETUP.running = false;

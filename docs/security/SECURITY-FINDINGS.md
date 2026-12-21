@@ -64,8 +64,15 @@ evaluation there.
 | OBS-02 | addressed | ACL applied at creation and verified by SID (`test_windows_workspace_acl_is_private`, Windows CI) | — |
 | OBS-03 | **not addressed** | — | Windows has no cross-process lock on journals; one server per workspace remains a documented requirement |
 
-SEC-001, SEC-007 and SEC-008 are unchanged and still block confidential-data evaluation. Their strict-xfail tests
-(`test_local_api_requires_a_credential`, `test_backup_is_encrypted`) are kept.
+SEC-007 and SEC-008 are unchanged and still block confidential-data evaluation. The strict-xfail test
+`test_backup_is_encrypted` is kept.
+
+**Package B1 (local API sessions), branch `sec/integration` (recovered from `sec/b1-session`, 74f7cc3), not merged.** On `main`,
+SEC-001 stays open and blocks confidential-data evaluation.
+
+| ID | State on `sec/integration` | Evidence | Still open |
+| --- | --- | --- | --- |
+| SEC-001 | remediated in code | strict-xfail marker removed, `test_local_api_requires_a_credential` passes (401, nothing written); every `/api/` route refuses a missing or forged session (`test_security_package_b1.py`); one-time launch codes (128 bits, 120 s, spent on first use); server-side idle (30 min) and absolute (12 h) expiry, counted while the computer sleeps; `cio-control end-sessions`; a restart ends every session; tokens bound to the server's in-memory key (HMAC-SHA256) | a process of the **same** OS user can read the terminal, the hand-off file and the browser profile (LIM-01); while the browser starts, the opening link is in its command line for an instant |
 
 ## 2c. Supply-chain status (16 Dec 2026)
 

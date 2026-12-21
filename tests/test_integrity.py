@@ -6,6 +6,7 @@ import http.client
 import json
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE
 from workspace_helpers import SECOND, SECOND_NAME, flip, workspace
@@ -52,7 +53,7 @@ def test_the_workspace_journals_and_an_unreadable_review_are_named(ws):
 
 def request(port, path):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
-    c.request("GET", path, headers={"Host": f"127.0.0.1:{port}"})
+    c.request("GET", path, headers={"Host": f"127.0.0.1:{port}", **live_session.headers(port)})
     r = c.getresponse()
     body = json.loads(r.read())
     c.close()

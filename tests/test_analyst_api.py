@@ -6,6 +6,7 @@ import http.client
 import json
 import threading
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE, KEY, FakeProvider, blocks, good_summary, save
 
@@ -19,7 +20,7 @@ GEN = f"/api/reviews/{RID}/analyst"
 def call(port, method, path, body=None, headers=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     data = body if isinstance(body, bytes) else json.dumps(body).encode() if body is not None else None
-    conn.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **(headers or {})})
+    conn.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **live_session.headers(port), **(headers or {})})
     r = conn.getresponse()
     raw = r.read()
     conn.close()

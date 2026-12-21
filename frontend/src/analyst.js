@@ -22,7 +22,7 @@ const anKey = t => t.kind === 'summary' ? 'summary' : 'finding:' + t.id;
 const anQuery = t => new URLSearchParams(t).toString();
 async function anCall(url, body) {
   try {
-    const r = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    const r = await api(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
     return await r.json();
   } catch (_) { return { ok: false, code: 'NETWORK' }; }
 }

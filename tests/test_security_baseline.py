@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 
 from cio_agent import backup as bk
@@ -48,8 +49,8 @@ def live(tmp_path):
     def call(method, path, body=None, headers=None, raw=None):
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
         data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-        c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", **({"Content-Type": "application/json"} if data else {}),
-                                                    **(headers or {})})
+        c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", **live_session.headers(port),
+                                                    **({"Content-Type": "application/json"} if data else {}), **(headers or {})})
         r = c.getresponse()
         return r.status, r.read()
 
@@ -118,11 +119,11 @@ def test_decision_register_is_private(live):
 
 # ---------- confirmed weaknesses: strict xfail until fixed (roadmap item in the reason) ----------
 
-@pytest.mark.xfail(strict=True, reason="R-01 / SR-01: the local API has no credential; any local process can record a decision")
-def test_local_api_requires_a_credential(live):
+def test_local_api_requires_a_credential(live):   # R-01 / SR-01, remediated by Package B1 (sessions)
     call, _, _ = live
     rid, item = _review(call)
-    status, _ = call("POST", f"/api/reviews/{rid}/decisions", {"item": item, "decision": "APPROVE", "author": "Chief Investment Officer"})
+    status, _ = call("POST", f"/api/reviews/{rid}/decisions", {"item": item, "decision": "APPROVE", "author": "Chief Investment Officer"},
+                     headers={"X-CIO-Session": ""})   # the helper sends a session since B1; this call holds none
     assert status in (401, 403)
 
 

@@ -18,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from unittest import mock
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from test_security_baseline import FILES, SETTINGS
 
@@ -40,7 +41,7 @@ def _serve(tmp_path, **limits):
 def _call(port, method, path, body=None, raw=None, timeout=30):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
     data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-    c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", **({"Content-Type": "application/json"} if data else {})})
+    c.request(method, path, body=data, headers={"Host": f"127.0.0.1:{port}", **live_session.headers(port), **({"Content-Type": "application/json"} if data else {})})
     r = c.getresponse()
     return r.status, r.read()
 
@@ -226,6 +227,7 @@ def test_slow_body_is_answered_408(tmp_path):
     try:
         sock = socket.create_connection(("127.0.0.1", port))
         sock.sendall(f"POST /api/run HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\n"
+                     f"X-CIO-Session: {live_session.token(port)}\r\n"
                      f"Content-Length: 1000\r\n\r\n{{".encode())
         sock.settimeout(10)
         reply = sock.recv(200)

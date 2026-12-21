@@ -47,6 +47,9 @@ FILES = {
 }
 
 
+SESSIONS = {}
+
+
 @contextmanager
 def running(workspace):
     http = server.make_server(0, workspace)
@@ -54,8 +57,13 @@ def running(workspace):
         target=http.serve_forever, daemon=True
     )
     thread.start()
+    port = http.server_address[1]
+    status, raw = request(port, "POST", "/api/session", {"code": http.sessions.new_code()})
+    if status != 201:
+        raise SystemExit(f"The installed server refused its own launch code: {status}")
+    SESSIONS[port] = json.loads(raw)["token"]   # the session the page would open (SEC-001)
     try:
-        yield http.server_address[1]
+        yield port
     finally:
         http.shutdown()
         http.server_close()
@@ -70,7 +78,8 @@ def request(port, method, path, payload=None):
     try:
         conn.request(
             method, path, body=data,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json",
+                     **({"X-CIO-Session": SESSIONS[port]} if port in SESSIONS else {})},
         )
         response = conn.getresponse()
         return response.status, response.read()

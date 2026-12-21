@@ -128,7 +128,7 @@ def main(names: list[str]) -> int:
                 context = browser.new_context(viewport={"width": 1280, "height": 720}, record_video_dir=rec, record_video_size={"width": 1280, "height": 720})
                 context.add_init_script(POINTER)
                 page = context.new_page()
-                page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+                page.goto(server.launch_url().replace("/#", "/?notour#"))   # one-time opening link (SEC-001)
                 FILMS[name](page)
                 video = page.video
                 context.close()

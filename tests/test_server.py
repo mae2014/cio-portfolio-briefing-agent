@@ -8,6 +8,7 @@ import shutil
 import threading
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 
 from cio_agent.cli import main as engine
@@ -90,7 +91,7 @@ def server(tmp_path):
 def request(port, method, path, body=None, headers=None):
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     data = json.dumps(body).encode() if body is not None else None
-    h = {"Host": f"127.0.0.1:{port}", **({"Content-Type": "application/json"} if data else {}), **(headers or {})}
+    h = {"Host": f"127.0.0.1:{port}", **live_session.headers(port), **({"Content-Type": "application/json"} if data else {}), **(headers or {})}
     conn.request(method, path, body=data, headers=h)
     r = conn.getresponse()
     return r.status, r.read()
@@ -110,14 +111,15 @@ def test_http_refuses_foreign_origin_and_host(server):
     assert status == 403
 
 
-def test_cli_accepts_serve_as_documented():
+def test_cli_accepts_serve_as_documented(tmp_path):
     from unittest import mock
 
     from cio_agent import server
-    with mock.patch.object(server, "make_server") as ms, mock.patch.object(server.webbrowser, "open"):
-        ms.return_value.serve_forever.side_effect = KeyboardInterrupt
-        assert server.main(["serve", "--port", "0", "--no-browser"]) == 0
-        assert server.main(["--port", "0", "--no-browser"]) == 0
+    # a real server (it writes its hand-off file in the workspace), stopped before it waits for requests
+    with mock.patch.object(server.WorkspaceServer, "serve_forever", side_effect=KeyboardInterrupt) as served:
+        assert server.main(["serve", "--port", "0", "--no-browser", "--workspace", str(tmp_path)]) == 0
+        assert server.main(["--port", "0", "--no-browser", "--workspace", str(tmp_path)]) == 0
+    assert served.call_count == 2
 
 
 def test_successful_review_is_saved_listed_and_reopened(server):

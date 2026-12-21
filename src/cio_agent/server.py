@@ -18,12 +18,14 @@ import base64
 import contextlib
 import errno
 import hashlib
+import http.client
 import io
 import json
 import logging
 import math
 import os
 import re
+import secrets
 import socket
 import sys
 import tempfile
@@ -40,6 +42,7 @@ from urllib.parse import parse_qs, urlsplit
 import yaml
 
 from . import __version__, errorlog, safeio
+from . import session as sessions
 from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
@@ -66,6 +69,10 @@ HEADER_DEADLINE = 4        # seconds from the first byte of a request to the end
 BODY_DEADLINE = 120        # seconds to receive a request body (at most MAX_BODY_BYTES)
 MAX_CONNECTIONS = 32       # connections handled at once; one more is answered 503 and closed
 MAX_JSON_DEPTH = 64
+MAX_SESSION_BYTES = 1024
+CONTROL_HEADER = "X-CIO-Control"
+SESSION_REQUIRED = "No valid session: open CIO Control again with `cio-control open`"
+LAUNCH_SPENT = "This opening link has expired or was already used: run `cio-control open`"
 DECISIONS_PATH = re.compile(r"^/api/reviews/([^/]+)/decisions\Z")
 ANALYST_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst\Z")
 PREVIEW_PATH = re.compile(r"^/api/reviews/([^/]+)/analyst/preview\Z")
@@ -498,6 +505,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = self.path.split("?")[0]
         decisions = DECISIONS_PATH.match(path)
+        if path not in ("/", "/index.html") and not self._authorised():
+            return
         if path in ("/", "/index.html"):
             if not FRONTEND.exists():
                 self._send(HTTPStatus.NOT_FOUND, b"frontend/index.html not built: run `make frontend`", "text/plain")
@@ -641,8 +650,72 @@ class Handler(BaseHTTPRequestHandler):
             return (HTTPStatus.OK if accepted else HTTPStatus.UNPROCESSABLE_ENTITY), {"ok": accepted, **result}
         self._analyst(action)
 
+    def _authorised(self) -> bool:
+        """A live session (SEC-001). Localhost binding and the Host and Origin checks are not authentication."""
+        if self.server.sessions.check(self.headers.get(sessions.HEADER)):
+            return True
+        self._send(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": SESSION_REQUIRED})
+        return False
+
+    def _controller(self) -> bool:
+        """The local command line: it proves itself with the secret of the hand-off file (readable by this OS user only)."""
+        given = self.headers.get(CONTROL_HEADER) or ""
+        if given and secrets.compare_digest(given.encode(), self.server.control_secret.encode()):
+            return True
+        self._send(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Not the local command line"})
+        return False
+
+    def _post_session(self) -> None:
+        path = self.path.split("?")[0]
+        if path == "/api/session/launch":
+            if self._controller():
+                self._send(HTTPStatus.OK, {"ok": True, "url": self.server.launch_url(), "seconds": self.server.sessions.launch_ttl})
+            return
+        if path == "/api/session/end-all":
+            if self._controller():
+                self._send(HTTPStatus.OK, {"ok": True, "ended": self.server.sessions.end_all()})
+            return
+        if path == "/api/session/end":
+            if self._authorised():
+                self.server.sessions.end(self.headers.get(sessions.HEADER))
+                self._send(HTTPStatus.OK, {"ok": True})
+            return
+        if path != "/api/session":
+            self._send(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Not found"})
+            return
+        if "application/json" not in (self.headers.get("Content-Type") or ""):
+            self._send(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, {"ok": False, "error": "Send JSON"})
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if length <= 0 or length > MAX_SESSION_BYTES:
+            self._send(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Request too large or empty"})
+            return
+        raw = self._receive(length)
+        if raw is None:
+            return
+        try:
+            body = parse_body(raw)
+        except ValueError as exc:
+            self._send(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)})
+            return
+        token = self.server.sessions.exchange(body.get("code") if isinstance(body, dict) else None)
+        if token is None:
+            errorlog.log("SESSION_REFUSED", logging.WARNING, route="/api/session")
+            self._send(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": LAUNCH_SPENT})
+            return
+        self._send(HTTPStatus.CREATED, {"ok": True, "token": token, "idleSeconds": self.server.sessions.idle,
+                                        "absoluteSeconds": self.server.sessions.absolute})
+
     def _post(self) -> None:
         if not self._local_only():
+            return
+        if self.path.split("?")[0].startswith("/api/session"):
+            self._post_session()
+            return
+        if not self._authorised():
             return
         decisions = DECISIONS_PATH.match(self.path)
         analyst = ANALYST_PATH.match(self.path)
@@ -719,6 +792,10 @@ class WorkspaceServer(ThreadingHTTPServer):
         """A connection that failed (timeout, reset): logged by class only, never printed with its data."""
         errorlog.log("CONNECTION_FAILED", logging.WARNING, error=type(sys.exc_info()[1]).__name__)
 
+    def launch_url(self) -> str:
+        """A one-time opening link (``LAUNCH_TTL`` seconds). The code is in the fragment: never sent in a request line."""
+        return f"http://127.0.0.1:{self.server_address[1]}/#c={self.sessions.new_code()}"
+
     def server_close(self) -> None:
         try:
             super().server_close()
@@ -733,6 +810,8 @@ def make_server(port: int = 8765, workspace: Path | None = None, provider: Provi
     server = WorkspaceServer(("127.0.0.1", port), Handler)
     server.workspace = workspace
     server.provider = provider  # tests only; otherwise the provider named in config/analyst.yaml
+    server.sessions = sessions.Sessions()
+    server.control_secret = secrets.token_urlsafe(32)
     safeio.private_root(workspace)
     errorlog.setup(workspace)
     server.integrity = check_workspace(workspace)  # every chain, once at start-up; /api/integrity verifies again
@@ -780,6 +859,59 @@ def print_storage(workspace: Path, out=None) -> None:
         print(f"Storage warning: {line}", file=out)
 
 
+HANDOFF = Path(".server") / "control.json"   # inside the workspace; never archived (backup.SKIPPED)
+
+
+def write_handoff(server) -> Path:
+    """Where ``cio-control open`` and ``end-sessions`` find the running server: port, process and the control secret.
+    Private to this OS user (0600 in a 0700 folder, or a private ACL); replaced whole, never edited in place."""
+    target = server.workspace / HANDOFF
+    safeio.private_dir(server.workspace, target.parent)
+    temp = target.with_name(f".control-{secrets.token_hex(6)}.json")
+    safeio.write_private(temp, json.dumps({"port": server.server_address[1], "pid": os.getpid(),
+                                           "secret": server.control_secret}))
+    os.replace(temp, target)
+    return target
+
+
+def remove_handoff(server) -> None:
+    target = server.workspace / HANDOFF
+    try:
+        if json.loads(safeio.read_text(target)).get("secret") == server.control_secret:   # another server may have replaced it
+            target.unlink()
+    except (OSError, ValueError):
+        pass
+
+
+def _control(workspace: Path, route: str) -> dict:
+    """Ask the server running on ``workspace`` (found through the hand-off file) to act for the command line."""
+    target = Path(workspace).resolve() / HANDOFF
+    try:
+        hand = json.loads(safeio.read_text(target))
+        port, secret = int(hand["port"]), str(hand["secret"])
+    except (OSError, ValueError, KeyError, TypeError):
+        raise RequestError(f"No running CIO Control was found for {Path(workspace).resolve()}: start it with `cio-control serve`") from None
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    try:
+        conn.request("POST", route, headers={"Host": f"127.0.0.1:{port}", CONTROL_HEADER: secret})
+        answer = conn.getresponse()
+        body = json.loads(answer.read() or b"{}")
+    except (OSError, ValueError):
+        raise RequestError(f"CIO Control does not answer on port {port}: start it with `cio-control serve`") from None
+    finally:
+        conn.close()
+    if answer.status != 200 or not body.get("ok"):
+        raise RequestError(f"CIO Control on port {port} refused: {body.get('error', answer.status)}")
+    return body
+
+
+def _announce(url: str, seconds: int, browser: bool) -> None:
+    print(f"Open CIO Control: {url}", flush=True)
+    print(f"This link works once, within {seconds // 60} minutes. Later, or for another window: cio-control open", flush=True)
+    if browser:
+        webbrowser.open(url)
+
+
 def _serve(args) -> int:
     try:
         server = make_server(args.port, args.workspace)
@@ -793,18 +925,23 @@ def _serve(args) -> int:
         return 2
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     print(f"CIO Control workspace: {url}  (local only)")
+    try:
+        write_handoff(server)
+    except OSError as exc:
+        print(f"Storage warning: `cio-control open` will not find this server ({exc.strerror or type(exc).__name__}). "
+              "Use the link below.", file=sys.stderr)
     print(f"Reviews are saved in: {server.workspace / 'reviews'}")
     if isinstance(getattr(server, "integrity", None), dict):
         print_integrity(server.integrity)
     print_storage(server.workspace)
     errorlog.log("SERVE_START", logging.INFO, port=args.port, version=__version__)
-    if not args.no_browser:
-        webbrowser.open(url)
+    _announce(server.launch_url(), server.sessions.launch_ttl, not args.no_browser)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        remove_handoff(server)
         server.server_close()
     return 0
 
@@ -812,12 +949,14 @@ def _serve(args) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cio-control", description="CIO Control on this computer (127.0.0.1 only). "
                                      "Nothing is sent to Systelia: there is no account, no sign-in and no server that receives data.")
-    parser.add_argument("command", nargs="?", choices=["serve", "backup", "restore", "verify"], default="serve",
-                        help="serve (default): open the workspace in the browser; backup: write an archive of the workspace; "
-                             "restore ARCHIVE: put an archive back; verify: check every journal")
+    parser.add_argument("command", nargs="?", choices=["serve", "open", "end-sessions", "backup", "restore", "verify"],
+                        default="serve",
+                        help="serve (default): open the workspace in the browser; open: a new opening link for the running "
+                             "workspace; end-sessions: close every open window's session; backup: write an archive of the "
+                             "workspace; restore ARCHIVE: put an archive back; verify: check every journal")
     parser.add_argument("archive", nargs="?", type=Path, help="restore only: the archive to restore")
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--no-browser", action="store_true", help="serve: do not open a browser window")
+    parser.add_argument("--no-browser", action="store_true", help="serve, open: print the link without opening a browser window")
     parser.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE, help="Folder where reviews are saved")
     parser.add_argument("--out", type=Path, help="backup: folder for the archive (default: backups/ beside the workspace)")
     parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
@@ -848,6 +987,18 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(str(exc))
     if args.command == "serve":
         return _serve(args)
+    if args.command in ("open", "end-sessions"):
+        try:
+            if args.command == "open":
+                answer = _control(args.workspace, "/api/session/launch")
+                _announce(answer["url"], int(answer["seconds"]), not args.no_browser)
+            else:
+                answer = _control(args.workspace, "/api/session/end-all")
+                print(f"Ended {answer['ended']} session(s). Every open window must be opened again (cio-control open).")
+        except RequestError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        return 0
     if args.command == "verify":
         state = check_workspace(args.workspace, expect)
         print(f"Workspace: {Path(args.workspace).resolve()}")

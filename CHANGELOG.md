@@ -5,6 +5,20 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Security
+- Local API sessions (Package B1; SEC-001). Binding to 127.0.0.1 and the Host and Origin checks are not
+  authentication; every `/api/` route now needs a session, and `test_local_api_requires_a_credential` lost its
+  strict-xfail marker.
+  - `cio-control serve` opens a one-time link (`/#c=…`, 128-bit code, 2 minutes, spent on first use). The page
+    exchanges it for a session token kept in that tab only and sent as `X-CIO-Session`.
+  - The server ends a session after 30 minutes without use or 12 hours in all, when it is ended
+    (`cio-control end-sessions`), and at every restart (the token key exists only in memory).
+  - `cio-control open` prints and opens a new link for the running workspace. It finds the server through
+    `.server/control.json`, private to the OS user and never archived.
+  - Without a session the page shows a notice and calls nothing else. The bundled sample run is byte-identical.
+  - The time limits count the hours the computer sleeps (`time.monotonic` does not on macOS and Linux: a laptop
+    closed overnight would have come back with its session still live).
+  - A new link opened in a tab that already shows CIO Control renews that tab's session; a spent link changes nothing.
+  - Tests reach the server through a real session (`tests/live_session.py`); refusals are tested without one.
 - Runtime and persistence hardening (Package A; SEC-002 to SEC-006). Five strict-xfail weaknesses now pass and lost
   their markers; the credential and encryption weaknesses (SEC-001, SEC-007) are unchanged and still xfail.
   - `safeio`: one module for every workspace read, write and append. Files 0600 and folders 0700 from creation,

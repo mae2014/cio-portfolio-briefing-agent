@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from analyst_helpers import BASE, ROOT, FakeProvider, save
 from test_plain_ui import browser, start  # noqa: F401  (fixtures)
@@ -152,7 +153,7 @@ def test_setup_screen_is_in_one_language(browser, tmp_path, lang, other):  # noq
     threading.Thread(target=server.serve_forever, daemon=True).start()
     ctx = browser.new_context(viewport={"width": 1280, "height": 900})
     page = ctx.new_page()
-    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.goto(live_session.url(server.server_address[1], "/?notour"))
     page.wait_for_selector(".su")
     page.click(f"[data-lang={lang}]")
     mine = FR if lang == "fr" else EN
@@ -418,7 +419,7 @@ def test_cash_floor_is_typed_with_its_unit_and_an_odd_one_is_confirmed(browser, 
     server = make_server(0, tmp_path / "ws", provider=FakeProvider())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
-    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.goto(live_session.url(server.server_address[1], "/?notour"))
     page.wait_for_selector(".su")
     portfolio = "asset_class,market_value,period_return_pct,benchmark_return_pct,valuation_asof\nCash,3000000000,0,0,2026-11-20\nBonds,27000000000,0,0,2026-11-20\n"
     page.evaluate("t => setupAddFiles([new File([t], 'portfolio.csv')])", portfolio)
@@ -489,7 +490,7 @@ def test_cash_floor_shows_its_converted_value_for_every_unit(browser, tmp_path, 
     server = make_server(0, tmp_path / "ws", provider=FakeProvider())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     page = browser.new_context(viewport={"width": 1280, "height": 900}).new_page()
-    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.goto(live_session.url(server.server_address[1], "/?notour"))
     page.wait_for_selector(".su")
     page.click(f"[data-lang={lang}]")
     assert page.input_value("[name=floor_unit]") == "1"
@@ -512,7 +513,7 @@ def test_a_cash_floor_above_the_portfolio_is_flagged_and_the_unit_comes_first(br
     server = make_server(0, tmp_path / "ws", provider=FakeProvider())
     threading.Thread(target=server.serve_forever, daemon=True).start()
     page = browser.new_context(viewport={"width": width, "height": 900}).new_page()
-    page.goto(f"http://127.0.0.1:{server.server_address[1]}/?notour")
+    page.goto(live_session.url(server.server_address[1], "/?notour"))
     page.wait_for_selector(".su")
     page.click(f"[data-lang={lang}]")
     unit, amount = page.locator("[name=floor_unit]").bounding_box(), page.locator("[name=liquidity_floor]").bounding_box()

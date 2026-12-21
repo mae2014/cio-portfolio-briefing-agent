@@ -8,9 +8,11 @@ import re
 import threading
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
+
 
 from cio_agent.server import CSV_FILES, make_server, run_engine  # noqa: E402
 
@@ -61,7 +63,7 @@ def page(browser):
 
 
 def open_overview(page, port):
-    page.goto(f"http://127.0.0.1:{port}/?notour")     # the first-visit guide has its own tests
+    page.goto(live_session.url(port, "/?notour"))     # the first-visit guide has its own tests
     page.wait_for_selector("#prep", timeout=20000)
     for _ in range(200):                                        # wait_for_function uses eval, which the CSP forbids
         if "Loading" not in page.inner_text("#dec-progress"):
@@ -133,6 +135,7 @@ def test_altered_register_is_announced_and_recording_stops(page, workspace):
     page.wait_for_selector("[data-dec-seq='1']")
     log = folder / "decisions.jsonl"
     log.write_bytes(log.read_bytes().replace(b'"prev":"0', b'"prev":"1'))
+    page.goto("about:blank")                                    # leave the page, then open the workspace again
     open_overview(page, port)
     assert "altered" in page.inner_text(".dec-alert") and "altered" in page.inner_text("#dec-progress")
     page.click('[data-dec-toggle="RE-01"]')
@@ -148,6 +151,6 @@ def test_mobile_panel_does_not_overflow(page, workspace):
 
 
 def test_unsaved_sample_offers_no_recording(page, workspace):
-    page.goto(f"http://127.0.0.1:{workspace[0]}/?sample&notour")
+    page.goto(live_session.url(workspace[0], "/?sample&notour"))
     page.wait_for_selector("#prep")
     assert page.locator("[data-dec-toggle], [data-dec-form]").count() == 0

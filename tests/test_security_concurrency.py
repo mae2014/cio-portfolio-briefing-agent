@@ -16,6 +16,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import live_session  # tests/live_session.py: the session every call to the local server needs (B1)
 import pytest
 from test_security_baseline import FILES, SETTINGS, live  # noqa: F401  (fixture)
 
@@ -26,11 +27,12 @@ from cio_agent.integrity import check_workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 DECISIONS = ("APPROVE", "REJECT", "DEFER", "ESCALATE")
+SESSIONS: dict[int, dict[str, str]] = {}   # servers started in another process (not registered here)
 
 
 def _post(port, path, body):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=60)
-    c.request("POST", path, body=json.dumps(body).encode(), headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json"})
+    c.request("POST", path, body=json.dumps(body).encode(), headers={"Host": f"127.0.0.1:{port}", "Content-Type": "application/json", **SESSIONS.get(port, live_session.headers(port))})
     r = c.getresponse()
     return r.status, r.read()
 
@@ -62,11 +64,13 @@ def test_two_server_processes_on_one_workspace_keep_one_valid_chain(tmp_path):
     port_a = srv.server_address[1]
     rid, items = _review(port_a)
     code = ("import sys; from cio_agent import server; s = server.make_server(0, sys.argv[1]); "
-            "print(s.server_address[1], flush=True); s.serve_forever()")
+            "print(s.server_address[1], s.sessions.new_code(), flush=True); s.serve_forever()")
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src") + os.pathsep + os.environ.get("PYTHONPATH", "")}
     other = subprocess.Popen([sys.executable, "-c", code, str(ws)], stdout=subprocess.PIPE, text=True, env=env)
     try:
-        port_b = int(other.stdout.readline())
+        port_b, launch = other.stdout.readline().split()
+        port_b = int(port_b)
+        SESSIONS[port_b] = {"X-CIO-Session": live_session.exchange(port_b, launch)}   # the other process's own session
         bodies = [((port_a, port_b)[i % 2], {"item": items[i % len(items)], "decision": DECISIONS[i % 4], "author": f"R{i}",
                                                      "comment": f"probe {i}"}) for i in range(40)]
         with ThreadPoolExecutor(max_workers=16) as pool:
