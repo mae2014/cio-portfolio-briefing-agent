@@ -1,0 +1,27 @@
+"""Independent reference only; not production code. Decimal text in, rational out."""
+from fractions import Fraction
+import re
+
+def parse(s):
+    if not isinstance(s,str) or len(s)>256 or not re.fullmatch(r'-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?',s):
+        raise ValueError('expected bounded decimal text')
+    return Fraction(s)
+
+def exposure(total, asset, minimum, maximum, cap):
+    t,a,l,h,c=map(parse,(total,asset,minimum,maximum,cap))
+    if not (t>0 and 0<=a<=t and 0<=l<=h<=100 and 0<=c<=100):
+        raise ValueError('invalid financial domain')
+    return {'upper_limit':t*h/100,'lower_limit':t*l/100,'cap_limit':t*c/100,
+            'upper_excess':max(Fraction(0),a-t*h/100),
+            'lower_shortfall':max(Fraction(0),t*l/100-a),
+            'concentration_excess':max(Fraction(0),a-t*c/100)}
+
+def decimal_text(x):
+    n,d=x.numerator,x.denominator
+    a=b=0
+    while d%2==0: d//=2; a+=1
+    while d%5==0: d//=5; b+=1
+    if d!=1: raise ValueError('nonterminating decimal')
+    k=max(a,b); digits=str(abs(n)*2**(k-a)*5**(k-b)).zfill(k+1)
+    s=digits if k==0 else (digits[:-k]+'.'+digits[-k:]).rstrip('0').rstrip('.')
+    return ('-' if n<0 else '')+s

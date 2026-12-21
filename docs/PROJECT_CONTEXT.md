@@ -95,3 +95,23 @@ Excluded until decided otherwise:
 
 The broader target engines remain subject to implementation,
 scope control and independent acceptance.
+
+## Checkpoint: 21 December 2026 - EVI-001C, Economic Exposure Core
+
+Statuses: IMPLEMENTED (code exists), TESTED (checks passed here), REPRODUCED (a supplied reference gave the same results
+here), ACCEPTED (owner's decision only).
+
+- Branch `feat/evi-001-economic-exposure`, base `a3798fe`. Work is in the working tree: not committed, not pushed, no CI.
+- REPRODUCED: financial oracle (EVI-001A, 4 tests, 6 vectors) and precision laboratory (EVI-001B, 10 vectors).
+- IMPLEMENTED and TESTED: `src/cio_agent/exposure.py`, exact upper, lower and concentration exposure from decimal text.
+  123 tests, among them 28 altered versions of the code, all caught.
+- Full regression: 1,821 passed, 0 failed, 0 skipped (the 1,698 of the baseline and the 123 new), in four parallel parts; ruff and pip-audit clean.
+- ACCEPTED: nothing.
+- Not connected: no module of the product imports the core. Contract 2.2, the validators, the loader, the rules, the
+  export and the screens are unchanged.
+- Known: the loader loses the written text of percentages from 16 significant digits, and the exported total is a float
+  sum. Neither may be used as an operand (`EVI-001-SPECIFICATION.md`, section 3).
+- **End-to-end exactness is not claimed**: reading the operands from a user's files is EVI-001D, not implemented.
+- Next task: EVI-001D, after the owner's answers (`EVI-001C-IMPLEMENTATION.md`, section 6). Contract 2.3 is EVI-001F and
+  needs separate approval.
+- Lessons: `docs/engineering/LESSONS.md`.
