@@ -28,7 +28,7 @@ None is dismissed in GitHub: a dismissal is an owner action.
 | # | Alert | Where | Actual validity and severity | Decision |
 | --- | --- | --- | --- | --- |
 | 4 | `js/xss-through-dom` | cash chart tooltip, `frontend/src/liqchart.js` (`LC.show`) | **Confirmed, exploitable. Medium.** A run file is imported with any text as `reporting.currency` (the contract asks for a string); `money()` appends it to the amount, and the tooltip wrote it to `innerHTML` unescaped. Opened from disk, where the page has no policy header, a crafted file **ran its script** when the chart was read. Served by `cio-control`, the Content-Security-Policy blocks the script but the markup was still inserted. The public demo is not affected: it refuses imported files. It needs a user to open a file from an attacker. The first triage ("every value is escaped or a formatted number") was wrong: the formatted number carries the currency. | **Fixed:** both amounts are escaped where they enter the markup. No visible change for a real currency. |
-| 5, 6 | `js/unvalidated-dynamic-method-call` | `frontend/src/app.js` and its copy in `frontend/index.html` | **Confirmed, low.** `#constructor`, `#toString` and the other names every object inherits were taken for pages: a broken view on a crafted link, no code injection. | **Fixed:** `isRoute()` accepts own names only (`Object.hasOwn`), at start-up, on `hashchange` and on `popstate`. |
+| 5, 6 | `js/unvalidated-dynamic-method-call` | `frontend/src/app.js` and its copy in `frontend/index.html` | **Confirmed, low.** `#constructor`, `#toString` and the other names every object inherits were taken for pages: a broken view on a crafted link, no code injection. | **Fixed:** `isRoute()` accepts own names only (`Object.hasOwn`), on `hashchange` and on `popstate`; at start-up the page is picked from the fixed list of names. |
 | 2 | `py/bad-tag-filter` | `src/cio_agent/server.py`, `content_security_policy` | **False positive.** The expression picks the page's own script to allow it by hash; it filters nothing. A script written another way gets no hash and is refused by the browser (fail closed). | No change. Dismissal proposed to the owner ("false positive"). |
 | 1 | `py/bad-tag-filter` | `scripts/build_demo.py`, `policy` | **False positive**, same reasoning, for the demo's meta policy. | No change. Dismissal proposed. |
 | 3 | `py/bad-tag-filter` | `tests/test_public_demo.py` | **Test code** that recomputes the same hash. | No change. Dismissal proposed ("used in tests"). |
@@ -38,5 +38,14 @@ field, and every page, the chart, the details and the palette are drawn: nothing
 inherited names open the overview. A script the policy does not recognise is blocked. The shipped page is the exact build
 of its sources.
 
-**Result:** three alerts fixed (4, 5, 6), three false positives (1, 2, 3) left open for the owner's dismissal. The fixes
-are confirmed by test; CodeQL itself confirms them at its next run on this branch.
+## CodeQL on `sec/integration` (21 Dec 2026, run 50843333300 on 7b5b7fc)
+
+- **Alert 4 is closed** by the fix.
+- **Alerts 5 and 6 stayed open.** The one flow left was the start-up line, already guarded by `isRoute()`, which CodeQL
+  does not follow. The line now picks the name from the fixed list. To be confirmed by the next run.
+- **Alerts 7, 8 and 9 are new** (`py/overly-permissive-file`, `tests/test_security_package_a.py`). SEC-A had not been
+  analysed by CodeQL before. **Test code:** the test loosens modes on purpose, in a temporary folder, to prove that
+  `verify --fix-permissions` finds and repairs them. No change; dismissal proposed ("used in tests").
+
+**Result:** alert 4 closed; 5 and 6 fixed, closure to be confirmed; six alerts (1, 2, 3, 7, 8, 9) left open for the
+owner's dismissal.
