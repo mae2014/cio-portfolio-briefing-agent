@@ -112,7 +112,7 @@ function moPush(route) { try { history.pushState({ route, sel: null, y: 0 }, '',
 try { history.scrollRestoration = 'manual'; } catch (_) {}
 window.addEventListener('popstate', e => {
   const route = e.state?.route || location.hash.slice(1);
-  if (MODE !== 'app' || !ROUTES[route]) return;
+  if (MODE !== 'app' || !isRoute(route)) return;
   MO.popping = true;
   goto(route, route === 'exceptions' && e.state?.sel && DB.exceptions.some(x => x.id === e.state.sel) ? e.state.sel : undefined);
   MO.popping = false;

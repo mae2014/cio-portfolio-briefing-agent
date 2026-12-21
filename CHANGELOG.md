@@ -5,6 +5,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ## [Unreleased]
 
 ### Security
+- Two defects found by CodeQL are fixed (`docs/security/SAST-TRIAGE.md`). A crafted run file could put markup, and
+  from disk a script, in the cash chart's tooltip through its currency. A link to a name every object inherits
+  (`#constructor`) broke the view. No visible change otherwise; `tests/test_security_page_input.py` tries every text field.
 - Local API sessions (Package B1; SEC-001). Binding to 127.0.0.1 and the Host and Origin checks are not
   authentication; every `/api/` route now needs a session, and `test_local_api_requires_a_credential` lost its
   strict-xfail marker.

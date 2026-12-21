@@ -20,18 +20,23 @@ updated.
 
 **Result after the fix:** no high and no medium finding; 27 low findings, all triaged above.
 
-## CodeQL, first analysis (16 Dec 2026, run 49738700716 on `sec/package-d`)
+## CodeQL, first analysis (16 Dec 2026, run 49738700716 on `sec/package-d`); review closed 21 Dec 2026
 
-Six open alerts, all rated "high" by CodeQL's rule metadata. None is dismissed in GitHub: a dismissal is an owner
-action. Each is triaged below on the code as it is.
+Six alerts, all rated "high" by CodeQL's rule metadata. Each was checked against its data-flow path and by a test.
+None is dismissed in GitHub: a dismissal is an owner action.
 
-| Alert | Where | Assessment | Decision |
-| --- | --- | --- | --- |
-| `js/unvalidated-dynamic-method-call` | `frontend/src/app.js:1060` (and its copy in `frontend/index.html:3914`) | **Confirmed, low impact.** `currentRoute` comes from `location.hash` and is accepted when `ROUTES[hash]` is truthy (`app.js:1047`). Keys inherited from `Object.prototype` (`#constructor`, `#toString`, `#valueOf`) pass that test and are called without arguments: the page renders `[object Object]` or fails to render. No argument is controlled, so no code can be injected; the effect is a broken view on a crafted link. | **Fix proposed, not applied here:** accept only `Object.hasOwn(ROUTES, hash)`. It changes the frontend, so it needs a rebuild of `frontend/index.html` with the original BUNDLED payload kept byte-identical, in its own reviewed change. |
-| `js/xss-through-dom` | `frontend/index.html:2420` (cash chart tooltip) | **Under review, no exploit found yet.** Every value interpolated into `innerHTML` is either escaped with `esc()` (period, series id and name, the floor sentence), a formatted number (`money`, `lcSigned`) or a static locale string (`tr('ui.cash')`, `tr('ui.enter_open_the_finding')`). The source CodeQL names is DOM text; its full path must be read in the alert before closing. | Keep open; confirm or refute from the alert's data-flow path before the merge of this branch. |
-| `py/bad-tag-filter` | `src/cio_agent/server.py:279` | **Not a filter.** The regular expression finds the page's own inline `<script>` to put its SHA-256 in the Content-Security-Policy. It does not sanitise input: the HTML is the product's own built page. A script it failed to match would get no hash and be **blocked** by the policy (fail closed). | No change. Keep the alert open with this note until the owner decides on dismissal. |
-| `py/bad-tag-filter` | `scripts/build_demo.py:51` | Same pattern and same reasoning, for the public demo's meta policy. | No change. |
-| `py/bad-tag-filter` | `tests/test_public_demo.py:157` | A test that recomputes the same hash to check the policy. | No change. |
+| # | Alert | Where | Actual validity and severity | Decision |
+| --- | --- | --- | --- | --- |
+| 4 | `js/xss-through-dom` | cash chart tooltip, `frontend/src/liqchart.js` (`LC.show`) | **Confirmed, exploitable. Medium.** A run file is imported with any text as `reporting.currency` (the contract asks for a string); `money()` appends it to the amount, and the tooltip wrote it to `innerHTML` unescaped. Opened from disk or GitHub Pages, where the page has no policy header, a crafted file **ran its script** when the chart was read. Served by `cio-control`, the Content-Security-Policy blocks the script but the markup was still inserted. It needs a user to open a file from an attacker. The first triage ("every value is escaped or a formatted number") was wrong: the formatted number carries the currency. | **Fixed:** both amounts are escaped where they enter the markup. No visible change for a real currency. |
+| 5, 6 | `js/unvalidated-dynamic-method-call` | `frontend/src/app.js` and its copy in `frontend/index.html` | **Confirmed, low.** `#constructor`, `#toString` and the other names every object inherits were taken for pages: a broken view on a crafted link, no code injection. | **Fixed:** `isRoute()` accepts own names only (`Object.hasOwn`), at start-up, on `hashchange` and on `popstate`. |
+| 2 | `py/bad-tag-filter` | `src/cio_agent/server.py`, `content_security_policy` | **False positive.** The expression picks the page's own script to allow it by hash; it filters nothing. A script written another way gets no hash and is refused by the browser (fail closed). | No change. Dismissal proposed to the owner ("false positive"). |
+| 1 | `py/bad-tag-filter` | `scripts/build_demo.py`, `policy` | **False positive**, same reasoning, for the demo's meta policy. | No change. Dismissal proposed. |
+| 3 | `py/bad-tag-filter` | `tests/test_public_demo.py` | **Test code** that recomputes the same hash. | No change. Dismissal proposed ("used in tests"). |
 
-**Result:** one confirmed low-impact defect (route validation), with a proposed fix; one alert still being examined;
-four not exploitable in context. No alert has been suppressed or dismissed.
+**Regression tests** (`tests/test_security_page_input.py`): markup is put in every text field of a run file, field by
+field, and every page, the chart, the details and the palette are drawn: nothing may become an element or run. The
+inherited names open the overview. A script the policy does not recognise is blocked. The shipped page is the exact build
+of its sources.
+
+**Result:** three alerts fixed (4, 5, 6), three false positives (1, 2, 3) left open for the owner's dismissal. The fixes
+are confirmed by test; CodeQL itself confirms them at its next run on this branch.
