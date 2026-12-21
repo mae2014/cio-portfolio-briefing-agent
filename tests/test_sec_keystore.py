@@ -79,3 +79,43 @@ def test_a_damaged_entry_is_an_error_not_an_empty_key(memory_keychain):
     with pytest.raises(keystore.KeyStoreError):
         keystore.key_bytes({"key": "AAAA"})
 
+
+
+def _chain(monkeypatch, *stores):
+    from keyring.backends.chainer import ChainerBackend
+    monkeypatch.setattr(ChainerBackend, "backends", list(stores))
+    chain = ChainerBackend()
+    monkeypatch.setattr(keyring, "get_keyring", lambda: chain)
+    return chain
+
+
+def test_a_chain_led_by_an_os_keychain_uses_only_that_keychain(monkeypatch):
+    """macOS CI runners make keyring chain several stores. Only the first, an accepted keychain, is ever used: the
+    weaker store behind it is neither written nor read (a value planted there is never returned)."""
+    good, weak = backend("keyring.backends.macOS", "Keyring"), backend("keyrings.alt.file", "PlaintextKeyring")
+    kept, planted = {}, []
+    good.set_password = lambda service, name, value: kept.__setitem__(name, value)
+    good.get_password = lambda service, name: kept.get(name)
+    weak.set_password = lambda *a: planted.append(a)
+    weak.get_password = lambda service, name: '{"key": "planted"}'
+    _chain(monkeypatch, good, weak)
+    assert keystore.store_name() == "keyring.backends.macOS.Keyring"
+    assert keystore.get("kek:" + "b" * 32) is None
+    keystore.put("kek:" + "b" * 32, {"key": "mine"})
+    assert keystore.get("kek:" + "b" * 32) == {"key": "mine"} and planted == []
+
+
+def test_a_chain_led_by_another_store_is_refused_under_that_stores_name(monkeypatch):
+    weak, good = backend("keyrings.alt.file", "PlaintextKeyring"), backend("keyring.backends.macOS", "Keyring")
+    written = []
+    weak.set_password = good.set_password = lambda *a: written.append(a)
+    _chain(monkeypatch, weak, good)
+    with pytest.raises(keystore.KeyStoreError, match="keyrings.alt.file.PlaintextKeyring is not accepted"):
+        keystore.put("kek:" + "c" * 32, {"key": "x"})
+    assert written == []
+
+
+def test_an_empty_chain_is_refused(monkeypatch):
+    _chain(monkeypatch)
+    with pytest.raises(keystore.KeyStoreError, match="chainer.ChainerBackend is not accepted"):
+        keystore.store_name()

@@ -382,19 +382,19 @@ def open_to(archive: Path, dest: BinaryIO, *, entry: dict | None = None, code: b
 def _rewrite(path: Path, block: bytes) -> None:
     """Replace the key block of one archive file. The header and chunks are copied unchanged; atomic replacement."""
     partial = path.with_name(path.name + ".partial")
-    with open(path, "rb") as src:
-        aad, _, _, _ = read_head(src)
-        try:
+    try:
+        with open(path, "rb") as src:
+            aad, _, _, _ = read_head(src)
             with safeio.open_private_new(partial) as out:
                 out.write(aad + len(block).to_bytes(4, "big") + block)
                 while data := src.read(CHUNK):
                     out.write(data)
                 out.flush()
                 safeio.sync_fd(out.fileno())
-            os.replace(partial, path)
-            safeio.fsync_dir(path.parent)
-        finally:
-            partial.unlink(missing_ok=True)
+        os.replace(partial, path)      # after closing the original: Windows refuses to replace a file that is open
+        safeio.fsync_dir(path.parent)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def archives(folder: Path) -> list[Path]:

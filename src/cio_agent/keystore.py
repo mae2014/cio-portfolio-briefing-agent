@@ -2,7 +2,8 @@
 
 Only three stores are accepted, by name: macOS Keychain, Windows Credential Manager and an unlocked Secret Service
 (GNOME Keyring, KWallet through its Secret Service interface). Every other ``keyring`` backend is refused, by name: the
-file and plaintext stores of ``keyrings.alt``, the null and fail backends, a chain of backends, or anything unknown.
+file and plaintext stores of ``keyrings.alt``, the null and fail backends, or anything unknown. When ``keyring`` chains
+several stores, only the first store of the chain is used, and only if it is one of the three (``_first_of_chain``).
 There is no fallback: if no accepted store is available, signing and encrypted backups cannot be used, and nothing is
 written in plain text instead.
 
@@ -37,10 +38,24 @@ def _backend():
     except ImportError as exc:
         raise KeyStoreError("Signing and encrypted backups need the [secure] extra: pip install 'cio-portfolio-briefing-agent[secure]'") from exc
     backend = keyring.get_keyring()
+    backend = _first_of_chain(backend)
     found = (type(backend).__module__, type(backend).__name__)
     if found not in ACCEPTED:
         raise KeyStoreError(f"The key store {found[0]}.{found[1]} is not accepted: keys are kept only in the macOS Keychain, "
                             "Windows Credential Manager or an unlocked Secret Service. Nothing was written.")
+    return backend
+
+
+def _first_of_chain(backend):
+    """When several stores are available, ``keyring`` picks its chain, which writes to the first store that accepts and
+    reads from every store in turn (macOS CI runners do this). The chain itself is never used: only its first store,
+    by priority, and only if that store is accepted. The other stores are never read or written, so a value planted in
+    a weaker store is never returned. A chain led by a store that is not accepted is refused under that store's name."""
+    from keyring.backends.chainer import ChainerBackend
+    if isinstance(backend, ChainerBackend):
+        chained = list(backend.backends)
+        if chained:
+            return chained[0]
     return backend
 
 

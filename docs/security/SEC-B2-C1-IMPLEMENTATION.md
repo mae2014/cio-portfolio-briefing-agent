@@ -12,7 +12,7 @@ yet: an independent cryptographic review (C-D6), and recovery tests on every pla
 
 | Owner decision | Implemented as | Where |
 | --- | --- | --- |
-| B-D1 `KEYCHAIN` | Ed25519 keys created in the signer's own OS keychain. Only the macOS Keychain, Windows Credential Manager and Secret Service are accepted, by name. Every other store is refused, with no fallback | `keystore.py` |
+| B-D1 `KEYCHAIN` | Ed25519 keys created in the signer's own OS keychain. Only the macOS Keychain, Windows Credential Manager and Secret Service are accepted, by name. Every other store is refused, with no fallback. When `keyring` chains several stores (as on macOS and Windows CI runners), only the first store of the chain is used, and only if it is one of the three; the others are never read or written | `keystore.py` |
 | B-D2 quorum 1 | GENESIS writes quorum 1. A proposal is always required, one REJECT closes the item, only a PROPOSER may ESCALATE or DEFER (confirmed by test) | `reviewers.decide` |
 | B-D3 first OWNER | The GENESIS request takes the owner's enrolment. `signing submit` prints the GENESIS fingerprint for the minutes; `signing status --anchor` checks it | `signing.py` |
 | B-D4 one way, opt-in, after a backup | GENESIS is refused unless every journal verifies and a backup has just been written. After it, the API refuses self-declared decisions (409 `SIGNED_ONLY`); the page says how decisions are signed | `server._backup_before_signing`, `_post_decision` |
@@ -119,6 +119,13 @@ findings are open (§5).
 | --- | --- | --- |
 | F-01 HIGH: a reviewer-register line prepared before a decision and submitted after it kept its earlier date; the review's decision register then failed verification for good | Submitting a register line is refused (`Moved`, nothing written) when any signed decision is dated after it: the signer makes the request again. A signed decision now holds the register's lock from its check to its write (always the workspace, then the review), so no register line slips in between | `test_a_register_line_prepared_before_a_decision_is_refused_after_it_and_nothing_breaks`, `test_a_register_line_cannot_slip_in_between_a_decisions_check_and_its_write` |
 | F-02 HIGH: `new-code` re-wrapped the same workspace key, so an exposed code plus an older archive gave the key of every later archive | `new-code` creates a new workspace key (version + 1) wrapped under the new code, re-wraps the archives in the backup folder, then forgets the previous key. An interruption leaves both keys usable; `vault.finish` (run first by `new-code`) completes it | `test_a_new_code_also_replaces_the_workspace_key_so_an_exposed_code_opens_nothing_newer`, `test_an_interrupted_new_code_leaves_every_archive_openable` |
+
+**Found by CI on other platforms (first CI run of this branch, commit `eb436d5`), also corrected:**
+- Windows: re-wrapping an archive (rotation, new code) replaced the file while it was still open, which Windows refuses
+  (`PermissionError`, 2 tests). The original is now closed before the replacement (`vault._rewrite`).
+- macOS and Windows runners: `keyring` returned its chain of stores, which the allow-list refused by name, so the real
+  keychain test failed. Only the chain's first store is now used, if accepted (`keystore._first_of_chain`); three tests
+  cover a chain led by a keychain, a chain led by a plaintext store (refused, nothing written) and an empty chain.
 
 The review's attack scripts for both findings now fail with the intended refusals; its ten other attacks still succeed.
 The existing test `test_a_new_code_replaces_the_old_one_for_the_archives_it_rewraps` passes unchanged.

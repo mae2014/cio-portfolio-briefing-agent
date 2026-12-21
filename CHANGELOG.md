@@ -17,6 +17,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Corrections after the independent review: a reviewer-register line dated before a written decision is refused (it
   used to break that review's register for good), and a signed decision holds the register's lock until written (F-01).
   `new-code` now also replaces the workspace key, so an exposed code opens no later archive (F-02).
+- Found by CI on Windows and macOS: re-wrapping an archive failed on Windows (file replaced while open), and the real
+  keychain was refused when `keyring` chained several stores. Both corrected; only the chain's first store is used, and
+  only if it is an accepted OS keychain.
 - Before release: independent cryptographic review, and recovery tests on every platform.
 
 ### Security
