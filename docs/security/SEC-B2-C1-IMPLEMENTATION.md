@@ -77,7 +77,9 @@ is deleted in every case. It holds plain data for the time of the restore: full-
 **Recovery and rotation.** `encryption setup` shows the code once and stores nothing until the code is typed back.
 `verify-recovery --archive` opens an archive with the code alone, restores it into a temporary folder, verifies every
 journal, then deletes it. `rotate` requires the code and rewrites only key blocks; the data is not re-encrypted. `new-code`
-re-wraps the current key under a new code. `adopt` puts the key back into a new computer's keychain from an archive and
+replaces the workspace key together with the code (independent review F-02, §4.1): the old code then opens no archive
+written afterwards. Archives in the backup folder are re-wrapped; copies elsewhere still open with the old code and must be
+treated as exposed. An interrupted `rotate` or `new-code` keeps both keys until finished; `new-code` finishes it first. `adopt` puts the key back into a new computer's keychain from an archive and
 the code.
 
 **Deviation for owner review (C-D1).** The architecture describes a code of 24 words. Implemented: 56 characters in
@@ -107,6 +109,22 @@ macOS arm64, Python 3.12.8, 21 December 2026, API credentials removed from the e
 | Full suite, four parallel parts | 1,815 passed, 1 skipped, 1 xfailed (`test_backup_is_encrypted`, see §2), **1 failed**: `test_decisions_ui.py::test_record_reload_find_again_and_correct` ("execution context was destroyed", a browser navigation race under parallel load). It also failed in the pre-push `make check` (1,817 passed, 1 failed), which refused the push. Cause, already present on the base: a second opening changed only the URL fragment, so the page reloaded itself while the test read it. Fixed in the test helper `open_overview` (plumbing: it now opens a blank page first); no product change, no assertion changed |
 | ruff, bandit (`-ll`) | Clean |
 
+### 4.1 Independent review and corrections
+
+An independent adversarial review (`cio-security-review/sec-b2-c1/INDEPENDENT-REVIEW.md`, outside the repository) found
+no CRITICAL and two HIGH findings, both demonstrated by attack scripts. Both are corrected on this branch; the other
+findings are open (§5).
+
+| Finding | Correction | Regression tests |
+| --- | --- | --- |
+| F-01 HIGH: a reviewer-register line prepared before a decision and submitted after it kept its earlier date; the review's decision register then failed verification for good | Submitting a register line is refused (`Moved`, nothing written) when any signed decision is dated after it: the signer makes the request again. A signed decision now holds the register's lock from its check to its write (always the workspace, then the review), so no register line slips in between | `test_a_register_line_prepared_before_a_decision_is_refused_after_it_and_nothing_breaks`, `test_a_register_line_cannot_slip_in_between_a_decisions_check_and_its_write` |
+| F-02 HIGH: `new-code` re-wrapped the same workspace key, so an exposed code plus an older archive gave the key of every later archive | `new-code` creates a new workspace key (version + 1) wrapped under the new code, re-wraps the archives in the backup folder, then forgets the previous key. An interruption leaves both keys usable; `vault.finish` (run first by `new-code`) completes it | `test_a_new_code_also_replaces_the_workspace_key_so_an_exposed_code_opens_nothing_newer`, `test_an_interrupted_new_code_leaves_every_archive_openable` |
+
+The review's attack scripts for both findings now fail with the intended refusals; its ten other attacks still succeed.
+The existing test `test_a_new_code_replaces_the_old_one_for_the_archives_it_rewraps` passes unchanged.
+After the corrections: 1,822 passed, 3 skipped, 1 xfailed (four parallel parts plus `contract/tests`); ruff and bandit
+clean.
+
 ## 5. What this does not resolve
 The following are **not** resolved and must not be described as resolved:
 
@@ -120,6 +138,9 @@ The following are **not** resolved and must not be described as resolved:
   (LIM-01).
 - There has been no independent penetration test and no independent cryptographic review.
 - There is no SOC 2 attestation.
+- Open findings of the independent review: F-03 (decision times chosen by the signer), F-04 (reviewed content not
+  covered by the signature), F-05 (signing state can be undone outside the API), F-06 (encryption state held by a marker
+  inside the workspace), F-07 (OS account self-declared), and the LOW items. They need owner decisions.
 
 ## 6. Before release
 1. Independent cryptographic review, with the reviewer named (C-D6).

@@ -3,6 +3,7 @@ in-memory keychain only. The live workspace is not encrypted (stage 2 is not aut
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import io
@@ -20,7 +21,7 @@ import keychain_helpers  # noqa: E402
 from workspace_helpers import files, workspace  # noqa: E402
 
 from cio_agent import backup as bk  # noqa: E402
-from cio_agent import encryption, signing, vault  # noqa: E402
+from cio_agent import encryption, keystore, signing, vault  # noqa: E402
 from cio_agent.server import _backup, main  # noqa: E402
 
 memory_keychain = keychain_helpers.memory_keychain
@@ -335,3 +336,50 @@ def test_stage_two_is_not_active_the_live_workspace_stays_as_it_is(office):
     before = files(office["ws"])
     _backup(office["ws"], None)
     assert files(office["ws"]) == before and SECRET in b"".join(before.values())
+
+
+def test_a_new_code_also_replaces_the_workspace_key_so_an_exposed_code_opens_nothing_newer(office, tmp_path):
+    """Independent review F-02: new-code used to re-wrap the same workspace key. The exposed code and any older copy then
+    gave that key, which opened every archive written afterwards. The key is now replaced with the code."""
+    from cryptography.hazmat.primitives.keywrap import aes_key_unwrap
+    first = _backup(office["ws"], None)
+    stolen = tmp_path / "old-copy.cioenc"
+    stolen.write_bytes(first.read_bytes())
+    before = vault.current_key(office["id"])
+    text, entry = vault.prepare_new_code(office["id"])
+    assert vault.current_key(office["id"]) == before                   # nothing stored before the code is confirmed
+    vault.commit_new_code(office["id"], first.parent, entry)
+    after = vault.current_key(office["id"])
+    assert after["version"] == before["version"] + 1 and after["kek"] != before["kek"] and "previous" not in after
+    later = tmp_path / "later"
+    later.mkdir()
+    newer = _backup(office["ws"], later)
+    with open(stolen, "rb") as s:
+        _, _, _, block = vault.read_head(s)
+    old_kek = aes_key_unwrap(vault.recovery_key(office["code"], office["id"]), base64.b64decode(block["wrappedKek"]))
+    with pytest.raises(vault.VaultError):
+        vault.open_to(newer, io.BytesIO(), entry={"version": before["version"], "kek": keystore.b64(old_kek),
+                                                  "recovery": after["recovery"]})
+    for n, archive in enumerate((first, newer)):                       # the new code opens both
+        bk.restore(archive, tmp_path / f"by-code-{n}", opener=by_code(vault.parse_code(text)))
+    bk.restore(stolen, tmp_path / "old-copy", opener=by_code(office["code"]))   # copies elsewhere: the old code, as listed
+
+
+def test_an_interrupted_new_code_leaves_every_archive_openable(office, tmp_path, monkeypatch):
+    archive = _backup(office["ws"], None)
+    text, entry = vault.prepare_new_code(office["id"])
+    real = vault._rewrite
+    monkeypatch.setattr(vault, "_rewrite", lambda *a, **k: (_ for _ in ()).throw(OSError("disk removed")))
+    with pytest.raises(OSError):
+        vault.commit_new_code(office["id"], archive.parent, entry)
+    held = vault.current_key(office["id"])
+    assert held["previous"]["version"] == held["version"] - 1           # both keys kept until every archive is re-wrapped
+    bk.restore(archive, tmp_path / "a", opener=by_key(office["id"]))
+    bk.restore(archive, tmp_path / "b", opener=by_code(office["code"]))
+    with pytest.raises(vault.VaultError, match="interrupted"):
+        vault.prepare_new_code(office["id"])                            # no third key on top of an unfinished change
+    monkeypatch.setattr(vault, "_rewrite", real)
+    assert vault.finish(office["id"], archive.parent)["rewritten"] == [archive]
+    assert not vault.interrupted(office["id"])
+    bk.restore(archive, tmp_path / "c", opener=by_key(office["id"]))
+    bk.restore(archive, tmp_path / "d", opener=by_code(vault.parse_code(text)))

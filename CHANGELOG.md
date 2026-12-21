@@ -14,6 +14,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   unavailable, no backup is written, and no plaintext copy is written instead. The live workspace is not encrypted
   (stage 2 is not authorised).
 - New optional extra `[secure]`: `cryptography` and `keyring`, hash-locked. Insecure key stores are refused by name.
+- Corrections after the independent review: a reviewer-register line dated before a written decision is refused (it
+  used to break that review's register for good), and a signed decision holds the register's lock until written (F-01).
+  `new-code` now also replaces the workspace key, so an exposed code opens no later archive (F-02).
 - Before release: independent cryptographic review, and recovery tests on every platform.
 
 ### Security

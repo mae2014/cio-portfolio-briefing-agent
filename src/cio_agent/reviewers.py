@@ -574,6 +574,22 @@ def prepare_decision(review: Path, register: dict, item_ids: set[str], signer: s
             "decisions": {"count": state["count"], "head": state["head"]}}
 
 
+def _last_signed_decision(workspace: Path) -> datetime | None:
+    """The latest time of a signed line in any review of this workspace (read under the register's lock: every signed
+    decision is written while that lock is held, see ``submit``). Damaged lines are left to verification."""
+    latest = None
+    for path in sorted((Path(workspace) / "reviews").glob(f"*/{decisions.FILENAME}")):
+        for raw in path.read_bytes().splitlines():
+            try:
+                record = json.loads(raw)
+                when = _time(record["recordedAt"]) if isinstance(record, dict) and "signature" in record else None
+            except (ValueError, KeyError, TypeError):
+                continue
+            if when is not None and (latest is None or when > latest):
+                latest = when
+    return latest
+
+
 def _request(value: object) -> dict:
     if (not isinstance(value, dict) or value.get("format") != REQUEST or value.get("version") != 1
             or value.get("purpose") not in ("reviewer", "decision") or not isinstance(value.get("record"), dict)
@@ -619,8 +635,13 @@ def submit(workspace: Path, answer: dict, item_ids: Callable[[str], set[str]] | 
         if answer["scope"] != "-":
             raise Refused("BAD_REQUEST", "a register request has no review")
         replay = _RegisterReplay(verify)
+
+        def no_decision_since() -> None:     # F-01: a line dated before a written decision would break its review
+            last = _last_signed_decision(workspace)
+            if last is not None and last > when:
+                raise ledger.Moved("A decision was recorded after this request was made: make the request again")
         try:     # the workspace id is in the signed bytes: a line signed for another workspace fails its signature
-            return ledger.append_prepared(workspace / FILENAME, record, replay.check)
+            return ledger.append_prepared(workspace / FILENAME, record, replay.check, no_decision_since)
         except ledger.ChainError:
             raise
         except ValueError as exc:
@@ -639,8 +660,9 @@ def submit(workspace: Path, answer: dict, item_ids: Callable[[str], set[str]] | 
         if record.get("register") != {"seq": latest["count"], "head": latest["head"]}:
             raise ledger.Moved("The reviewer register changed since this request was made: make the request again")
     replay = _Replay(register, review.name, item_ids(review.name), verify)
-    try:
-        return ledger.append_prepared(review / decisions.FILENAME, record, replay.check, unchanged)
+    try:    # the register's lock first, then the review's: no register line can be written between check and write
+        with ledger.exclusive(workspace):
+            return ledger.append_prepared(review / decisions.FILENAME, record, replay.check, unchanged)
     except ledger.LedgerFull as exc:
         raise Refused("FULL", "The decision register has reached its size limit") from exc
     except ledger.ChainError:

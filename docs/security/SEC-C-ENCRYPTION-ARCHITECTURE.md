@@ -57,7 +57,7 @@ magic "CIOENC2" · header · key block · chunk 1 · chunk 2 · … · final chu
 | Lost | Consequence |
 | --- | --- |
 | Computer or keychain | Restore elsewhere with the code |
-| Code | New code issued from the keychain; archives already written keep the old code until re-wrapped |
+| Code | New code issued together with a new workspace key (independent review F-02: re-wrapping the same key under a new code does not revoke an exposed code); archives in the backup folder are re-wrapped, copies elsewhere keep the old code and are treated as exposed |
 | **Both** | **Encrypted archives are permanently unreadable** |
 
 ## 5. Rotation and compromise

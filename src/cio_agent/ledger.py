@@ -29,7 +29,7 @@ try:
 except ImportError:  # Windows: one server per workspace is assumed (the in-process lock still applies)
     fcntl = None
 
-_lock = threading.Lock()
+_lock = threading.RLock()     # re-entrant: a signed decision holds the register's folder, then its own
 
 
 class ChainError(RuntimeError):
@@ -53,6 +53,12 @@ def _exclusive(folder: Path):
             yield
         finally:
             os.close(fd)
+
+
+def exclusive(folder: Path):
+    """Hold ``folder``'s writer lock around several steps (cio_agent.reviewers: the register while a decision is written).
+    Always the workspace before a review, never the reverse."""
+    return _exclusive(folder)
 
 
 def verify_bytes(raw: bytes, check: Check, expected_head: str | None = None) -> dict:

@@ -437,20 +437,50 @@ def rotate(workspace_id: str, folder: Path, code: bytes) -> dict:
 
 
 def prepare_new_code(workspace_id: str) -> tuple[str, dict]:
-    """A new recovery code for the key in the keychain (the old code is lost or exposed). Nothing is stored yet."""
+    """A new recovery code **and a new workspace key** (the old code is lost or exposed). Re-wrapping the same key would
+    not help: the exposed code and any older archive give that key, which would open every later archive (independent
+    review F-02). Nothing is stored yet: the code is shown and typed back first, then commit_new_code."""
     _, _, _, _, wrap, *_ = _crypto()
     entry = current_key(workspace_id)
+    if isinstance(entry.get("previous"), dict):
+        raise VaultError("A change of key was interrupted: finish it first (cio-control encryption new-code does)")
     code, raw = new_code()
-    return code, {**entry, "recovery": keystore.b64(wrap(recovery_key(raw, workspace_id), keystore.key_bytes(entry, "kek")))}
+    kek = secrets.token_bytes(32)
+    return code, {"version": entry["version"] + 1, "kek": keystore.b64(kek),
+                  "recovery": keystore.b64(wrap(recovery_key(raw, workspace_id), kek)),
+                  "previous": {"version": entry["version"], "kek": entry["kek"]}}
 
 
 def commit_new_code(workspace_id: str, folder: Path, entry: dict) -> dict:
-    """Store the new wrapped key, then re-wrap the archives of the current key version in ``folder``. Archives written
-    with an older key version, and copies elsewhere, still need the old code: they are listed."""
+    """Store the new key with the previous one, re-wrap every archive of the previous key version in ``folder`` under
+    the new key and code, then forget the previous key. An interruption leaves both keys usable. Archives of older key
+    versions, and copies elsewhere, still need the old code: they are listed. Data is never re-encrypted."""
+    if not isinstance(entry.get("previous"), dict) or entry["version"] != entry["previous"]["version"] + 1:
+        raise VaultError("Not a prepared new code")
+    held = current_key(workspace_id)
+    if held["version"] != entry["previous"]["version"] or held["kek"] != entry["previous"]["kek"]:
+        raise VaultError("The workspace key changed since this code was prepared: prepare a new code again")
     keystore.put(kek_name(workspace_id), entry, replace=True)
-    kek = keystore.key_bytes(entry, "kek")
-    return _rewrap_all(folder, workspace_id, entry, lambda aad, header, block: _dek(aad, header, block, entry, None),
-                       kek, entry["version"])
+    result = _rewrap_all(folder, workspace_id, entry, lambda aad, header, block: _dek(aad, header, block, entry, None),
+                         keystore.key_bytes(entry, "kek"), entry["version"])
+    keystore.put(kek_name(workspace_id), {k: v for k, v in entry.items() if k != "previous"}, replace=True)
+    return {**result, "version": entry["version"]}
+
+
+def interrupted(workspace_id: str) -> bool:
+    """True while the keychain still holds the previous key of an interrupted rotation or new code."""
+    return isinstance(current_key(workspace_id).get("previous"), dict)
+
+
+def finish(workspace_id: str, folder: Path) -> dict:
+    """Finish an interrupted rotation or new code: re-wrap what is left in ``folder``, then forget the previous key."""
+    entry = current_key(workspace_id)
+    if not isinstance(entry.get("previous"), dict):
+        return {"rewritten": [], "skipped": [], "version": entry["version"]}
+    result = _rewrap_all(folder, workspace_id, entry, lambda aad, header, block: _dek(aad, header, block, entry, None),
+                         keystore.key_bytes(entry, "kek"), entry["version"])
+    keystore.put(kek_name(workspace_id), {k: v for k, v in entry.items() if k != "previous"}, replace=True)
+    return {**result, "version": entry["version"]}
 
 
 def adopt(workspace: Path, workspace_id: str, archive: Path, code: bytes) -> dict:

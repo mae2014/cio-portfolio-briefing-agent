@@ -6,7 +6,7 @@
 - ``verify-recovery``: checks a recovery code, and with ``--archive`` opens that archive with the code alone and
   verifies every journal in it. Changes nothing. Required once at set-up, then twice a year (the recovery drill).
 - ``rotate``: a new workspace key; the key block of every archive in the backup folder is rewritten.
-- ``new-code``: a new recovery code, when the old one is lost or exposed.
+- ``new-code``: a new recovery code and a new workspace key, when the old code is lost or exposed.
 - ``adopt ARCHIVE``: on a new computer, put the workspace key back into this keychain from an archive and the code.
 - ``status``: the key store, the key version, and every archive in the backup folder, encrypted or not.
 """
@@ -103,10 +103,16 @@ def main(argv: list[str], default_workspace: Path, read=getpass.getpass, out=pri
             out(f"Key version {result['version']}. Copies made earlier elsewhere still open with the old key and the code.")
         elif args.action == "new-code":
             ws_id = _required(workspace)
+            if vault.interrupted(ws_id):
+                _report(vault.finish(ws_id, backups), out)
+                out("An interrupted change of key was finished first.")
             code, entry = vault.prepare_new_code(ws_id)
             _show_and_confirm(code, read, out)
-            _report(vault.commit_new_code(ws_id, backups, entry), out)
-            out("Archives listed as skipped, and copies elsewhere, still need the previous code.")
+            result = vault.commit_new_code(ws_id, backups, entry)
+            _report(result, out)
+            out(f"Key version {result['version']}: the workspace key was replaced with the code, so the old code opens no "
+                "archive written from now on. Archives listed as skipped, and copies elsewhere, still open with the "
+                "previous code: treat them as exposed.")
         elif args.action == "adopt":
             ws_id = workspace_id(workspace)
             vault.adopt(workspace, ws_id, args.archive, _code(read=read))

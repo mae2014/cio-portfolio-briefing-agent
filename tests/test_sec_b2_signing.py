@@ -306,3 +306,62 @@ def test_a_register_line_signed_for_another_workspace_is_refused(office, tmp_pat
     with pytest.raises(reviewers.Refused) as why:
         office.submit({**answer, "workspaceId": office.id})
     assert why.value.code == "BAD_SIGNATURE" and lines(office.ws / reviewers.FILENAME) == before
+
+
+# ---------- F-01 (independent review): a register line held back while decisions were written ----------
+
+def _minutes(start: datetime, n: float) -> datetime:
+    return start + timedelta(minutes=n)
+
+
+def test_a_register_line_prepared_before_a_decision_is_refused_after_it_and_nothing_breaks(office):
+    """Independent review F-01: a revocation prepared at T0, signed, then submitted after a decision written at T11,
+    used to be written with its T0 date and leave that review's decision register failing verification for good."""
+    start = datetime.now(timezone.utc).replace(microsecond=0)
+    late = office.sign(office.request("revoke", "abe", "--reason", "left", "--by", "ada", now=start), now=start)
+    decision = office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam",
+                              now=_minutes(start, 10))
+    office.submit(office.sign(decision, now=_minutes(start, 10)), now=_minutes(start, 11))
+    register = office.ws / reviewers.FILENAME
+    before = lines(register)
+    with pytest.raises(ledger.Moved, match="decision was recorded after this request"):
+        office.submit(late, now=_minutes(start, 20))
+    assert lines(register) == before                                   # nothing written
+    assert check_workspace(office.ws)["ok"]
+    again = office.request("revoke", "abe", "--reason", "left", "--by", "ada", now=_minutes(start, 21))
+    office.submit(office.sign(again, now=_minutes(start, 21)), now=_minutes(start, 22))
+    assert check_workspace(office.ws)["ok"]
+    assert office.decisions(office.review)["ok"]
+
+
+def test_a_register_line_cannot_slip_in_between_a_decisions_check_and_its_write(office, monkeypatch):
+    """The decision and the register are separate files with separate locks. A decision now holds the register's lock
+    from its check to its write, so a register line submitted meanwhile waits, then sees the decision and is refused."""
+    start = datetime.now(timezone.utc).replace(microsecond=0)
+    late = office.sign(office.request("revoke", "abe", "--reason", "left", "--by", "ada", now=start), now=start)
+    decision = office.sign(office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x",
+                                          "--by", "pam", now=_minutes(start, 10)), now=_minutes(start, 10))
+    outcome: list[object] = []
+    inside, real = threading.Event(), ledger._write
+
+    def register_line() -> None:
+        try:
+            outcome.append(reviewers.submit(office.ws, late, now=_minutes(start, 11)))
+        except Exception as exc:                                       # noqa: BLE001 - the refusal is the result
+            outcome.append(exc)
+
+    def write_slowly(path, *args, **kwargs):
+        if path.name == decisions.FILENAME and not inside.is_set() and threading.current_thread() is threading.main_thread():
+            inside.set()                                               # the decision is checked, not yet written
+            other = threading.Thread(target=register_line)
+            other.start()
+            other.join(0.5)
+            assert other.is_alive(), "the register line was not kept waiting"
+            outcome.append(other)
+        return real(path, *args, **kwargs)
+    monkeypatch.setattr(ledger, "_write", write_slowly)
+    office.submit(decision, now=_minutes(start, 11))
+    monkeypatch.setattr(ledger, "_write", real)
+    outcome[0].join(10)
+    assert isinstance(outcome[1], ledger.Moved)
+    assert check_workspace(office.ws)["ok"]
