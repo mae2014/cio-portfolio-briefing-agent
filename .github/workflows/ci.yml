@@ -62,3 +62,4 @@ jobs:
       - run: python -m pytest -p no:cacheprovider tests/test_sec_keystore.py tests/test_sec_b2_signing.py tests/test_sec_c_backups.py tests/test_sec_real_keychain.py
         env:
           CIO_REAL_KEYCHAIN: ${{ matrix.os != 'ubuntu-latest' && '1' || '' }}
+          CIO_EXPECT_NO_KEYCHAIN: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}

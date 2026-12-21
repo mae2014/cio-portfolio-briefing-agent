@@ -1,5 +1,5 @@
-"""The real OS keychain (SEC-C §9: "real keychain exercised on macOS and Windows CI"). Runs only with
-CIO_REAL_KEYCHAIN=1, set by CI on macOS and Windows runners. It writes entries under a random workspace id and deletes
+"""The real OS keychain (SEC-C §9: "real keychain exercised on macOS and Windows CI"). The first test runs only with
+CIO_REAL_KEYCHAIN=1, set by CI on macOS and Windows runners; the second only with CIO_EXPECT_NO_KEYCHAIN=1, on Linux CI. It writes entries under a random workspace id and deletes
 them at the end, success or failure; nothing else in the keychain is read or changed."""
 
 from __future__ import annotations
@@ -9,7 +9,6 @@ import secrets
 
 import pytest
 
-pytestmark = pytest.mark.skipif(os.environ.get("CIO_REAL_KEYCHAIN") != "1", reason="real keychain: CI on macOS and Windows only")
 pytest.importorskip("cryptography")
 pytest.importorskip("keyring")
 
@@ -17,6 +16,7 @@ from cio_agent import backup as bk  # noqa: E402
 from cio_agent import keystore, reviewers, vault  # noqa: E402
 
 
+@pytest.mark.skipif(os.environ.get("CIO_REAL_KEYCHAIN") != "1", reason="real keychain: CI on macOS and Windows only")
 def test_signing_and_an_encrypted_backup_through_the_real_keychain(tmp_path):
     ws_id = secrets.token_hex(16)
     names = [keystore.signing_name(ws_id, "ci-reviewer"), vault.kek_name(ws_id)]
@@ -39,3 +39,16 @@ def test_signing_and_an_encrypted_backup_through_the_real_keychain(tmp_path):
         for name in names:
             keystore.delete(name)
     assert all(keystore.get(name) is None for name in names)
+
+
+@pytest.mark.skipif(os.environ.get("CIO_EXPECT_NO_KEYCHAIN") != "1", reason="CI on Linux without Secret Service only")
+def test_without_an_os_keychain_the_real_default_store_is_refused_by_name(tmp_path):
+    """The Linux CI runner has no Secret Service: whatever keyring picks there must be refused, and nothing written."""
+    with pytest.raises(keystore.KeyStoreError, match="is not accepted") as why:
+        keystore.store_name()
+    print("Refused:", why.value)
+    workspace = tmp_path / "ws"
+    workspace.mkdir()
+    with pytest.raises(keystore.KeyStoreError):
+        vault.commit_setup(workspace, secrets.token_hex(16), vault.prepare_setup(secrets.token_hex(16))[1])
+    assert not (workspace / vault.MARKER).exists()

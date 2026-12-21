@@ -115,11 +115,13 @@ def test_guide_opens_at_once_after_the_first_review_and_never_on_a_reopened_one(
     page.wait_for_selector("#prep", timeout=20000)
     assert page.evaluate("TOUR.open && document.querySelector('#scrim').classList.contains('open')")   # at once, no timer
     page.keyboard.press("Escape")
+    page.goto("about:blank")         # a real reopening: a fragment-only change makes the page reload itself later
     page.goto(live_session.url(port, "/"))
     page.wait_for_selector("#prep", timeout=20000)
     page.wait_for_timeout(1500)
     assert not page.evaluate("TOUR.open || document.querySelector('#scrim').classList.contains('open')")
     page.evaluate("localStorage.removeItem('cio.tour.v1')")
+    page.goto("about:blank")
     page.goto(live_session.url(port, "/"))
     page.wait_for_selector("#prep", timeout=20000)
     page.wait_for_timeout(1500)
