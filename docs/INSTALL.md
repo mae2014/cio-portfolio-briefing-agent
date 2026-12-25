@@ -201,6 +201,15 @@ l’ancien est conservé à côté, jamais supprimé. `cio-control verify` véri
 concernée en cas d’altération ; la même vérification a lieu à chaque ouverture (bandeau rouge, les autres revues
 restent lisibles).
 
+**Sauvegardes chiffrées et décisions signées (option, version non publiée).** Installez l’option `[secure]`
+(`pip install -e '.[secure]'`). `cio-control encryption setup` chiffre ensuite chaque sauvegarde de cet espace. La clé
+reste dans le trousseau du système, et un code de récupération s’affiche une seule fois. Gardez ce code hors de cet
+ordinateur, à un endroit connu de deux personnes de l’institution. Systelia ne peut pas le retrouver. Sans la clé, aucune
+sauvegarde n’est écrite, et jamais en clair à la place. Faites l’exercice de récupération une fois, puis deux fois par an :
+`cio-control encryption verify-recovery --archive <archive>`. `cio-control signing …` fait signer chaque décision par
+la personne, sur son propre compte (voir `docs/security/SEC-B2-C1-IMPLEMENTATION.md`). L’espace de travail lui-même
+n’est pas chiffré : le chiffrement complet du disque reste nécessaire.
+
 Chaque fichier de l’espace de travail est créé lisible par vous seul (0600 / 0700 ; sous Windows : vous, SYSTEM et
 Administrateurs). Une revue est enregistrée entièrement ou pas du tout ; une sauvegarde interrompue reste dans
 `reviews/.incoming-…`, signalée par `cio-control verify`, jamais supprimée automatiquement. Un espace créé par une

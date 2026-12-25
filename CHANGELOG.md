@@ -4,6 +4,33 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security (branch `sec/b2-c1`; not released)
+- SEC-B2 activated (owner decisions B-D1 to B-D6): reviewers sign decisions with their own key in their own OS keychain,
+  through signed envelopes (`cio-control signing`). Each envelope has an expiry, a nonce, and a binding to the exact
+  line, review and reviewer-register state. Enrolment needs proof of key possession, and shared OS accounts are refused.
+  The switch is one way, after a backup. After it, self-declared decisions are refused.
+- SEC-C stage 1: opt-in encrypted backups (`cio-control encryption`). AES-256-GCM in 1 MiB chunks, data keys wrapped by a
+  keychain key, and a recovery code held by the institution. Recovery drill and rotation included. If the key is
+  unavailable, no backup is written, and no plaintext copy is written instead. The live workspace is not encrypted
+  (stage 2 is not authorised).
+- New optional extra `[secure]`: `cryptography` and `keyring`, hash-locked. Insecure key stores are refused by name.
+- Corrections after the independent review: a reviewer-register line dated before a written decision is refused (it
+  used to break that review's register for good), and a signed decision holds the register's lock until written (F-01).
+  `new-code` now also replaces the workspace key, so an exposed code opens no later archive (F-02).
+- Found by CI on Windows and macOS: re-wrapping an archive failed on Windows (file replaced while open), and the real
+  keychain was refused when `keyring` chained several stores. Both corrected; only the chain's first store is used, and
+  only if it is an accepted OS keychain.
+- Lot A-S1 (owner decisions of 22 Dec 2026): a signed decision now covers the exact saved review and the item decided;
+  any later change to `run_output.json` voids the review's signed decisions, and the signer reads the item and checks it
+  before signing (F-04). Distinct OS accounts are reported as declared separation (`DECLARED_SEPARATE`), not enforced
+  (F-07). A key store is accepted by class identity, not by name (F-09).
+- Lot A-S2: a signed workspace stays signed when its reviewer register is deleted or replaced, and refuses
+  self-declared lines from GENESIS on (F-05); a missing encryption marker stops backups instead of turning them plain,
+  `cio-control encryption repair-marker` restores it, and a restore keeps the encryption marker, the signed state and the
+  newer reviewer register (F-06); a revocation seals each review's decision register, so a stolen key's later lines are
+  refused whatever date they give (F-03, with limits stated in the implementation record).
+- Before release: independent cryptographic review, and recovery tests on every platform.
+
 ### Security
 - Reviewer identity, roles and separation of duties (Package B2; SEC-008) are prepared in `cio_agent.reviewers` and
   **not active**: nothing calls the module, no format and no dependency changes. Decisions stay SELF_DECLARED until the

@@ -61,7 +61,9 @@ function decHistoryHtml(item) {
   if (!list.length) return `<p class="mut dec-none">${tr('ui.no_decision_recorded')}</p>`;
   return `<div class="trail dec-trail">${[...list].reverse().map(d => `<div class="tev" data-dec-seq="${d.seq}"><span class="p"></span><div>
     <div class="h"><b>${DECISION_LABEL[d.decision]}${cur && cur.seq === d.seq ? ` · ${tr('ui.in_force')}` : decOk() ? ` · ${tr('ui.replaced')}` : ''}</b><span class="mut3">${decTime(d.recordedAt)}</span></div>
-    <div class="w"><span data-quote>${esc(d.author)}</span> <span class="mut3">(${tr('ui.name_given_by_the_person')})</span></div>
+    <div class="w">${d.authorStatus === 'SIGNED'
+      ? `<span data-quote>${esc((DEC.data.signers || {})[d.signer] || d.signer)}</span> <span class="mut3">(${tr('ui.signed_with_their_key')})</span>`
+      : `<span data-quote>${esc(d.author)}</span> <span class="mut3">(${tr('ui.name_given_by_the_person')})</span>`}</div>
     ${d.comment ? `<div class="w dec-comment" data-quote>${esc(d.comment)}</div>` : ''}</div></div>`).join('')}</div>`;
 }
 function decPanel(item) {
@@ -70,7 +72,7 @@ function decPanel(item) {
   if (!DEC.data) return `<p class="note">${tr('ui.loading')}</p>`;
   const d = DEC.drafts[item] || {}, author = d.author ?? DEC.author, dec = d.decision || '', need = !!dec && dec !== 'APPROVE';
   const off = DEC.saving ? 'disabled' : '';
-  const form = !decOk() ? decAlert() : `<form class="dec-form" data-dec-form="${esc(item)}" autocomplete="off">
+  const form = !decOk() ? decAlert() : DEC.data.signedOnly ? `<p class="note dec-signed">${tr('ui.decisions_here_are_signed')}</p>` : `<form class="dec-form" data-dec-form="${esc(item)}" autocomplete="off">
       <label class="su-field"><span>${tr('ui.decision')}</span><select name="decision" required ${off}><option value="">${tr('ui.choose')}</option>${Object.entries(DECISION_LABEL).map(([k, l]) => `<option value="${k}" ${k === dec ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="su-field"><span>${tr('ui.your_name')}</span><input name="author" maxlength="120" required value="${esc(author)}" ${off}></label>
       <label class="su-field dec-wide"><span data-dec-clabel>${need ? tr('ui.comment_required') : tr('ui.comment_required_except_to_approve')}</span><textarea name="comment" rows="3" maxlength="2000" ${need ? 'required' : ''} ${off}>${esc(d.comment || '')}</textarea></label>

@@ -42,7 +42,7 @@ def test_every_locked_package_carries_hashes():
 
 def test_every_declared_requirement_is_locked():
     locked = {name for name, _ in _lock()}
-    for source in ("requirements.txt", "requirements-llm.txt"):
+    for source in ("requirements.txt", "requirements-llm.txt", "requirements-secure.txt"):
         for line in (ROOT / source).read_text(encoding="utf-8").splitlines():
             line = line.split("#")[0].strip()
             if line:

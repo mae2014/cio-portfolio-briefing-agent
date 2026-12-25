@@ -164,6 +164,19 @@ def write_private(path: Path, data: bytes | str, *, sync: bool = True) -> None:
         os.close(fd)
 
 
+def replace_private(path: Path, data: bytes | str) -> None:
+    """Replace a file atomically: a new private file beside it, synced, then renamed over it (the folder synced too)."""
+    path = Path(path)
+    temp = path.with_name(f".{path.name}.{secrets.token_hex(6)}.new")
+    write_private(temp, data)
+    try:
+        os.replace(temp, path)
+    except OSError:
+        temp.unlink(missing_ok=True)
+        raise
+    fsync_dir(path.parent)
+
+
 def read_private(path: Path) -> bytes:
     """Read a whole file without following a link. The one read path that Package C will decrypt behind."""
     fd = os.open(path, os.O_RDONLY | NOFOLLOW | BINARY)

@@ -55,6 +55,10 @@ class World:
     def __init__(self, root: Path, quorum: int = 1, shared: bool = False) -> None:
         self.ws, self.review, self.clock = root, root / "reviews" / RUN, 0
         self.review.mkdir(parents=True)
+        # the saved review a signed decision is bound to (F-04): its items are ITEMS
+        (self.review / "run_output.json").write_text(json.dumps({"reviewQueue": [
+            {"id": i, "item": f"Item {i}", "nextStep": "Look", "owner": "CIO", "authority": "Committee", "due": "2026-12-31",
+             "rationale": "Synthetic", "linked": [], "state": "PROPOSED"} for i in sorted(ITEMS)]}), encoding="utf-8")
         self.reg("ada", kind="GENESIS", workspaceId=WS, quorum=quorum, sharedAccounts=shared, **person("ada", "OWNER"))
 
     def tick(self) -> datetime:
@@ -62,6 +66,10 @@ class World:
         return at(self.clock)
 
     def reg(self, by: str, **line) -> dict:
+        if line.get("kind") == "ENROL" and "possession" not in line:     # the new reviewer proves they hold the key (B2)
+            key = next((k for k in KEYS.values() if base64.b64encode(k.public).decode() == line.get("publicKey")), None)
+            if key is not None:
+                line["possession"] = base64.b64encode(key.sign(reviewers.possession_bytes(WS, line))).decode()
         return append_register(self.ws, {**line, "by": by}, KEYS[by].sign, check, self.tick())
 
     def register(self) -> dict:
@@ -102,7 +110,7 @@ def test_one_person_proposes_and_another_approves(world):
     world.decide("pam", "ESCALATE")
     world.decide("ann", "APPROVE")
     state = world.state()
-    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "ENFORCED"
+    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "DECLARED_SEPARATE"
 
 
 @pytest.mark.parametrize("by,decision,code", [
@@ -154,18 +162,17 @@ def test_a_closed_item_needs_a_new_proposal(world):
     assert line["supersedes"] == 3 and world.state()["items"]["RE-01"].state == "PROPOSED"
 
 
-def test_two_reviewers_on_one_os_account_are_refused_or_reported_never_called_separate(tmp_path):
-    for shared in (False, True):
-        w = World(tmp_path / str(shared), shared=shared)
-        w.reg("ada", kind="ENROL", **person("pam", "PROPOSER", account="uid:501"))
-        w.reg("ada", kind="ENROL", **person("ann", "APPROVER", account="uid:501"))
-        w.start()
-        if not shared:
-            refused("SHARED_ACCOUNT", w.decide, "pam", "ESCALATE")
-            continue
-        w.decide("pam", "ESCALATE")
-        w.decide("ann", "APPROVE")
-        assert w.state()["separation"] == "NOT_ENFORCEABLE"
+def test_two_reviewers_on_one_os_account_are_refused(tmp_path):
+    """B-D5 (21 Dec 2026): refused at enrolment, and a policy allowing it is refused. Before that decision a shared
+    account was refused at the first decision, or allowed and reported NOT_ENFORCEABLE."""
+    w = World(tmp_path / "ws")
+    w.reg("ada", kind="ENROL", **person("pam", "PROPOSER", account="uid:501"))
+    refused("SHARED_ACCOUNT", w.reg, "ada", kind="ENROL", **person("ann", "APPROVER", account="uid:501"))
+    refused("SHARED_ACCOUNT", w.reg, "ada", kind="POLICY", quorum=1, sharedAccounts=True)
+    refused("SHARED_ACCOUNT", World, tmp_path / "shared", shared=True)
+    w.reg("ada", kind="REVOKE", reviewer="pam", reason="Left", compromisedAfter=None)
+    w.reg("ada", kind="ENROL", **person("ann", "APPROVER", account="uid:501"))    # the account is free again
+    assert w.register()["ok"]
 
 
 # ---------- the reviewer register ----------
@@ -343,14 +350,15 @@ def test_signing_starts_once_and_only_by_an_owner(tmp_path):
     refused("SIGNING", w.start)
 
 
-def test_nothing_in_the_product_uses_this_module_yet():
-    """Activation changes a stored format and needs the owner's authorisation. Remove this test in that change only."""
+def test_only_the_signing_commands_and_the_integrity_check_use_this_module():
+    """Activated by the owner's decisions B-D1 to B-D6 (21 Dec 2026). Before that this test said nothing used it."""
+    users = set()
     for path in sorted((ROOT / "src" / "cio_agent").glob("*.py")):
-        if path.name == "reviewers.py":
-            continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             names = [a.name for a in node.names] if isinstance(node, (ast.Import, ast.ImportFrom)) else []
-            assert not any("reviewers" in n for n in [*names, getattr(node, "module", None) or ""]), path.name
+            if any("reviewers" in n for n in [*names, getattr(node, "module", None) or ""]):
+                users.add(path.name)
+    assert users == {"reviewers.py", "signing.py", "integrity.py"} - {"reviewers.py"}
 
 
 # ---------- real keys ----------
@@ -378,3 +386,12 @@ def test_the_same_rules_hold_with_ed25519_keys(tmp_path, monkeypatch):
     path = w.review / decisions.FILENAME
     path.write_bytes(path.read_bytes().replace(b"Because", b"BECAUSE", 1))
     assert not w.state()["ok"]
+
+
+def test_a_signed_line_cannot_claim_a_time_before_the_line_it_follows(world):
+    """F-03, chain order (S-3): signed lines are in time order (F-01), so a line written after one dated after the
+    compromise cannot claim an earlier time: it is refused, and any line it could be is dated after the compromise."""
+    world.decide("pam", "ESCALATE")
+    world.decide("pam", "ESCALATE", item="LQ-01")
+    world.clock -= 2
+    refused("TIME", world.decide, "ann", "APPROVE")

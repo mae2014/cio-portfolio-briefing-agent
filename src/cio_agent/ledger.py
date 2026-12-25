@@ -29,7 +29,7 @@ try:
 except ImportError:  # Windows: one server per workspace is assumed (the in-process lock still applies)
     fcntl = None
 
-_lock = threading.Lock()
+_lock = threading.RLock()     # re-entrant: a signed decision holds the register's folder, then its own
 
 
 class ChainError(RuntimeError):
@@ -53,6 +53,12 @@ def _exclusive(folder: Path):
             yield
         finally:
             os.close(fd)
+
+
+def exclusive(folder: Path):
+    """Hold ``folder``'s writer lock around several steps (cio_agent.reviewers: the register while a decision is written).
+    Always the workspace before a review, never the reverse."""
+    return _exclusive(folder)
 
 
 def verify_bytes(raw: bytes, check: Check, expected_head: str | None = None) -> dict:
@@ -97,6 +103,10 @@ def verify_file(path: Path, check: Check, expected_head: str | None = None) -> d
     return verify_bytes(raw, check, expected_head)
 
 
+class Moved(ChainError):
+    """The file gained or lost lines since a prepared line was built for it: that line no longer fits."""
+
+
 def append(path: Path, build: Callable[[list], dict], check: Check, seal: Callable[[dict], dict] | None = None) -> dict:
     """Verify the file, then append ``build(earlier records)`` plus ``seq`` and ``prev`` as one line, synced to disk.
     ``seal`` receives the complete record, ``seq`` and ``prev`` included, and returns it signed (cio_agent.reviewers)."""
@@ -107,19 +117,39 @@ def append(path: Path, build: Callable[[list], dict], check: Check, seal: Callab
         record = {**build(state["records"]), "seq": state["count"] + 1, "prev": state["head"]}
         if seal is not None:
             record = seal(record)
-        problem = check(record, record["seq"], state["records"])
-        if problem:  # never write a line that would make the file fail its own verification
-            raise ValueError(problem)
-        line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
-        size = path.stat().st_size if path.exists() else 0
-        if size + len(line) > MAX_LOG_BYTES:
-            raise LedgerFull("The register has reached its size limit")
-        fd = safeio.open_append(path)
-        try:
-            if os.write(fd, line) != len(line):
-                os.ftruncate(fd, size)  # undo our own partial write only; no complete record is ever removed
-                raise OSError("The record could not be written completely")
-            safeio.sync_fd(fd)
-        finally:
-            os.close(fd)
-        return record
+        return _write(path, state, record, check)
+
+
+def append_prepared(path: Path, record: dict, check: Check, before: Callable[[], None] | None = None) -> dict:
+    """Append a line built and signed elsewhere (a signed envelope, cio_agent.signing). Its ``seq`` and ``prev`` must be
+    the next place in the file at the moment of writing, otherwise Moved and nothing is written. ``before`` runs under
+    the same lock, just before the line is checked: it can refuse on other state (the reviewer register)."""
+    with _exclusive(path.parent):
+        state = verify_file(path, check)
+        if not state["ok"]:
+            raise ChainError(state["error"])
+        if record.get("seq") != state["count"] + 1 or record.get("prev") != state["head"]:
+            raise Moved("The register changed since this request was made: make the request again")
+        if before is not None:
+            before()
+        return _write(path, state, record, check)
+
+
+def _write(path: Path, state: dict, record: dict, check: Check) -> dict:
+    """Check, then write one line. The caller holds the lock and has verified the file into ``state``."""
+    problem = check(record, record["seq"], state["records"])
+    if problem:  # never write a line that would make the file fail its own verification
+        raise ValueError(problem)
+    line = json.dumps(record, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
+    size = path.stat().st_size if path.exists() else 0
+    if size + len(line) > MAX_LOG_BYTES:
+        raise LedgerFull("The register has reached its size limit")
+    fd = safeio.open_append(path)
+    try:
+        if os.write(fd, line) != len(line):
+            os.ftruncate(fd, size)  # undo our own partial write only; no complete record is ever removed
+            raise OSError("The record could not be written completely")
+        safeio.sync_fd(fd)
+    finally:
+        os.close(fd)
+    return record

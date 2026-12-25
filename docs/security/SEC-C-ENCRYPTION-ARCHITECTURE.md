@@ -1,7 +1,10 @@
 # SEC-C: encryption, migration, key custody and recovery (SEC-007) — for approval
 
-**Status, 21 Dec 2026. Nothing here is implemented and no migration is authorised.** `test_backup_is_encrypted` stays a
-strict xfail. This consolidates the revision of 16 Dec 2026 and corrects four points of it (§8).
+**Status, 21 Dec 2026 (evening).** The owner approved **stage 1 only**. It is implemented and tested on the unreleased
+branch `sec/b2-c1` (`SEC-B2-C1-IMPLEMENTATION.md`). Release needs an independent cryptographic review and recovery tests
+on every platform. **Stage 2 is not authorised and not active.** `test_backup_is_encrypted` stays a strict xfail
+(it checks the default backup; encryption is opt-in). This consolidates the revision of 16 Dec 2026 and corrects four
+points of it (§8). The recovery code is implemented as 56 base-32 characters, not 24 words (see the implementation record).
 
 ## 1. Decision requested
 
@@ -54,7 +57,7 @@ magic "CIOENC2" · header · key block · chunk 1 · chunk 2 · … · final chu
 | Lost | Consequence |
 | --- | --- |
 | Computer or keychain | Restore elsewhere with the code |
-| Code | New code issued from the keychain; archives already written keep the old code until re-wrapped |
+| Code | New code issued together with a new workspace key (independent review F-02: re-wrapping the same key under a new code does not revoke an exposed code); archives in the backup folder are re-wrapped, copies elsewhere keep the old code and are treated as exposed |
 | **Both** | **Encrypted archives are permanently unreadable** |
 
 ## 5. Rotation and compromise

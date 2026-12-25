@@ -63,6 +63,9 @@ def page(browser):
 
 
 def open_overview(page, port):
+    # A blank page first: otherwise a second opening changes only the fragment (#c=...), the page exchanges the code and
+    # reloads itself, and the test could read the old page during that reload (intermittent "context destroyed").
+    page.goto("about:blank")
     page.goto(live_session.url(port, "/?notour"))     # the first-visit guide has its own tests
     page.wait_for_selector("#prep", timeout=20000)
     for _ in range(200):                                        # wait_for_function uses eval, which the CSP forbids

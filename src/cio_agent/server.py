@@ -17,6 +17,7 @@ import argparse
 import base64
 import contextlib
 import errno
+import getpass
 import hashlib
 import http.client
 import io
@@ -47,9 +48,9 @@ from .analyst import AnalystError, generate, load_config, payload, sent_fields, 
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
-from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
+from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request
 from .formats import LANGUAGES
-from .integrity import check_workspace
+from .integrity import check_workspace, decision_chain, reviewer_register
 from .loader import InputError, exact_money
 from .providers import Provider, make_provider
 from .receipt import ReceiptError
@@ -370,10 +371,16 @@ def review_items(workspace: Path, run_id: str) -> tuple[Path, list[str]] | None:
 
 
 def decisions_body(folder: Path, items: list[str], expected_head: str | None = None) -> dict:
-    state = verify_chain(folder, set(items), expected_head)
-    current = {r["item"]: r["seq"] for r in state["records"]} if state["ok"] else {}
-    return {"ok": True, "decisions": state["records"], "current": current, "decided": len(current), "total": len(items),
-            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state)}
+    """The decisions of a review. In a signed workspace (SEC-B2) the signed rules apply, and the page records nothing:
+    decisions are signed on each reviewer's own account (cio-control signing)."""
+    register = reviewer_register(folder.parent.parent)
+    state = decision_chain(folder, set(items), register, expected_head)
+    records = [r for r in state["records"] if r.get("kind") != "SIGNING_STARTS"]
+    current = {r["item"]: r["seq"] for r in records} if state["ok"] else {}
+    signers = {p.id: p.name for p in register["history"][-1].people.values()} if register and register["history"] else {}
+    return {"ok": True, "decisions": records, "current": current, "decided": len(current), "total": len(items),
+            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state),
+            "signedOnly": register is not None, "signers": signers}
 
 
 def analyst_body(workspace: Path, provider: Provider | None) -> dict:
@@ -576,6 +583,10 @@ class Handler(BaseHTTPRequestHandler):
         if found is None:
             return
         folder, items = found
+        if reviewer_register(self.server.workspace) is not None:
+            self._send(HTTPStatus.CONFLICT, {"ok": False, "code": "SIGNED_ONLY", "error": "Decisions in this workspace are signed by "
+                                             "each reviewer on their own account: cio-control signing decide. Nothing was recorded."})
+            return
         try:
             request = parse_request(parse_body(raw), set(items))
             record = append_decision(folder, request, set(items))
@@ -946,14 +957,69 @@ def _serve(args) -> int:
     return 0
 
 
+def _backup(workspace: Path, out: Path | None, plaintext: bool = False) -> Path:
+    """Write a backup: encrypted when the workspace's backups are (SEC-C stage 1), never plain instead unless asked."""
+    from . import keystore, vault
+    try:
+        ws_id = vault.enabled(workspace)
+        if ws_id and not plaintext:
+            return backup(workspace, out, encrypt=(ws_id, vault.current_key(ws_id)))
+        held = None if ws_id else vault.held(workspace)
+        if held and not plaintext:     # F-06: a missing marker never turns backups plain
+            raise vault.VaultError("This workspace's backups are encrypted (its key is in this keychain) but its marker "
+                                   "encryption.json is missing: run cio-control encryption repair-marker")
+    except (vault.VaultError, keystore.KeyStoreError) as exc:
+        raise BackupError(f"{exc}. No plaintext archive was written instead (cio-control backup --plaintext writes one on request)") from None
+    if ws_id or held:
+        print("Warning: this archive is NOT encrypted (--plaintext). Keep it like the workspace.", file=sys.stderr)
+    else:
+        print("Warning: this archive is NOT encrypted (backups of this workspace are not set up to be). Keep it like "
+              "the workspace.", file=sys.stderr)
+    return backup(workspace, out)
+
+
+def _backup_before_signing(workspace: Path) -> None:
+    """B-D4: signing starts only after a backup of a workspace whose journals all verify."""
+    from .signing import SigningError
+    state = check_workspace(workspace)
+    if not state["ok"]:
+        raise SigningError("A journal of this workspace fails verification (cio-control verify): signing does not start")
+    try:
+        print(f"Backup written before signing starts: {_backup(workspace, None)}")
+    except BackupError as exc:
+        raise SigningError(f"The backup failed, so signing does not start: {exc}") from None
+
+
+def _opener(use_code: bool):
+    """Decrypts an encrypted archive for restore: with this account's keychain, or with the recovery code."""
+    from . import vault
+
+    def open_archive(archive: Path, out) -> None:
+        if use_code:
+            vault.open_to(archive, out, code=vault.parse_code(getpass.getpass("Recovery code: ")))
+            return
+        with open(archive, "rb") as stream:
+            _, header, _, _ = vault.read_head(stream)
+        vault.open_to(archive, out, entry=vault.current_key(header["workspaceId"]))
+    return open_archive
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["signing"]:
+        from . import signing
+        return signing.main(argv[1:], DEFAULT_WORKSPACE, _backup_before_signing)
+    if argv[:1] == ["encryption"]:
+        from . import encryption
+        return encryption.main(argv[1:], DEFAULT_WORKSPACE)
     parser = argparse.ArgumentParser(prog="cio-control", description="CIO Control on this computer (127.0.0.1 only). "
                                      "Nothing is sent to Systelia: there is no account, no sign-in and no server that receives data.")
     parser.add_argument("command", nargs="?", choices=["serve", "open", "end-sessions", "backup", "restore", "verify"],
                         default="serve",
                         help="serve (default): open the workspace in the browser; open: a new opening link for the running "
                              "workspace; end-sessions: close every open window's session; backup: write an archive of the "
-                             "workspace; restore ARCHIVE: put an archive back; verify: check every journal")
+                             "workspace; restore ARCHIVE: put an archive back; verify: check every journal. "
+                             "Also: cio-control signing ... (signed decisions), cio-control encryption ... (encrypted backups)")
     parser.add_argument("archive", nargs="?", type=Path, help="restore only: the archive to restore")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--no-browser", action="store_true", help="serve, open: print the link without opening a browser window")
@@ -962,6 +1028,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--force", action="store_true", help="restore: replace a workspace that already holds files (it is kept aside)")
     parser.add_argument("--fix-permissions", action="store_true",
                         help="verify: make every file and folder of the workspace private to you (reports each change; deletes nothing)")
+    parser.add_argument("--plaintext", action="store_true", help="backup: write an unencrypted archive even where backups are encrypted")
+    parser.add_argument("--recovery-code", action="store_true", help="restore: open an encrypted archive with the recovery code (asked for)")
     parser.add_argument("--max-size", type=int, metavar="MIB", default=None,
                         help="restore: the most the archive may write, in MiB (default 2048)")
     parser.add_argument("--expect", action="append", default=[], metavar="REVIEW=FINGERPRINT",
@@ -974,6 +1042,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--expect is for verify and restore")
     if args.fix_permissions and args.command != "verify":
         parser.error("--fix-permissions is for verify")
+    if args.plaintext and args.command != "backup":
+        parser.error("--plaintext is for backup")
+    if args.recovery_code and args.command != "restore":
+        parser.error("--recovery-code is for restore")
     if args.max_size is not None and (args.command != "restore" or args.max_size <= 0):
         parser.error("--max-size is for restore and must be a positive number of MiB")
     try:
@@ -1011,7 +1083,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "backup":
             state = check_workspace(args.workspace)
-            target = backup(args.workspace, args.out)
+            target = _backup(args.workspace, args.out, args.plaintext)
             print(f"Backup written: {target}")
             left = safeio.incomplete(Path(args.workspace))
             if left:
@@ -1023,7 +1095,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             return 0
         limit = {} if args.max_size is None else {"max_bytes": args.max_size * 1024 * 1024}
-        result = restore(args.archive, args.workspace, force=args.force, expect=expect, **limit)
+        result = restore(args.archive, args.workspace, force=args.force, expect=expect, opener=_opener(args.recovery_code), **limit)
     except BackupError as exc:
         print(f"{args.command.capitalize()} refused: {exc}", file=sys.stderr)
         return 1

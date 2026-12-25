@@ -95,3 +95,32 @@ Excluded until decided otherwise:
 
 The broader target engines remain subject to implementation,
 scope control and independent acceptance.
+
+## Checkpoint: 21 December 2026 (evening) - SEC-B2 activation and SEC-C stage 1
+
+- Branch `sec/b2-c1`, from `sec/integration` (8aa5324). Not merged, not released.
+- Owner decisions applied: B-D1 to B-D6 as recommended, signed envelopes included; SEC-C stage 1 only. Stage 2 is not
+  active. Evaluation stays synthetic-only.
+- IMPLEMENTED and TESTED: signed envelopes (expiry, nonce, binding to the line, review and register state); enrolment
+  with proof of key possession; shared OS accounts refused; keychain-only key store; opt-in encrypted backups with no
+  plaintext fallback; recovery drill, rotation, new code, adoption on a new computer.
+- Release conditions not met: independent cryptographic review; recovery tests on every platform.
+- Six CodeQL dismissals recorded for owner review in `docs/security/SAST-TRIAGE.md`. None dismissed.
+- Record: `docs/security/SEC-B2-C1-IMPLEMENTATION.md`.
+
+## Checkpoint: 22 December 2026 - reprise, lot A-S1
+
+- Owner accepted all recommendations of the reprise plan (`cio-security-review/REPRISE-2026-12-22/REPRISE-PLAN-AND-DESIGN.md`,
+  outside the repository): G-1, C-1, S-1 to S-5, L-1 to L-3.
+- IMPLEMENTED and TESTED on `sec/b2-c1`: F-04 (signed decisions bind the exact saved review and item), F-07
+  (`DECLARED_SEPARATE`), F-09 (key store accepted by class identity). Record: `docs/security/SEC-B2-C1-IMPLEMENTATION.md`
+  §4.1.
+- Next: lot A-S2 (F-05, F-06, F-03). EVI lots A-E1/A-E2 run in `cio-control-evi`, a separate tree.
+- ACCEPTED: nothing. Not merged, not released.
+
+## Checkpoint: 25 December 2026 - lot A-S2
+
+- IMPLEMENTED and TESTED on `sec/b2-c1`: F-05 (signed-state anchor in `workspace.json` and keychain `state:<id>`, GENESIS
+  seal), F-06 (marker guard, `encryption repair-marker`, security state kept across restore), F-03 (revocation seal).
+  Limits and attack replay: `docs/security/SEC-B2-C1-IMPLEMENTATION.md` §4.1.
+- Still open: LOW findings other than F-09; attacks A7 and C4. ACCEPTED: nothing. Not merged, not released.

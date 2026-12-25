@@ -1,8 +1,9 @@
 # SEC-B2: reviewer identity, authorisation and separation of duties (SEC-008)
 
-**Status, 21 Dec 2026.** Prepared and tested in `src/cio_agent/reviewers.py`. **Not active**: nothing calls the module,
-the register format is unchanged, no dependency was added. SEC-008 stays open. Activation is a one-way change of a stored
-format and waits for the decisions in §4.
+**Status, 21 Dec 2026 (evening).** The owner approved B-D1 to B-D6 as recommended, signed envelopes included. They are
+implemented and tested on the unreleased branch `sec/b2-c1` (`SEC-B2-C1-IMPLEMENTATION.md`). SEC-008 stays open until
+that branch is reviewed, merged and released. The text below is the preparation record of the same day: §1 describes the
+rules as prepared, and B-D5 has since changed "refused by default" to "refused".
 
 ## 1. What is ready
 
