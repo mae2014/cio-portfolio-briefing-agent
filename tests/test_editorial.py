@@ -7,6 +7,7 @@ import re
 
 import pytest
 from analyst_helpers import BASE, ROOT, FakeProvider, save
+from declared_dates import declared
 from test_plain_ui import browser, start  # noqa: F401  (fixtures)
 
 from cio_agent.i18n import catalogue
@@ -336,7 +337,8 @@ def test_selector_is_reachable_on_a_phone(start):  # noqa: F811
 
 
 SETTINGS = {"institution": "Fondation", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13", "data_cutoff": "2026-11-13T17:00:00+01:00",
-            "committee_date": "2026-11-17", "currency": "XAF", "liquidity_floor": 5_000_000}
+            "committee_date": "2026-11-17", "currency": "XAF", "liquidity_floor": 5_000_000,
+            "source_dates": declared("2026-11-13")}
 
 
 @pytest.mark.parametrize("lang, other", [("en", FR), ("fr", EN)])
@@ -460,7 +462,7 @@ def test_committee_date_has_one_source_everywhere(start, tmp_path, lang):  # noq
     from cio_agent import formats as f
     files = {n: (ROOT / "data" / "sample" / n).read_text(encoding="utf-8") for n in CSV_FILES}
     settings = {**SETTINGS, "data_cutoff": "2026-11-25T00:00:00+03:00", "reporting_period_start": "2026-11-16", "reporting_period_end": "2026-11-20",
-                "committee_date": "2026-11-28", "language": lang}
+                "committee_date": "2026-11-28", "language": lang, "source_dates": declared("2026-11-20")}
     files = {n: v.replace("2026-11-17", "2026-11-27").replace("2026-11-13", "2026-11-20") for n, v in files.items()}
     status, body = run_engine(settings, files, tmp_path / "ws")
     assert status == 200, body

@@ -12,6 +12,8 @@ import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
+from declared_dates import declared  # noqa: E402
+
 from cio_agent.server import CSV_FILES, make_server, run_engine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +21,7 @@ SAMPLE = ROOT / "data" / "sample"
 SETTINGS = {
     "institution": "Test Foundation", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13",
     "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "USD", "liquidity_floor": 5000000,
+    "source_dates": declared("2026-11-13"),
 }
 
 

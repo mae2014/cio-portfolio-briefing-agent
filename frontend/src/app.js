@@ -751,7 +751,7 @@ function renderData(){
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
           <td class="mono">${esc(c.file)}</td><td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td><td class="mut nw">${FMT.dayTable(i.asOf)}</td>
           <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}</td>
-          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
+          <td>${c.declared==='VALID' && c.fresh==='PASS' ? `<span class="res mut3">${tr('ui.date_not_declared')}</span>` : resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
         </tbody></table></div>
       ${warn?`<div class="card-b"><p class="note" style="margin:0">${trn('ui.1_consistency_notice_in_the_technical_chec', warn)}</p></div>`:''}
     </section>
@@ -813,7 +813,7 @@ function renderChecks(){
           <td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td>
           <td class="mono mut" style="white-space:nowrap">${esc(i.asOf)}</td>
           <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}${c.ageMismatch?`<div class="decl">${tr('ui.declared')} <span class="mono">${esc(i.freshness)}</span></div>`:''}${c.ageIssue?`<div class="decl" style="color:var(--crit)">${esc(failText(c))}</div>`:''}</td>
-          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
+          <td>${c.declared==='VALID' && c.fresh==='PASS' ? `<span class="res mut3">${tr('ui.date_not_declared')}</span>` : resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
           <td title="${esc(i.sha256)}">${resTag(c.hashed)}<div class="sub mono">${esc(short(i.sha256))}</div></td>
           <td>${stTag(c.computed)}${c.mismatch?`<div class="decl">${tr('ui.declared')}: ${esc(label(c.declared))}</div>`:''}</td></tr>`;}).join('')}
         </tbody></table></div>

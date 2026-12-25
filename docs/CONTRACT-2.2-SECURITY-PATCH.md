@@ -1,0 +1,66 @@
+# Contract 2.2 security patch (lot A-E1): fail-closed date selector (D2) and undated inputs (C-1)
+
+22–25 December 2026. Branch `feat/evi-001-economic-exposure` (PR 7), after `5db99c6`. Owner decision of 22 December 2026
+("Oui, toutes"): the recommendations of the reprise plan, among them OD-2 (fix the 2.2 fail-open now) and C-1 (an undated
+required input stops the run). Sources: `CONTRACT-2.3-DESIGN-REVIEW.md` §1 (D1, D2) and §9 test 2; reprise plan §4.1.
+**Status: IMPLEMENTED and TESTED. Not accepted (owner only).** The contract version stays `2.2.0`.
+
+## 1. What changed
+
+| Finding | Before | After | Files |
+| --- | --- | --- | --- |
+| D2, `validationPolicy.freshnessAppliesTo` | Both validators typed it as any text. Any text other than `"all"` made every input `EXEMPT` from the age check (review run B: 2020 data, `DATA_QUALITY_CLEARED`). An array, allowed by the schema, was a structure error | Valid only when absent (= `"all"`), the text `"all"`, or a non-empty array of known kinds (`portfolio`, `policy`, `liquidity`, `managers`, `compliance`, `meta`). Anything else is the structure error `FRESHNESS_SELECTOR_INVALID` at `validationPolicy.freshnessAppliesTo`, with the same words in Python and the browser; the schema agrees | `contract/validate_contract.py`, `frontend/src/contract_rules.js`, `contract/run_output.schema.json`, `docs/data-contract.md` |
+| D1 under 2.2, decision C-1 | A file whose date nobody declared (`as_of_basis: NOT_DECLARED`) was exported with `asOf` = the cutoff, `freshness` `0h` and status `VALID`; both validators then said PASS | The run stops: "`<file>`: date not declared: this review cannot be cleared". Nothing is exported or saved. The setup screen says the date is required and shows the refusal in English or French. The exporter also refuses such a record if one ever reaches it | `src/cio_agent/validation.py`, `export.py`, `schemas.py`, `server.py`, `frontend/src/setup.js`, `locales/*.json` |
+
+The engine writes `freshnessAppliesTo: "all"` as before. `frontend/index.html` was rebuilt for the new browser rules and
+words; its bundled run is byte-identical (15,295 bytes). The bundled sample (`data/sample`) declares its dates in its
+manifest: `make run` still ends `DATA_QUALITY_CLEARED`.
+
+## 2. Behaviour that changes for users
+- In the local application, every file other than `portfolio.csv` needs its "accurate as of" date. Leaving one empty
+  refuses the run with the message above; before, the review was produced and marked "date not declared".
+- A run file with an invalid `freshnessAppliesTo` is now `REJECTED` by both validators.
+- Saved reviews are never rewritten. A review saved from `5db99c6` (unreleased, PR 7 draft) with an undated file keeps
+  its status `VALID` and reopens as before; the validators were not changed for that status.
+
+## 3. Historical files whose verdict changes (intended security corrections, OD-10)
+
+Every engine version that exported a run file (`669f7ec` contract 2.1, tags `v0.2.0`, `v0.2.1`, `v0.2.2`, and this branch)
+writes the literal `"all"`, checked with `git grep` at each of them. So **no file produced by this engine changes verdict**.
+Only a file written or edited by hand, or by another producer, can:
+
+| File of contract 2.0, 2.1 or 2.2 with `freshnessAppliesTo` = | Verdict before | Verdict now | Why it is a correction |
+| --- | --- | --- | --- |
+| absent or `"all"` | unchanged | unchanged | — |
+| any other text (`"none"`, `""`, `"ALL"`, `" all"`, ...) | every input `EXEMPT`; could be `DATA_QUALITY_CLEARED` with inputs of any age | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | it silently switched off the age check |
+| `null`, a number, a boolean, an object | `REJECTED` (wrong type) | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | same verdict, stated reason |
+| `[]`, or an array with an unknown kind or a non-text item | `REJECTED` (wrong type) | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | same verdict, stated reason |
+| a non-empty array of known kinds | `REJECTED` (wrong type), although the schema accepted it | accepted: listed kinds age-checked, others `EXEMPT` | the schema and the validators now agree |
+
+No frozen genuine 2.0/2.1/2.2 file exists in the repository (review H4); the contract 3.0 work is to add them.
+
+## 4. Verification
+
+macOS arm64, Python 3.12.8 (`~/.venvs/cio-evi-001`), Node, Chromium; API credentials removed from the environment.
+
+| Check | Result |
+| --- | --- |
+| `contract/tests/test_freshness_selector.py` (new) | review §9 test 2 in Python, the browser rules (Node) and the JSON schema: 15 invalid values (`"none"`, `""`, `[]`, `["unknown"]`, `null`, ...) each a structure error with the same path, words and code; 4 valid forms accepted alike; run B now `REJECTED`; `["portfolio"]` exempts the others; a listed stale kind blocks |
+| `tests/test_evi001d.py`, `tests/test_evi001d_ui.py` | C-1: all undated, each one undated by name (nothing saved), blank date, `NOT_DECLARED` in a command-line manifest, exporter guard, setup screen in EN and FR |
+| Full suite and `ruff` | see `docs/PROJECT_CONTEXT.md`, checkpoint of 25 December 2026 |
+
+## 5. Test changes, disclosed
+
+C-1 makes every undated upload a refusal, and many existing tests uploaded the sample files without declaring their
+dates. Their **inputs** now declare the cutoff day for the four files (`tests/declared_dates.py`; setup-screen helpers
+`fill_and_add` and `add_files(dated=True)` fill the four date fields). Declaring the cutoff day keeps the exported `asOf`
+at the cutoff, as before. No assertion was removed, no test skipped, no tolerance widened. Expected outcomes that change
+by design: `test_undeclared_files_are_not_presented_as_recent` (undated: 200 then, 422 now; dated files are `VERIFIED`),
+`test_the_contract_validators_clear_the_dated_files` (was `..._read_the_undated_files_as_exempt`; undated files no longer
+reach the validators), and `test_a_declared_date_reaches_the_review_and_the_undated_files_say_so` (no undated file
+remains in a review). The setup hint changed from "Without this date, the file's age is not checked." to "Required:
+without this date the review cannot be cleared." (FR alike).
+
+## 6. Not in this lot
+Contract 3.0.0 (explicit unknown date, `asOfBasis`, removal of the selector): specified separately as PROPOSED
+(lot A-E2), no code before the owner accepts it.

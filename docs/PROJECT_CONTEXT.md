@@ -95,3 +95,65 @@ Excluded until decided otherwise:
 
 The broader target engines remain subject to implementation,
 scope control and independent acceptance.
+
+## Checkpoint: 21 December 2026 - EVI-001C, Economic Exposure Core
+
+Statuses: IMPLEMENTED (code exists), TESTED (checks passed here), REPRODUCED (a supplied reference gave the same results
+here), ACCEPTED (owner's decision only).
+
+- Branch `feat/evi-001-economic-exposure`, base `a3798fe`. Work is in the working tree: not committed, not pushed, no CI.
+- REPRODUCED: financial oracle (EVI-001A, 4 tests, 6 vectors) and precision laboratory (EVI-001B, 10 vectors).
+- IMPLEMENTED and TESTED: `src/cio_agent/exposure.py`, exact upper, lower and concentration exposure from decimal text.
+  123 tests, among them 28 altered versions of the code, all caught.
+- Full regression: 1,821 passed, 0 failed, 0 skipped (the 1,698 of the baseline and the 123 new), in four parallel parts; ruff and pip-audit clean.
+- ACCEPTED: nothing.
+- Not connected: no module of the product imports the core. Contract 2.2, the validators, the loader, the rules, the
+  export and the screens are unchanged.
+- Known: the loader loses the written text of percentages from 16 significant digits, and the exported total is a float
+  sum. Neither may be used as an operand (`EVI-001-SPECIFICATION.md`, section 3).
+- **End-to-end exactness is not claimed**: reading the operands from a user's files is EVI-001D, not implemented.
+- Next task: EVI-001D, after the owner's answers (`EVI-001C-IMPLEMENTATION.md`, section 6). Contract 2.3 is EVI-001F and
+  needs separate approval.
+- Lessons: `docs/engineering/LESSONS.md`.
+
+## Checkpoint: 21 December 2026 (evening) - EVI-001D, source dates and currency
+
+- Correction to the previous checkpoint: EVI-001C was committed locally as `be44f82` after it was written.
+- Owner decisions: exponent notation read exactly; currency mismatches refused, never converted; contract 2.2 unchanged
+  until EVI-001D is validated and 2.3 reviewed independently; F1 and F7 before any amount is shown.
+- IMPLEMENTED and TESTED: F7 currency refusal, F1 true file dates, exact percentage texts, `exposure_inputs`.
+  1,914 passed, 0 failed (`EVI-001D-IMPLEMENTATION.md`, section 4).
+- Behaviour change for users: a file in another currency is refused; undated uploads say "date not declared".
+- Found: contract 2.2's schema and its validators disagree on `freshnessAppliesTo` (section 3 of that file).
+- ACCEPTED: nothing. No amount is shown yet; EVI-001F waits for the contract 2.3 review.
+
+## Checkpoint: 25 December 2026 - lot A-E1, contract 2.2 security patch (D2, C-1)
+
+- Owner decision of 22 Dec 2026 ("Oui, toutes"): recommendations of the reprise plan accepted, among them OD-2 (fix the
+  2.2 fail-open now), C-1 (an undated required input stops the run) and major version 3.0.0 for the next contract.
+- IMPLEMENTED and TESTED (`CONTRACT-2.2-SECURITY-PATCH.md`):
+  - D2: `freshnessAppliesTo` valid only when absent, `"all"` or a non-empty array of known kinds; otherwise structure
+    error `FRESHNESS_SELECTOR_INVALID`, same path, words and code in both validators; schema and `data-contract.md`
+    aligned in the same commit.
+  - C-1: "date not declared: this review cannot be cleared" stops the run (engine, exporter guard, setup screen EN/FR).
+  - No engine-produced file changes verdict (the engine always wrote `"all"`); hand-edited ones are listed as intended
+    corrections.
+- Bundled sample: unaffected (`make run` → `DATA_QUALITY_CLEARED`); `frontend/index.html` rebuilt, bundled run
+  byte-identical.
+- Test changes, disclosed: fixtures that uploaded undated files now declare the cutoff day (`tests/declared_dates.py`,
+  setup helpers), as do `scripts/check_installed.py`, `film.py` and `captures.py`. No assertion removed or weakened;
+  three expectations changed by design (listed in section 5 of the patch document).
+- Full suite in four parallel parts, alone on the Mac: 1,944 passed and 1 failed (`test_liq002_ingestion`, which runs
+  `scripts/check_installed.py`'s fixture; fixed by declaring its dates, file then 53 passed). Total 1,945 = 1,914 + 31 new.
+  `ruff` clean. Push through the pre-push gate (`make check`).
+- ACCEPTED: nothing. Next: lot A-E2, the contract 3.0.0 specification (docs only, PROPOSED), then a separate review and
+  the owner's decision. No 3.0 code before that.
+
+## Checkpoint: 25 December 2026 - lot A-E2, contract 3.0.0 specification (PROPOSED)
+
+- A-E1 pushed as `1245955` through the pre-push gate: 1,945 passed, `ruff` and `pip-audit` clean.
+- `docs/CONTRACT-3.0-SPEC.md` written from §4 of the reprise plan and the contract 2.3 design review: version rule and
+  `UNSUPPORTED_VERSION`, dates (`asOfBasis`, `UNKNOWN`, `inputsCleared`), the selector removed, the required exposure
+  block (`CALCULATED`, `NOT_CALCULATED`, `WITHHELD`), currency, provenance, validators, history, OD-1 to OD-13, D1/D2/R1
+  and the 16 acceptance groups retargeted to 3.0.0.
+- Status: **PROPOSED**. Next: a separate read-only review (L-3), then the owner's decision. No 3.0 code before that.

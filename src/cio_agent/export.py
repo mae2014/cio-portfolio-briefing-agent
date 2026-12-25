@@ -259,6 +259,8 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
     inputs_out = []
     for filename in DATA_FILES:
         rec = manifest.files[filename]
+        if rec.as_of_basis == "NOT_DECLARED":  # C-1: refused by validate_manifest; never exported as dated at receipt
+            raise ValueError(f"{filename}: date not declared: this review cannot be cleared")
         age_h = (s.data_cutoff - rec.as_of).total_seconds() / 3600
         inputs_out.append({
             "file": filename, "kind": filename.split(".")[0], "source": rec.source, "owner": rec.owner,
@@ -293,6 +295,8 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         },
         "validationPolicy": {
             "freshnessMaxH": s.max_valuation_age_days * 24,
+            # Every input is age-checked. An undated input stops the run before export (C-1); the validators refuse
+            # any selector other than "all" or a non-empty list of known kinds (D2).
             "freshnessAppliesTo": "all",
             "freshnessSource": "config monitoring.max_valuation_age_days",
             "allocationWatchBufferPp": s.allocation_watch_buffer_pp,

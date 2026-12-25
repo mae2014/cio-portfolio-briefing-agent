@@ -64,7 +64,7 @@ SHAPE: dict[str, tuple[type, dict[str, Any]]] = {
     "reporting": (OBJ, {"period": STR, "asOf": STR, "cutoff": STR, "engineVersion": STR, "runId": STR, "currency": STR,
                       "committeeDate": STR, "institution": (STR, OPT), "datasetId": (STR, OPT), "policyVersion": (STR, NUL),
                       "sourceVerifiedClaim": (BOOL, OPT), "totalMarketValue": (NUM, OPT)}),
-    "validationPolicy": (OBJ, {"freshnessMaxH": NUM, "freshnessAppliesTo": (STR, OPT), "allocationWatchBufferPp": NUM,
+    "validationPolicy": (OBJ, {"freshnessMaxH": NUM, "allocationWatchBufferPp": NUM,
                              "liquidityFloor": NUM, "concentrationCapPct": NUM, "engineChecks": (ARR, OPT)}),
     "policy": (ARR, {"asset": STR, "target": NUM, "current": NUM, "min": NUM, "max": NUM, "drift": NUM, "status": STR,
                    "concentrationStatus": STR, "marketValue": (NUM, OPT)}),
@@ -94,6 +94,23 @@ SHAPE["liquidityOpening"] = (OBJ, {"asOf": STR, "cash": NUM, "floor": NUM, "stat
 # liquidityOpening: added in 2.2 (cash at the data cutoff tested against the floor), absent in earlier files.
 OPTIONAL_BLOCKS = {"liquidityStress", "liquidityOpening"}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# D2 (2.2 security patch, 22 Dec 2026). freshnessAppliesTo selects the inputs whose age is checked. It is valid only when
+# absent (meaning "all"), the text "all", or a non-empty array of known input kinds. Any other value used to exempt every
+# input from the age check (fail-open); it is now a structure error, with the same code and words as contract_rules.js.
+INPUT_KINDS = ("portfolio", "policy", "liquidity", "managers", "compliance", "meta")
+FRESHNESS_SELECTOR_INVALID = "FRESHNESS_SELECTOR_INVALID"
+FRESHNESS_SELECTOR_MESSAGE = (f"{FRESHNESS_SELECTOR_INVALID}: must be absent, \"all\" or a non-empty array of known input "
+                              f"kinds ({', '.join(INPUT_KINDS)})")
+
+
+def freshness_selector_valid(vp: dict) -> bool:
+    if "freshnessAppliesTo" not in vp:
+        return True
+    v = vp["freshnessAppliesTo"]
+    if isinstance(v, str):
+        return v == "all"
+    return isinstance(v, list) and len(v) > 0 and all(isinstance(k, str) and k in INPUT_KINDS for k in v)
 
 
 def _below(cash: float, floor: float) -> bool:
@@ -177,6 +194,10 @@ def check_structure(d: Any) -> list[dict[str, str]]:
                     continue
                 if not is_type(row[f], t):
                     errs.append({"path": f"{at}.{f}", "message": f"Wrong type ({type(row[f]).__name__})"})
+    vp = d.get("validationPolicy")
+    if isinstance(vp, dict) and not freshness_selector_valid(vp):
+        errs.append({"path": "validationPolicy.freshnessAppliesTo", "message": FRESHNESS_SELECTOR_MESSAGE,
+                     "code": FRESHNESS_SELECTOR_INVALID})
     for i, e in enumerate(d.get("exceptions") or []):
         if isinstance(e, dict) and isinstance(e.get("facts"), dict) and not isinstance(e["facts"].get("run"), str):
             errs.append({"path": f"exceptions[{i}].facts.run", "message": "Expected string"})
@@ -203,7 +224,7 @@ def check_inputs(d: dict) -> list[dict[str, Any]]:
         else:
             age = (ref - t).total_seconds() / 3600
         declared = hours_of(i["freshness"])
-        applies = applies_to == "all" or i.get("kind") in (applies_to if isinstance(applies_to, list) else [])
+        applies = applies_to == "all" or i.get("kind") in applies_to   # any other value is refused by check_structure
         fresh = "FAIL" if issue else ("EXEMPT" if not applies else ("PASS" if age <= vp["freshnessMaxH"] else "FAIL"))
         if "completeness" in i:
             try:

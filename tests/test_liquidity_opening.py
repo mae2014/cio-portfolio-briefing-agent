@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from declared_dates import declared
 
 from cio_agent.briefing import decision_items, generate_briefing
 from cio_agent.loader import StressScenario, load_inputs
@@ -203,7 +204,8 @@ FILES = {
                       "C1,Ops,none,none,none,Low,Closed,Ops,2027-01-15,ref\n",
 }
 SETTINGS = {"institution": "Opening test (synthetic)", "reporting_period_start": "2026-12-28", "reporting_period_end": "2026-12-31",
-            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD", "liquidity_floor": 10_000_000}
+            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD", "liquidity_floor": 10_000_000,
+            "source_dates": declared("2026-12-31")}
 
 
 def test_r1_end_to_end_export_and_contract():

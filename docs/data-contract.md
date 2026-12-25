@@ -18,6 +18,22 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 ## Validation and formulas
 
 - Market values are nonnegative and expressed in **one configured currency**. Shorts and derivative look-through are out of scope.
+- **Currency columns are read, never ignored (EVI-001D).** A column of any input file whose name states a currency
+  (`currency`, `Currency`, `ccy`, `base_currency`, `devise`, ...) must hold the review's currency on every row; a
+  different or blank value refuses the file by name and row. `meta.json` may state `currency`, with the same rule.
+  Nothing is converted.
+- **File dates (EVI-001D).** In the local application, `portfolio.csv` is dated by its oldest `valuation_asof` (end of
+  that day, never after the cutoff). The user declares the date of each other file on the setup screen. **An undeclared
+  date stops the run** (decision C-1, 22 December 2026): contract 2.2 cannot say "date unknown", because `asOf` is a
+  required timestamp, so the engine refuses with "date not declared: this review cannot be cleared" instead of exporting
+  the file as received at the cutoff. A declared date after the cutoff, or older than the age limit, also refuses the run.
+  The proposed contract 3.0 is to carry an explicit unknown date instead.
+- **Which inputs are age-checked (contract 2.2, D2).** `validationPolicy.freshnessAppliesTo` is valid only when absent
+  (meaning `"all"`), the text `"all"`, or a non-empty array of known input kinds (`portfolio`, `policy`, `liquidity`,
+  `managers`, `compliance`, `meta`); a listed kind is age-checked, the others are `EXEMPT`. Any other value (`"none"`,
+  `""`, `[]`, an unknown kind, a number, `null`) is a structure error `FRESHNESS_SELECTOR_INVALID` in the schema, the
+  Python validator and the browser rules alike. Before this patch the two validators read any text other than `"all"`
+  as "check nothing" (fail-open). The engine always writes `"all"`.
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -40,6 +40,9 @@ class Settings:
     stress_scenarios: tuple["StressScenario", ...] = ()
     language: str = "en"
     place: str | None = None
+    # The concentration limit as written in the configuration, for exact exposure (EVI-001D); None when the text is
+    # not a decimal. The rules keep using the float above.
+    concentration_text: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,6 +95,9 @@ class Inputs:
     managers: pd.DataFrame
     compliance: pd.DataFrame
     meta: dict[str, Any]
+    # Percentages as written, before any float (EVI-001D): "policy.csv:<row>:<column>" -> cell text. Read by
+    # exposure_inputs only; the rules keep using the floats of the frames.
+    written: dict[str, str] = field(default_factory=dict)
 
 
 def _required(mapping: dict[str, Any], key: str, parent: str) -> Any:
@@ -127,6 +133,28 @@ def _number(value: Any, field: str) -> float:
 
 
 YAML_NUMBER_TAGS = ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+
+
+def _yaml_scalar(text: str, path: tuple[str, ...]) -> Any:
+    """The scalar node at ``path`` of the composed document (the last of duplicated keys, like safe_load), or None."""
+    node: Any = yaml.compose(text, Loader=yaml.SafeLoader)
+    for key in path:
+        if not isinstance(node, yaml.MappingNode):
+            return None
+        matches = [v for k, v in node.value if isinstance(k, yaml.ScalarNode) and k.value == key]
+        node = matches[-1] if matches else None
+    return node if isinstance(node, yaml.ScalarNode) else None
+
+
+def _yaml_written(text: str, path: tuple[str, ...], value: float) -> str | None:
+    """A number of the configuration as written, when it is plain or exponent decimal notation denoting ``value``."""
+    node = _yaml_scalar(text, path)
+    if node is None:
+        return None
+    written = node.value.strip().replace("_", "") if node.tag in YAML_NUMBER_TAGS else node.value.strip()
+    if not WRITTEN_NUMBER.fullmatch(written) or abs(float(written) - value) > 1e-9:
+        return None
+    return written
 
 
 def _yaml_money(text: str, path: tuple[str, ...], value: Any, field: str) -> float:
@@ -181,6 +209,15 @@ def load_settings(config_path: Path) -> Settings:
     concentration = _number(_required(monitoring, "max_asset_class_concentration_pct", "monitoring"), "max_asset_class_concentration_pct")
     if floor < 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
         raise InputError("Invalid monitoring thresholds")
+    written_cap = monitoring.get("max_asset_class_concentration_written")
+    if written_cap is not None:
+        # set by the local server from the request as typed, since its YAML float may have lost digits
+        if not isinstance(written_cap, str) or not WRITTEN_NUMBER.fullmatch(written_cap.strip()) or \
+                abs(float(written_cap) - concentration) > 1e-9:
+            raise InputError("monitoring.max_asset_class_concentration_written does not match the concentration limit")
+        concentration_text = written_cap.strip()
+    else:
+        concentration_text = _yaml_written(text, ("monitoring", "max_asset_class_concentration_pct"), concentration)
     language = str(report.get("language") or "en")
     if language not in LANGUAGES:
         raise InputError("report.language must be en or fr")
@@ -200,6 +237,7 @@ def load_settings(config_path: Path) -> Settings:
         stress_scenarios=_stress_scenarios(raw.get("stress")),
         language=language,
         place=str(report["place"]).strip()[:60] or None if report.get("place") else None,
+        concentration_text=concentration_text,
     )
     if settings.reporting_period_start > settings.reporting_period_end:
         raise InputError("Reporting period start is after end")
@@ -241,6 +279,10 @@ MONETARY_COLUMNS = {
     ("liquidity", "expected_inflows"),
     ("liquidity", "expected_outflows"),
 }
+
+# A number as a person may write it in a file: plain decimal or exponent notation, at most 256 characters. Read as text
+# for exact exposure only; what the engine accepts does not change.
+WRITTEN_NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,4})?")
 
 PLAIN_DECIMAL = re.compile(
     r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
@@ -322,6 +364,28 @@ def _numeric(frame: pd.DataFrame, name: str, columns: list[str], minimum: float 
         frame[column] = parsed.astype(float)
 
 
+CURRENCY_NAME = re.compile(r"(currenc|devise|(^|[^a-z])ccy([^a-z]|$))")
+
+
+def check_currency(frame: pd.DataFrame, name: str, currency: str) -> None:
+    """EVI-000 F7. A column that names a currency must hold the review's currency on every row.
+
+    Amounts are never converted: a file in another currency, or with a blank currency, is refused by name. Columns are
+    matched by name (currency, Currency, ccy, devise, base_currency...), so a currency column cannot go unread."""
+    review = currency.strip().upper()
+    for column in frame.columns:
+        if not CURRENCY_NAME.search(str(column).strip().lower()):
+            continue
+        for row, value in enumerate(frame[column], start=2):
+            given = str(value).strip()
+            if not given:
+                raise InputError(f"{name}.csv row {row}: the currency is blank in column '{column}'; "
+                                 f"state {review} or remove the column")
+            if given.upper() != review:
+                raise InputError(f"{name}.csv row {row}: currency {given[:12]!r} in column '{column}' differs from the "
+                                 f"review currency {review}; amounts are never converted")
+
+
 def _check_dates(frame: pd.DataFrame, name: str, column: str) -> None:
     for value in frame[column]:
         _date(value, f"{name}.{column}")
@@ -339,6 +403,10 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
     expected_type = "synthetic_demo" if manifest.classification == "SYNTHETIC" else "client_unverified"
     frames = {name: _read_csv(data_dir, name) for name in SCHEMAS}
     p, policy, liquidity, managers, compliance = (frames[n] for n in SCHEMAS)
+    for name, frame in frames.items():
+        check_currency(frame, name, settings.currency)
+    written = {f"policy.csv:{row}:{column}": text for column in ("min_pct", "max_pct")
+               for row, text in enumerate(policy[column], start=2)}
     _numeric(p, "portfolio", ["market_value"], minimum=0)
     _numeric(p, "portfolio", ["period_return_pct", "benchmark_return_pct"])
     _numeric(policy, "policy", ["target_pct", "min_pct", "max_pct"], minimum=0)
@@ -396,4 +464,7 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
         raise InputError(f"meta.json dataset_type must be {expected_type} for {manifest.classification} data")
     if expected_type == "client_unverified" and meta["verified"] is not False:
         raise InputError("Client data must be declared unverified (meta.json verified: false)")
-    return Inputs(settings, p, policy, liquidity, managers, compliance, meta)
+    if "currency" in meta and str(meta["currency"]).strip().upper() != settings.currency.strip().upper():
+        raise InputError(f"meta.json currency {str(meta['currency'])[:12]!r} differs from the review currency "
+                         f"{settings.currency}; amounts are never converted")
+    return Inputs(settings, p, policy, liquidity, managers, compliance, meta, written)

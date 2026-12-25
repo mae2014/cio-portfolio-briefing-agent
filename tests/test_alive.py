@@ -8,6 +8,7 @@ import time
 
 import pytest
 from analyst_helpers import ROOT, FakeProvider, save
+from declared_dates import UNDATED_FILES
 from test_motion import scroll
 from test_plain_ui import BASE, MAIN, browser, hover, nav, start, until  # noqa: F401  (fixtures)
 
@@ -173,12 +174,17 @@ def empty(browser, tmp_path):  # noqa: F811
         srv.server_close()
 
 
-def add_files(page):
+def add_files(page, dated: bool = False):
     for k, v in (("institution", "Test"), ("liquidity_floor", "5000000"), ("data_cutoff", "2026-11-13T17:00"), ("reporting_period_start", "2026-11-09"), ("reporting_period_end", "2026-11-13"), ("committee_date", "2026-11-17")):
         page.fill(f"[name={k}]", v)
     with page.expect_file_chooser() as fc:
         page.click("#su-drop")
     fc.value.set_files([str(ROOT / "data" / "sample" / f) for f in CSV_FILES])
+    if dated:  # C-1: an undated file stops the run, so a run declares each file's date (setup form, as a user would)
+        page.locator(".su-file.ok").nth(4).wait_for()
+        for name in UNDATED_FILES:
+            page.fill(f"[data-su-date='{name}']", "2026-11-13")
+            page.dispatch_event(f"[data-su-date='{name}']", "change")
 
 
 def test_files_fall_into_their_slots(empty):
@@ -201,7 +207,7 @@ def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch):
         return real(*a, **k)
     monkeypatch.setattr(server_module, "run_engine", late)
     page = empty()
-    add_files(page)
+    add_files(page, dated=True)
     page.locator(".su-file.ok").nth(4).wait_for()
     page.click("#su-run")
     page.wait_for_selector("svg.run-art")
@@ -320,7 +326,7 @@ def test_reduced_motion_stops_everything(empty, start, monkeypatch):  # noqa: F8
         return real(*a, **k)
     monkeypatch.setattr(server_module, "run_engine", late)
     page = empty(reduced_motion="reduce")
-    add_files(page)
+    add_files(page, dated=True)
     page.locator(".su-file.ok").nth(4).wait_for()
     assert page.evaluate("document.getAnimations().length") == 0
     page.click("#su-run")

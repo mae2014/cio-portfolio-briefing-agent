@@ -10,6 +10,8 @@ import pytest
 
 playwright_api = pytest.importorskip("playwright.sync_api")
 
+from declared_dates import UNDATED_FILES  # noqa: E402
+
 from cio_agent.server import CSV_FILES, make_server  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +41,7 @@ def port(tmp_path):
     srv.server_close()
 
 
-def fill_and_add(page, folder: Path):
+def fill_and_add(page, folder: Path, dated: bool = True):
     page.fill("[name=institution]", "Test Foundation")
     page.fill("[name=liquidity_floor]", "5000000")
     page.fill("[name=data_cutoff]", "2026-11-13T17:00")
@@ -50,6 +52,10 @@ def fill_and_add(page, folder: Path):
         page.click("#su-drop")
     fc.value.set_files([str(folder / f) for f in CSV_FILES])
     page.locator(".su-file.ok").nth(4).wait_for()
+    if dated:  # C-1: an undated file stops the run, so each file other than portfolio.csv is declared at the cutoff day
+        for name in UNDATED_FILES:
+            page.fill(f"[data-su-date='{name}']", "2026-11-13")
+            page.dispatch_event(f"[data-su-date='{name}']", "change")
 
 
 def test_new_user_starts_empty_and_reaches_a_drafted_review(browser, port):

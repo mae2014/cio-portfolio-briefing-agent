@@ -4,7 +4,31 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security
+- Contract 2.2 patch, D2 (`docs/CONTRACT-2.2-SECURITY-PATCH.md`): `validationPolicy.freshnessAppliesTo` failed open.
+  Any text other than `"all"` made both validators skip the age check of every input, so 2020 data could be cleared. It
+  is now valid only when absent, `"all"` or a non-empty array of known input kinds; anything else is the structure error
+  `FRESHNESS_SELECTOR_INVALID` in the Python validator, the browser rules and the JSON schema alike. No file produced by
+  the engine changes verdict (it always writes `"all"`); hand-edited files with another value are now rejected, as
+  intended.
+- C-1 (owner decision, 22 Dec 2026): an undated required input stops the run with "date not declared: this review
+  cannot be cleared", instead of being exported as received at the cutoff (age 0 h). Contract version unchanged
+  (2.2.0). The setup screen says the date is required.
+
+### Added
+- `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
+  strict versions). PROPOSED, not reviewed or accepted; no code.
+- EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
+  how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
+  Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).
+
 ### Fixed
+- EVI-000 F1: every file uploaded to the local application was dated at the data cutoff, so its age check could never
+  fail. `portfolio.csv` is now dated by its valuation dates and the user declares the date of the other files. An
+  undeclared file was first shown as "date not declared"; since C-1 (see Security) it stops the run. Contract 2.2
+  unchanged.
+- EVI-000 F7: a currency column in an input file was ignored, so EUR amounts were accepted in a USD review. A file in
+  another currency, or with a blank currency, is now refused by name and row. No conversion.
 - LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
   check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,
   2.007 million becoming 2007000.0000000002). Every monetary boundary now keeps the written decimal or refuses the input by
