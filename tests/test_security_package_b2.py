@@ -55,6 +55,10 @@ class World:
     def __init__(self, root: Path, quorum: int = 1, shared: bool = False) -> None:
         self.ws, self.review, self.clock = root, root / "reviews" / RUN, 0
         self.review.mkdir(parents=True)
+        # the saved review a signed decision is bound to (F-04): its items are ITEMS
+        (self.review / "run_output.json").write_text(json.dumps({"reviewQueue": [
+            {"id": i, "item": f"Item {i}", "nextStep": "Look", "owner": "CIO", "authority": "Committee", "due": "2026-12-31",
+             "rationale": "Synthetic", "linked": [], "state": "PROPOSED"} for i in sorted(ITEMS)]}), encoding="utf-8")
         self.reg("ada", kind="GENESIS", workspaceId=WS, quorum=quorum, sharedAccounts=shared, **person("ada", "OWNER"))
 
     def tick(self) -> datetime:
@@ -106,7 +110,7 @@ def test_one_person_proposes_and_another_approves(world):
     world.decide("pam", "ESCALATE")
     world.decide("ann", "APPROVE")
     state = world.state()
-    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "ENFORCED"
+    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "DECLARED_SEPARATE"
 
 
 @pytest.mark.parametrize("by,decision,code", [

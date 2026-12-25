@@ -17,6 +17,10 @@ Every signed line also carries an envelope: a random nonce, never seen before in
 state of the reviewer register (B-D6, signed envelopes); a request that waited too long, or a register that moved, means
 a new request.
 
+Every signed line of a decision register also carries ``content``: the SHA-256 of the exact bytes of the saved review
+(``run_output.json``) and, for a decision, of the item decided (canonical JSON). A review whose saved content changed
+after a signature fails verification: an approval never carries over to content its signer did not see (F-04).
+
 What it cannot do: tell apart two people who share one OS account (they reach the same keys; such registers are
 refused, B-D5), or detect a complete rewrite of the workspace when no fingerprint was kept elsewhere.
 """
@@ -58,8 +62,9 @@ _FIELDS = {
     "POLICY": _COMMON | _POLICY,
 }
 _DECISION = {"seq", "prev", "item", "decision", "signer", "authorStatus", "recordedAt", "comment", "supersedes", "anchors",
-             "register", "envelope", "signature"}
-_STARTS = {"seq", "prev", "kind", "signer", "recordedAt", "register", "envelope", "signature"}
+             "register", "content", "envelope", "signature"}
+_STARTS = {"seq", "prev", "kind", "signer", "recordedAt", "register", "content", "envelope", "signature"}
+RUN_FILE = "run_output.json"
 _NONCE = re.compile(r"[0-9a-f]{32}\Z")
 MAX_TTL = timedelta(hours=24)
 REQUEST = "cio-control-sign-request"
@@ -125,6 +130,45 @@ def seal(purpose: str, workspace_id: str, scope: str, sign: Sign) -> Callable[[d
 def _signed(record: dict, person: Person, purpose: str, workspace_id: str, scope: str, verify: Verify) -> bool:
     signature = _b64(record.get("signature"), 64)
     return signature is not None and verify(person.key, signature, signed_bytes(purpose, workspace_id, scope, record))
+
+
+def digest(value: object) -> str:
+    """SHA-256 of a JSON value in canonical form (sorted keys, no spaces, UTF-8). For the item a decision is about."""
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Content:
+    """The saved review a decision register belongs to: the digest of its exact bytes and its items by id."""
+    run: str
+    items: dict
+
+    def item_digest(self, item_id: object) -> str | None:
+        found = self.items.get(item_id) if isinstance(item_id, str) else None
+        return None if found is None else digest(found)
+
+
+def read_content(review: Path) -> Content | None:
+    """The saved review of ``review`` (workspace/reviews/<run id>), or None when it is missing or unreadable."""
+    try:
+        raw = (Path(review) / RUN_FILE).read_bytes()
+        queue = json.loads(raw)["reviewQueue"]
+        items = {item["id"]: item for item in queue}
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return Content(hashlib.sha256(raw).hexdigest(), items)
+
+
+def _content_of(content: Content | None, item: str | None) -> dict:
+    if content is None:
+        raise Refused("CONTENT", "the saved review cannot be read, so no decision on it can be signed or verified")
+    if item is None:
+        return {"run": content.run}
+    found = content.item_digest(item)
+    if found is None:
+        raise Refused("CONTENT", "this item is not in the saved review")
+    return {"run": content.run, "item": found}
 
 
 def _time(value: object) -> datetime:
@@ -400,10 +444,11 @@ def decide(item: Item, decision: str, signer: Person, register: Register) -> Ite
 class _Replay:
     """The state of a decision register, line by line, checked against the reviewer register."""
 
-    def __init__(self, register: dict, run_id: str, item_ids: set[str], verify: Verify) -> None:
+    def __init__(self, register: dict, run_id: str, item_ids: set[str], verify: Verify, content: Content | None = None) -> None:
         if not register["ok"] or not register["history"]:
             raise ledger.ChainError(f"The reviewer register fails verification ({register['error'] or 'it is empty'})")
         self.register, self.run_id, self.item_ids, self.verify = register, run_id, item_ids, verify
+        self.content = content
         self.items: dict[str, Item] = {}
         self.latest: dict[str, int] = {}
         self.started = False
@@ -452,6 +497,8 @@ class _Replay:
         self.nonces.add(nonce)
         if self.check_signature and not _signed(record, signer, "decision", people.workspace_id, self.run_id, self.verify):
             raise Refused("BAD_SIGNATURE", "the signature does not match")
+        if record["content"] != _content_of(self.content, None if starts else record["item"]):
+            raise Refused("CONTENT", "the saved review changed after this line was signed: its decision does not apply to it")
         if starts:
             if not signer.active or "OWNER" not in signer.roles:
                 raise Refused("NOT_OWNER", "only an active OWNER starts signing")
@@ -483,12 +530,14 @@ def verify_decisions(review: Path, register: dict, item_ids: set[str], verify: V
     """The ledger state of a decision register, plus ``items`` (state per item), ``signedFrom``, and ``disputed``: the
     lines signed with a key after the time it is reported compromised. They are shown, never removed."""
     review = Path(review)
-    replay = _Replay(register, review.name, item_ids, verify)
+    replay = _Replay(register, review.name, item_ids, verify, read_content(review))
     state = _as_written(ledger.verify_file(review / decisions.FILENAME, replay.check))
     signed = [r for r in state["records"] if "signature" in r]
     people = register["history"][-1].people
     disputed = [r["seq"] for r in signed if (after := people[r["signer"]].compromised_after) and _time(r["recordedAt"]) > after]
-    separation = "NOT_ENFORCEABLE" if any(register["history"][-1].shared(people[r["signer"]], ever=True) for r in signed) else "ENFORCED"
+    # F-07: each OS account is declared by the reviewer's own program, not attested by the system. Distinct accounts
+    # are therefore reported as DECLARED_SEPARATE, never as enforced: one person holding two keys passes this check.
+    separation = "NOT_ENFORCEABLE" if any(register["history"][-1].shared(people[r["signer"]], ever=True) for r in signed) else "DECLARED_SEPARATE"
     return {**state, "items": replay.items, "signedFrom": signed[0]["seq"] if signed else None, "disputed": disputed,
             "separation": separation if signed else None}
 
@@ -498,7 +547,7 @@ def _append(review: Path, register: dict, item_ids: set[str], build: Callable[[l
     before = verify_decisions(review, register, item_ids, verify)
     if not before["ok"]:
         raise ledger.ChainError(before["error"])
-    replay = _Replay(register, review.name, item_ids, verify)
+    replay = _Replay(register, review.name, item_ids, verify, read_content(review))
     try:
         return ledger.append(review / decisions.FILENAME, build, replay.check,
                              seal("decision", register["history"][-1].workspace_id, review.name, sign))
@@ -511,12 +560,13 @@ def _append(review: Path, register: dict, item_ids: set[str], build: Callable[[l
 def start_signing(review: Path, register: dict, item_ids: set[str], signer: str, sign: Sign, verify: Verify = ed25519_verify,
                   now: datetime | None = None) -> dict:
     """From this line on, only signed decisions. One way."""
-    return _append(review, register, item_ids, _starts(register, signer, now), sign, verify)
+    return _append(review, register, item_ids, _starts(review, register, signer, now), sign, verify)
 
 
-def _starts(register: dict, signer: str, now: datetime | None, ttl: timedelta = MAX_TTL) -> Callable[[list], dict]:
+def _starts(review: Path, register: dict, signer: str, now: datetime | None, ttl: timedelta = MAX_TTL) -> Callable[[list], dict]:
     return lambda _: {"kind": "SIGNING_STARTS", "signer": signer, **stamp(now, ttl),
-                      "register": {"seq": register["count"], "head": register["head"]}}
+                      "register": {"seq": register["count"], "head": register["head"]},
+                      "content": _content_of(read_content(review), None)}
 
 
 def append_signed(review: Path, register: dict, item_ids: set[str], request: dict, signer: str, sign: Sign,
@@ -532,7 +582,8 @@ def _decision(review: Path, register: dict, request: dict, signer: str, now: dat
         previous = [r["seq"] for r in earlier if r.get("item") == request["item"]]
         return {"item": request["item"], "decision": request["decision"], "comment": request.get("comment", ""), "signer": signer,
                 "authorStatus": "SIGNED", **stamp(now, ttl), "supersedes": previous[-1] if previous else None,
-                "anchors": decisions.anchors(Path(review)), "register": {"seq": register["count"], "head": register["head"]}}
+                "anchors": decisions.anchors(Path(review)), "register": {"seq": register["count"], "head": register["head"]},
+                "content": _content_of(read_content(review), request["item"])}
     return build
 
 
@@ -561,17 +612,19 @@ def prepare_decision(review: Path, register: dict, item_ids: set[str], signer: s
     """A request to sign one line of a review's decision register: a decision (``request`` = {item, decision, comment})
     or, with ``request`` None, the SIGNING_STARTS line of that review."""
     review = Path(review)
-    replay = _Replay(register, review.name, item_ids, verify)
+    content = read_content(review)
+    replay = _Replay(register, review.name, item_ids, verify, content)
     state = _as_written(ledger.verify_file(review / decisions.FILENAME, replay.check))
     if not state["ok"]:
         raise ledger.ChainError(state["error"])
-    build = _starts(register, signer, now, ttl) if request is None else _decision(review, register, request, signer, now, ttl)
+    build = _starts(review, register, signer, now, ttl) if request is None else _decision(review, register, request, signer, now, ttl)
     line = {**build(state["records"]), "seq": state["count"] + 1, "prev": state["head"]}
     replay.check_signature = False
     replay.step({**line, "signature": _UNSIGNED}, line["seq"])
+    shown = {} if request is None else {"subject": content.items[line["item"]]}    # what the signer reads before signing
     return {"format": REQUEST, "version": 1, "purpose": "decision", "workspaceId": register["history"][-1].workspace_id,
             "scope": review.name, "signer": signer, "record": line, "register": line["register"],
-            "decisions": {"count": state["count"], "head": state["head"]}}
+            "decisions": {"count": state["count"], "head": state["head"]}, **shown}
 
 
 def _last_signed_decision(workspace: Path) -> datetime | None:
@@ -602,6 +655,32 @@ def _request(value: object) -> dict:
     return value
 
 
+def check_subject(request: dict, run: bytes | None = None) -> None:
+    """On the signer's side: the item shown is the item whose digest the line carries; with ``run`` (the bytes of the
+    saved review, when the signer has it), the line's review digest is that file's and the item is the file's item."""
+    if request["purpose"] != "decision" or request["record"].get("kind") == "SIGNING_STARTS":
+        if run is not None and request["purpose"] == "decision" and request["record"].get("content", {}).get("run") != hashlib.sha256(run).hexdigest():
+            raise Refused("CONTENT", "this request is not about the saved review given")
+        return
+    content, subject = request["record"].get("content"), request.get("subject")
+    if not isinstance(content, dict) or not isinstance(subject, dict) or subject.get("id") != request["record"].get("item"):
+        raise Refused("CONTENT", "this request does not show the item it asks you to decide on")
+    try:
+        same = digest(subject) == content.get("item")
+    except ValueError:
+        same = False
+    if not same:
+        raise Refused("CONTENT", "the item shown is not the item this line would sign: do not sign it")
+    if run is not None:
+        given = Content(hashlib.sha256(run).hexdigest(), {})
+        try:
+            items = {i["id"]: i for i in json.loads(run)["reviewQueue"]}
+        except (ValueError, KeyError, TypeError):
+            items = {}
+        if content.get("run") != given.run or items.get(subject["id"]) != subject:
+            raise Refused("CONTENT", "this request is not about the saved review given")
+
+
 def expiry(request: dict) -> datetime:
     return _time(_request(request)["record"]["envelope"]["expiresAt"])
 
@@ -612,6 +691,7 @@ def sign_request(request: dict, sign: Sign, now: datetime | None = None) -> dict
     record = {k: v for k, v in request["record"].items() if k != "signature"}
     if (now or datetime.now(timezone.utc)) > expiry(request):
         raise Refused("EXPIRED", "this request has expired: ask for a new one")
+    check_subject(request)
     signature = sign(signed_bytes(request["purpose"], request["workspaceId"], request["scope"], record))
     return {**request, "record": {**record, "signature": base64.b64encode(signature).decode()}}
 
@@ -659,7 +739,7 @@ def submit(workspace: Path, answer: dict, item_ids: Callable[[str], set[str]] | 
         latest = read_register(workspace, verify)
         if record.get("register") != {"seq": latest["count"], "head": latest["head"]}:
             raise ledger.Moved("The reviewer register changed since this request was made: make the request again")
-    replay = _Replay(register, review.name, item_ids(review.name), verify)
+    replay = _Replay(register, review.name, item_ids(review.name), verify, read_content(review))
     try:    # the register's lock first, then the review's: no register line can be written between check and write
         with ledger.exclusive(workspace):
             return ledger.append_prepared(review / decisions.FILENAME, record, replay.check, unchanged)

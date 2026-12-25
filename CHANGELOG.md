@@ -20,6 +20,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 - Found by CI on Windows and macOS: re-wrapping an archive failed on Windows (file replaced while open), and the real
   keychain was refused when `keyring` chained several stores. Both corrected; only the chain's first store is used, and
   only if it is an accepted OS keychain.
+- Lot A-S1 (owner decisions of 22 Dec 2026): a signed decision now covers the exact saved review and the item decided;
+  any later change to `run_output.json` voids the review's signed decisions, and the signer reads the item and checks it
+  before signing (F-04). Distinct OS accounts are reported as declared separation (`DECLARED_SEPARATE`), not enforced
+  (F-07). A key store is accepted by class identity, not by name (F-09).
 - Before release: independent cryptographic review, and recovery tests on every platform.
 
 ### Security

@@ -107,3 +107,13 @@ scope control and independent acceptance.
 - Release conditions not met: independent cryptographic review; recovery tests on every platform.
 - Six CodeQL dismissals recorded for owner review in `docs/security/SAST-TRIAGE.md`. None dismissed.
 - Record: `docs/security/SEC-B2-C1-IMPLEMENTATION.md`.
+
+## Checkpoint: 22 December 2026 - reprise, lot A-S1
+
+- Owner accepted all recommendations of the reprise plan (`cio-security-review/REPRISE-2026-12-22/REPRISE-PLAN-AND-DESIGN.md`,
+  outside the repository): G-1, C-1, S-1 to S-5, L-1 to L-3.
+- IMPLEMENTED and TESTED on `sec/b2-c1`: F-04 (signed decisions bind the exact saved review and item), F-07
+  (`DECLARED_SEPARATE`), F-09 (key store accepted by class identity). Record: `docs/security/SEC-B2-C1-IMPLEMENTATION.md`
+  §4.1.
+- Next: lot A-S2 (F-05, F-06, F-03). EVI lots A-E1/A-E2 run in `cio-control-evi`, a separate tree.
+- ACCEPTED: nothing. Not merged, not released.

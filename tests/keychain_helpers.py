@@ -32,6 +32,8 @@ def memory_keychain(monkeypatch):
                 raise PasswordDeleteError(username)
 
     store = MemoryKeyring()
+    # the product checks a store by class identity (F-09): the module must really define this class under its name
+    monkeypatch.setattr(__import__("sys").modules[__name__], "MemoryKeyring", MemoryKeyring, raising=False)
     monkeypatch.setattr(keyring, "get_keyring", lambda: store)
     monkeypatch.setattr(keystore, "ACCEPTED", keystore.ACCEPTED | {(MemoryKeyring.__module__, "MemoryKeyring")})
     return store

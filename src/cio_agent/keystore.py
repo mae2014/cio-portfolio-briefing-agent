@@ -4,6 +4,9 @@ Only three stores are accepted, by name: macOS Keychain, Windows Credential Mana
 (GNOME Keyring, KWallet through its Secret Service interface). Every other ``keyring`` backend is refused, by name: the
 file and plaintext stores of ``keyrings.alt``, the null and fail backends, or anything unknown. When ``keyring`` chains
 several stores, only the first store of the chain is used, and only if it is one of the three (``_first_of_chain``).
+A store is accepted by class identity, not by name: its class must be the very class that ``keyring`` defines under
+that name (``_genuine``), so a class that only declares an accepted module and name is refused (F-09). Whatever the
+environment or a keyring configuration file selects, nothing but these three classes is ever used.
 There is no fallback: if no accepted store is available, signing and encrypted backups cannot be used, and nothing is
 written in plain text instead.
 
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import importlib
 import json
 import re
 
@@ -43,7 +47,19 @@ def _backend():
     if found not in ACCEPTED:
         raise KeyStoreError(f"The key store {found[0]}.{found[1]} is not accepted: keys are kept only in the macOS Keychain, "
                             "Windows Credential Manager or an unlocked Secret Service. Nothing was written.")
+    if not _genuine(backend):
+        raise KeyStoreError(f"The key store {found[0]}.{found[1]} is not accepted: its class only carries that name, it is not "
+                            "the keychain keyring defines under it. Nothing was written.")
     return backend
+
+
+def _genuine(backend) -> bool:
+    """The backend's class is the class its module really defines under its name (identity, not name)."""
+    try:
+        real = getattr(importlib.import_module(type(backend).__module__), type(backend).__name__)
+    except (ImportError, AttributeError):
+        return False
+    return type(backend) is real
 
 
 def _first_of_chain(backend):

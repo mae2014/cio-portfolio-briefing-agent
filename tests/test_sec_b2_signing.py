@@ -96,7 +96,7 @@ def test_a_decision_is_proposed_and_approved_by_two_people_each_with_their_own_k
     office.do("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "Needs the committee", "--by", "pam")
     office.do("decide", SECOND, "--item", "RE-01", "--decision", "APPROVE", "--comment", "", "--by", "ann")
     state = office.decisions(office.review)
-    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "ENFORCED"
+    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and state["separation"] == "DECLARED_SEPARATE"
     assert [r.get("authorStatus") for r in state["records"][:4]] == ["SELF_DECLARED"] * 3 + [None]   # history kept, then SIGNING_STARTS     # the history stays as it was
     assert check_workspace(office.ws)["ok"]
     assert reviewers.read_register(office.ws, anchor=office.fingerprint)["anchored"] is True
@@ -365,3 +365,115 @@ def test_a_register_line_cannot_slip_in_between_a_decisions_check_and_its_write(
     outcome[0].join(10)
     assert isinstance(outcome[1], ledger.Moved)
     assert check_workspace(office.ws)["ok"]
+
+
+# ---------- F-04 (independent review): a signature covers the exact content reviewed ----------
+
+def _approved(office) -> None:
+    office.do("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    office.do("decide", SECOND, "--item", "RE-01", "--decision", "APPROVE", "--comment", "", "--by", "ann")
+
+
+@pytest.mark.parametrize("field", ["item", "nextStep", "owner", "authority", "due"])
+def test_rewriting_an_approved_item_voids_its_approval(office, field):
+    """Attack A5: the item's text is rewritten after it was approved. The approval does not carry over to it."""
+    _approved(office)
+    run_path = office.review / "run_output.json"
+    run = json.loads(run_path.read_text(encoding="utf-8"))
+    next(i for i in run["reviewQueue"] if i["id"] == "RE-01")[field] = "Something else"
+    run_path.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
+    state = office.decisions(office.review)
+    assert not state["ok"] and "saved review changed" in state["error"] and "RE-01" not in state["items"]
+    assert not check_workspace(office.ws)["ok"]
+
+
+def test_one_byte_changed_anywhere_in_the_saved_review_voids_its_signed_lines(office):
+    _approved(office)
+    run_path = office.review / "run_output.json"
+    run_path.write_bytes(run_path.read_bytes() + b"\n")
+    state = office.decisions(office.review)
+    assert not state["ok"] and "saved review changed" in state["error"]
+
+
+def test_an_untouched_review_still_verifies_and_each_line_names_what_it_signed(office):
+    _approved(office)
+    state = office.decisions(office.review)
+    run = (office.review / "run_output.json").read_bytes()
+    item = next(i for i in json.loads(run)["reviewQueue"] if i["id"] == "RE-01")
+    signed = [r for r in state["records"] if "signature" in r]
+    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED" and check_workspace(office.ws)["ok"]
+    assert signed[0]["content"] == {"run": reviewers.hashlib.sha256(run).hexdigest()}            # SIGNING_STARTS
+    assert all(r["content"] == {"run": reviewers.hashlib.sha256(run).hexdigest(), "item": reviewers.digest(item)} for r in signed[1:])
+
+
+def test_a_saved_review_that_cannot_be_read_verifies_nothing(office):
+    _approved(office)
+    items = signing.item_ids(office.ws)(office.review.name)
+    (office.review / "run_output.json").unlink()
+    state = reviewers.verify_decisions(office.review, reviewers.read_register(office.ws), items)
+    assert not state["ok"] and "cannot be read" in state["error"]
+    assert not check_workspace(office.ws)["ok"]
+
+
+def test_the_signer_reads_the_item_itself_and_refuses_one_that_does_not_match(office, tmp_path):
+    request = office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    item = next(i for i in json.loads((office.review / "run_output.json").read_text(encoding="utf-8"))["reviewQueue"] if i["id"] == "RE-01")
+    assert request["subject"] == item
+    shown = signing.summary(request)
+    assert any(f"Item: {item['item']}" in s for s in shown) and any(f"Owner: {item['owner']}" in s for s in shown)
+    for forged in ({**request, "subject": {**item, "owner": "Someone else"}}, {k: v for k, v in request.items() if k != "subject"}):
+        path = tmp_path / f"forged-{len(forged)}.request.json"
+        path.write_text(json.dumps(forged), encoding="utf-8")
+        with pytest.raises(signing.SigningError, match="item"):
+            signing.sign_file(path, confirm=lambda _: "yes", out=lambda *_: None)
+        assert not path.with_name(path.name.replace(".request.json", ".signed.json")).exists()
+        sign, _ = keystore.signer(office.id, "pam")
+        with pytest.raises(reviewers.Refused) as why:
+            reviewers.sign_request(forged, sign)
+        assert why.value.code == "CONTENT"
+
+
+def test_a_signer_with_the_saved_review_checks_the_request_against_it(office, tmp_path):
+    request = office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    path = tmp_path / "r.request.json"
+    path.write_text(json.dumps(request), encoding="utf-8")
+    copy = tmp_path / "copy.json"
+    run = json.loads((office.review / "run_output.json").read_text(encoding="utf-8"))
+    copy.write_text(json.dumps(run, indent=1) + "\n", encoding="utf-8")   # same content, other bytes: not the review signed
+    assert copy.read_bytes() != (office.review / "run_output.json").read_bytes()
+    with pytest.raises(signing.SigningError, match="saved review given"):
+        signing.sign_file(path, confirm=lambda _: "yes", out=lambda *_: None, review=copy)
+    shown: list[str] = []
+    signed = signing.sign_file(path, confirm=lambda _: "yes", out=shown.append, review=office.review / "run_output.json")
+    assert "The saved review given matches this request." in shown
+    office.submit(json.loads(signed.read_text(encoding="utf-8")))
+    assert office.decisions(office.review)["ok"]
+
+
+def test_a_line_signed_for_one_item_cannot_be_moved_to_another(office):
+    """The item digest is inside the signed bytes: changing it in a signed answer breaks the signature."""
+    request = office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    answer = office.sign(request)
+    answer["record"]["content"] = {**answer["record"]["content"], "item": "0" * 64}
+    with pytest.raises(reviewers.Refused) as why:
+        office.submit(answer)
+    assert why.value.code == "BAD_SIGNATURE"
+
+
+# ---------- F-07 (independent review): an OS account is declared, so separation is declared, not enforced ----------
+
+def test_one_person_claiming_two_accounts_is_reported_as_declared_separation_not_enforced(tmp_path, memory_keychain, monkeypatch):
+    """Attack A6: one process and one keychain enrol a proposer and an approver under two claimed accounts. Nothing can
+    tell them apart; the result says what it is: separation as declared, never as enforced."""
+    o = Office(tmp_path, monkeypatch)
+    genesis = o.sign(o.request("genesis", str(o.key("ada"))))
+    signing.submit_file(o.ws, o.file(genesis), backup_first=lambda: _backup_before_signing(o.ws))
+    o.do("enrol", str(o.key("pam")), "--roles", "PROPOSER", "--by", "ada")
+    o.do("enrol", str(o.key("ann")), "--roles", "APPROVER", "--by", "ada")
+    o.do("start", SECOND, "--by", "ada")
+    o.do("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    o.do("decide", SECOND, "--item", "RE-01", "--decision", "APPROVE", "--comment", "", "--by", "ann")
+    state = o.decisions(o.made["b"])
+    assert state["ok"] and state["separation"] == "DECLARED_SEPARATE" and "ENFORCED" not in json.dumps(state, default=str)
+    request = o.request("enrol", str(o.key("abe")), "--roles", "APPROVER", "--by", "ada")
+    assert any("declared account uid:704" in line for line in signing.summary(request))

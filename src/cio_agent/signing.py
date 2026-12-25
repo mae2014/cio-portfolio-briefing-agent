@@ -96,6 +96,10 @@ def enrolment(ws_id: str, reviewer: str, name: str) -> dict:
     return {"format": ENROLMENT, "version": 1, "workspaceId": ws_id, **record, "possession": proof}
 
 
+SUBJECT = (("item", "Item"), ("nextStep", "Next step"), ("owner", "Owner"), ("authority", "Authority"), ("due", "Due"),
+           ("rationale", "Rationale"))
+
+
 def summary(request: dict) -> list[str]:
     """What the signer is asked to sign, in words. Shown before signing."""
     r, out = request["record"], []
@@ -105,9 +109,12 @@ def summary(request: dict) -> list[str]:
                + ("reviewer register" if request["purpose"] == "reviewer" else "decision register"))
     if kind == "DECISION":
         out.append(f"Decision: {r['decision']} on item {r['item']}")
+        subject = request.get("subject") if isinstance(request.get("subject"), dict) else {}
+        for key, label in SUBJECT:
+            out.append(f"  {label}: {subject.get(key, '(not shown)')}")
         out.append(f"Comment: {r['comment'] or '(none)'}")
     elif kind in ("GENESIS", "ENROL"):
-        out.append(f"{kind}: {r['reviewer']} ({r['name']}), roles {', '.join(r['roles'])}, account {r['osAccount']}")
+        out.append(f"{kind}: {r['reviewer']} ({r['name']}), roles {', '.join(r['roles'])}, declared account {r['osAccount']}")
         out.append(f"Key: {r['publicKey']}")
     elif kind == "SIGNING_STARTS":
         out.append("Signing starts for this review: from this line on, only signed decisions. One way.")
@@ -119,9 +126,19 @@ def summary(request: dict) -> list[str]:
     return ["".join(c if c.isprintable() else "\ufffd" for c in line) for line in out]
 
 
-def sign_file(path: Path, *, confirm=input, out=print) -> Path:
-    """Sign a request with this account's key for its signer; write ``<name>.signed.json`` beside it."""
+def sign_file(path: Path, *, confirm=input, out=print, review: Path | None = None) -> Path:
+    """Sign a request with this account's key for its signer; write ``<name>.signed.json`` beside it. The item shown
+    must be the item the line signs; with ``review`` (a copy of the saved review's run_output.json), the line must also
+    be about that file. Either check failing: nothing is signed."""
     request = _load(path)
+    try:
+        reviewers.check_subject(reviewers._request(request), None if review is None else Path(review).read_bytes())
+    except OSError as exc:
+        raise SigningError(f"{review} cannot be read") from exc
+    except reviewers.Refused as exc:
+        raise SigningError(str(exc)) from exc
+    if review is not None:
+        out("The saved review given matches this request.")
     try:
         sign, _ = keystore.signer(request["workspaceId"], request["signer"])
     except keystore.KeyStoreError as exc:
@@ -273,6 +290,7 @@ def parser() -> argparse.ArgumentParser:
     d.add_argument("--by", required=True)
     sg = sub.add_parser("sign", help="signer's account: sign a request file")
     sg.add_argument("request", type=Path)
+    sg.add_argument("--review", type=Path, help="a copy of the review's run_output.json, to check the request against it")
     sm = sub.add_parser("submit", help="write a signed line into the workspace")
     sm.add_argument("answer", type=Path)
     st = sub.add_parser("status", help="verify the reviewer register and list its reviewers")
@@ -292,7 +310,7 @@ def main(argv: list[str], default_workspace: Path, backup_first) -> int:
             _write(target, value)
             print(f"Key created in {keystore.store_name()}; enrolment file: {target}. Give it to the workspace operator.")
         elif args.action == "sign":
-            print(f"Signed: {sign_file(args.request)}. Return this file to the workspace operator.")
+            print(f"Signed: {sign_file(args.request, review=args.review)}. Return this file to the workspace operator.")
         elif args.action == "submit":
             record, fingerprint = submit_file(workspace, args.answer, backup_first=lambda: backup_first(workspace))
             print(f"Recorded: line {record['seq']}.")

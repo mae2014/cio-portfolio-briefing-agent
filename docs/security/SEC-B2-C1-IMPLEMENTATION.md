@@ -12,7 +12,7 @@ yet: an independent cryptographic review (C-D6), and recovery tests on every pla
 
 | Owner decision | Implemented as | Where |
 | --- | --- | --- |
-| B-D1 `KEYCHAIN` | Ed25519 keys created in the signer's own OS keychain. Only the macOS Keychain, Windows Credential Manager and Secret Service are accepted, by name. Every other store is refused, with no fallback. When `keyring` chains several stores (as on macOS and Windows CI runners), only the first store of the chain is used, and only if it is one of the three; the others are never read or written | `keystore.py` |
+| B-D1 `KEYCHAIN` | Ed25519 keys created in the signer's own OS keychain. Only the macOS Keychain, Windows Credential Manager and Secret Service are accepted, by name. Every other store is refused, with no fallback. When `keyring` chains several stores (as on macOS and Windows CI runners), only the first store of the chain is used, and only if it is one of the three; the others are never read or written. A store is accepted by class identity: its class must be the very class `keyring` defines under that name (F-09) | `keystore.py` |
 | B-D2 quorum 1 | GENESIS writes quorum 1. A proposal is always required, one REJECT closes the item, only a PROPOSER may ESCALATE or DEFER (confirmed by test) | `reviewers.decide` |
 | B-D3 first OWNER | The GENESIS request takes the owner's enrolment. `signing submit` prints the GENESIS fingerprint for the minutes; `signing status --anchor` checks it | `signing.py` |
 | B-D4 one way, opt-in, after a backup | GENESIS is refused unless every journal verifies and a backup has just been written. After it, the API refuses self-declared decisions (409 `SIGNED_ONLY`); the page says how decisions are signed | `server._backup_before_signing`, `_post_decision` |
@@ -127,7 +127,25 @@ findings are open (§5).
   keychain test failed. Only the chain's first store is now used, if accepted (`keystore._first_of_chain`); three tests
   cover a chain led by a keychain, a chain led by a plaintext store (refused, nothing written) and an empty chain.
 
-The review's attack scripts for both findings now fail with the intended refusals; its ten other attacks still succeed.
+**Lot A-S1 (owner decisions S-1, S-1b, S-4 and S-5 of 22 Dec 2026, `REPRISE-PLAN-AND-DESIGN.md` §3):**
+
+| Finding | Correction | Regression tests |
+| --- | --- | --- |
+| F-04 MEDIUM: a signature covered the item's id, not what was reviewed; rewriting `run_output.json` after an approval left it APPROVED, and the signer saw only the id | Every signed decision line and `SIGNING_STARTS` carry `content`: the SHA-256 of the exact bytes of `run_output.json` and, for a decision, of the item decided (canonical JSON). Verification (`_Replay.step`, hence `check_workspace`, restore checks and the page) refuses any difference (`CONTENT`): the review shows as altered and no item keeps its approval. The request carries the item (`subject`); the signer reads its text and the signer's program refuses to sign when it does not match the line's digest. `cio-control signing sign --review run_output.json` also checks the request against a copy of the saved review. The field is mandatory (S-1): signed decisions were never released, so there is no older signed format | `test_rewriting_an_approved_item_voids_its_approval` (5 fields), `test_one_byte_changed_anywhere_in_the_saved_review_voids_its_signed_lines`, `test_an_untouched_review_still_verifies_and_each_line_names_what_it_signed`, `test_a_saved_review_that_cannot_be_read_verifies_nothing`, `test_the_signer_reads_the_item_itself_and_refuses_one_that_does_not_match`, `test_a_signer_with_the_saved_review_checks_the_request_against_it`, `test_a_line_signed_for_one_item_cannot_be_moved_to_another` |
+| F-07 MEDIUM: an OS account is declared by the reviewer's own program, yet separation was reported `ENFORCED` | Reported `DECLARED_SEPARATE`; the signer's summary says "declared account". Key and role checks unchanged. Identity assurance needs an organisational check of the register against the staff list; hardware attestation does not exist here | `test_one_person_claiming_two_accounts_is_reported_as_declared_separation_not_enforced` |
+| F-09 LOW: the allow-list compared module and class names, so any class declaring them passed | A store must also be the very class `keyring` defines under that name (`keystore._genuine`, identity check). A spoofed class, a subclass, or a chain led by either is refused and nothing is written. Deviation from the wording of S-5, disclosed: `keyring.get_keyring()` and the first-of-chain rule are kept, because replacing them by explicit construction would change the assertions of existing tests; the identity check closes the spoofing either way, and an environment or configuration selection can only ever yield one of the three genuine classes | `test_a_class_that_only_carries_an_accepted_name_is_refused` (3 names), `test_a_subclass_of_an_os_keychain_is_refused`, `test_a_chain_led_by_a_store_that_only_carries_an_accepted_name_is_refused` |
+
+Test plumbing changed for this lot (no assertion changed): the `World` fixture of `tests/test_security_package_b2.py`
+writes a synthetic `run_output.json` holding its two items; `tests/keychain_helpers.py` exposes its in-memory store as a
+module attribute; `tests/test_sec_keystore.py` builds the accepted keychains from their real classes (`real()`) instead of
+look-alikes. Expected texts changed: `"ENFORCED"` → `"DECLARED_SEPARATE"` in two tests.
+
+Attack replay after A-S1 (`cio-security-review/REPRISE-2026-12-22/evidence/`): A1, A5, A6 (wording), C1 and K1 now fail
+with the intended refusals. A4 also fails, but only because its hand-built line lacks the new `content` field; an attacker
+would add it, so F-03 stays open (lot A-S2). A2, A3, A7, C2, C3 and C4 still succeed.
+
+Before A-S1, the review's attack scripts for F-01 and F-02 failed with the intended refusals and its ten other attacks
+still succeeded.
 The existing test `test_a_new_code_replaces_the_old_one_for_the_archives_it_rewraps` passes unchanged.
 After the corrections: 1,822 passed, 3 skipped, 1 xfailed (four parallel parts plus `contract/tests`); ruff and bandit
 clean.
@@ -145,9 +163,10 @@ The following are **not** resolved and must not be described as resolved:
   (LIM-01).
 - There has been no independent penetration test and no independent cryptographic review.
 - There is no SOC 2 attestation.
-- Open findings of the independent review: F-03 (decision times chosen by the signer), F-04 (reviewed content not
-  covered by the signature), F-05 (signing state can be undone outside the API), F-06 (encryption state held by a marker
-  inside the workspace), F-07 (OS account self-declared), and the LOW items. They need owner decisions.
+- Open findings of the independent review: F-03 (decision times chosen by the signer), F-05 (signing state can be
+  undone outside the API), F-06 (encryption state held by a marker inside the workspace), and the LOW items other than
+  F-09. Owner-approved designs exist for F-03, F-05 and F-06 (lot A-S2). F-07 is corrected in wording only: an OS account
+  remains a declaration, not a verified fact.
 
 ## 6. Before release
 1. Independent cryptographic review, with the reviewer named (C-D6).
