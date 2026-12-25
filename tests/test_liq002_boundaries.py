@@ -17,6 +17,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from declared_dates import declared
 from test_plain_ui import browser, until  # noqa: F401  (fixture)
 
 from cio_agent.loader import InputError, load_settings
@@ -25,7 +26,8 @@ from cio_agent.server import make_server, run_engine
 ROOT = Path(__file__).resolve().parents[1]
 
 SETTINGS = {"institution": "Floor test (synthetic)", "reporting_period_start": "2026-12-28", "reporting_period_end": "2026-12-31",
-            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD"}
+            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD",
+            "source_dates": declared("2026-12-31")}
 FILES = {
     "portfolio.csv": "asset_class,market_value,period_return_pct,benchmark_return_pct,valuation_asof\n"
                      "Cash,2007000,0,0,2026-12-31\nPublic Equity,60000000,0,0,2026-12-31\n",
@@ -167,12 +169,12 @@ def test_browser_sends_the_exact_floor_and_reopens_it(browser, tmp_path):  # noq
         page.select_option("[name=floor_unit]", "1000000")
         page.fill("[name=liquidity_floor]", "2.007")
         assert page.evaluate("[floorText(), floorAmount()]") == ["2007000", 2007000]
-        sent = page.evaluate("""async files => {
+        sent = page.evaluate("""async ([files, dates]) => {
             const settings = { ...SETUP.s, liquidity_floor: floorText() };
             const s = JSON.stringify({ settings: { ...settings, reporting_period_start: '2026-12-28', reporting_period_end: '2026-12-31',
-              data_cutoff: '2026-12-31T17:00:00+00:00', committee_date: '2027-01-04', currency: 'USD' }, files });
+              data_cutoff: '2026-12-31T17:00:00+00:00', committee_date: '2027-01-04', currency: 'USD', source_dates: dates }, files });
             const r = await fetch('/api/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: s });
-            return [s.includes('"liquidity_floor":"2007000"'), await r.json()]; }""", FILES)
+            return [s.includes('"liquidity_floor":"2007000"'), await r.json()]; }""", [FILES, declared("2026-12-31")])
         assert sent[0] is True and sent[1]["ok"] is True, sent[1].get("error")
         run = sent[1]["run"]
         assert run["validationPolicy"]["liquidityFloor"] == 2007000 and run["liquidityOpening"]["status"] == "OK"

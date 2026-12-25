@@ -36,7 +36,8 @@ SHOW = {
 ESSAI_SETTINGS = {"institution": "Fondation Kribi pour l'Éducation (fictive)", "currency": "XAF",
                   "reporting_period_start": "2026-11-16", "reporting_period_end": "2026-11-20",
                   "data_cutoff": "2026-11-20T17:00:00+01:00", "committee_date": "2026-11-24",
-                  "liquidity_floor": 1500000000, "max_asset_class_concentration_pct": 45, "language": "en"}
+                  "liquidity_floor": 1500000000, "max_asset_class_concentration_pct": 45, "language": "en",
+                  "source_dates": {n: "2026-11-20" for n in ("policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")}}   # C-1
 
 
 def main(out: Path, essai: Path | None = None) -> int:

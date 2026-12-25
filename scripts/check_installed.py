@@ -24,6 +24,9 @@ SETTINGS = {
     "committee_date": "2027-01-04",
     "currency": "USD",
     "liquidity_floor": 10000000,
+    # C-1: under contract 2.2 an undated required input stops the run, so each file other than portfolio.csv
+    # (dated by its valuation_asof) declares the date at which it was accurate.
+    "source_dates": {name: "2026-12-31" for name in ("policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")},
 }
 
 FILES = {

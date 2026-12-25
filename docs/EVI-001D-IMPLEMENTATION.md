@@ -23,6 +23,10 @@ are unchanged (the page was rebuilt around the same payload, byte for byte).
 - Uploaded files are no longer all shown as 0 h old and verified. Undated files say "date not declared".
 - A declared date older than the age limit refuses the run, as it would for a dated valuation.
 
+> **Superseded on 22–25 December 2026** (`CONTRACT-2.2-SECURITY-PATCH.md`): an undated file now stops the run (C-1),
+> and `freshnessAppliesTo` fails closed (D2). Section 3 below was also inaccurate: the validators accepted *every* text
+> and treated every text other than `all` as "check nothing" (contract 2.3 design review, D2).
+
 ## 3. Found on the way: contract 2.2 is inconsistent about `freshnessAppliesTo`
 The JSON schema allows a list of file kinds; the Python and browser validators accept only the text `all`. A run could
 therefore not mark only some files as age-checked without changing the validators. Undated files are told apart by their

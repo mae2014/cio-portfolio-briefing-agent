@@ -265,7 +265,7 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
             basis = "NOT_DECLARED" if day is None else "FILE" if name == "portfolio.csv" else "DECLARED"
             source = {"FILE": "uploaded by the user; dated by its oldest valuation_asof",
                       "DECLARED": "uploaded by the user; date declared by the user",
-                      "NOT_DECLARED": "uploaded by the user; date not declared, age not checked"}[basis]
+                      "NOT_DECLARED": "uploaded by the user; date not declared"}[basis]   # refused by the engine (C-1)
             manifest_files[name] = {"source": source, "owner": config["report"]["institution"],
                                     "as_of": as_of.isoformat(), "as_of_basis": basis, "classification": "CONFIDENTIAL",
                                     "sha256": hashlib.sha256(raw).hexdigest()}

@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from declared_dates import declared
 from liq001_cases import OPENING, TH
 
 from cio_agent.loader import Inputs, Settings, StressScenario
@@ -168,7 +169,8 @@ FILES = {
                       "C1,Ops,none,none,none,Low,Closed,Ops,2027-01-15,ref\n",
 }
 SETTINGS = {"institution": "LIQ-001R (synthetic)", "reporting_period_start": "2026-12-28", "reporting_period_end": "2026-12-31",
-            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD"}
+            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD",
+            "source_dates": declared("2026-12-31")}
 
 
 def engine_run(cash: str, floor: str, flows) -> dict:

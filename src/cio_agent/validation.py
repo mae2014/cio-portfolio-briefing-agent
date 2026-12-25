@@ -11,6 +11,8 @@ from pydantic import ValidationError
 from .loader import InputError, Settings
 from .schemas import DataManifest
 
+DATE_NOT_DECLARED = "date not declared: this review cannot be cleared"
+
 DATA_FILES = (
     "portfolio.csv",
     "policy.csv",
@@ -43,8 +45,10 @@ def validate_manifest(data_dir: Path, settings: Settings) -> DataManifest:
         if record.as_of.tzinfo is None or record.as_of.utcoffset() is None:
             raise InputError(f"Manifest {filename} requires an as_of timestamp with timezone")
         if record.as_of_basis == "NOT_DECLARED":
-            pass  # age unknown: dated at receipt, never checked as if known; exported with status VALID, not VERIFIED
-        elif record.as_of > settings.data_cutoff:
+            # C-1 (owner decision, 22 Dec 2026): contract 2.2 cannot say "date unknown" (asOf is a required timestamp),
+            # so an undated required input stops the run instead of being exported as received at the cutoff.
+            raise InputError(f"Manifest {filename}: {DATE_NOT_DECLARED}")
+        if record.as_of > settings.data_cutoff:
             raise InputError(f"Manifest {filename} is after data cutoff")
         elif (settings.data_cutoff - record.as_of).total_seconds() > settings.max_valuation_age_days * 86400:
             raise InputError(f"Manifest {filename} is stale")

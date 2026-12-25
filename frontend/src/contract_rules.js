@@ -21,7 +21,7 @@ function checkInputs(d){
     else h = (ref - t) / 36e5;
     const declaredH = hoursOf(i.freshness);
     const ageMismatch = h!=null && (declaredH==null || Math.abs(declaredH - h) > 1);
-    const applies = appliesTo==='all' || (Array.isArray(appliesTo) && appliesTo.includes(i.kind));
+    const applies = appliesTo==='all' || appliesTo.includes(i.kind);   /* any other value is refused by checkSchema */
     const fresh = ageIssue ? 'FAIL' : !applies ? 'EXEMPT' : h <= vp.freshnessMaxH ? 'PASS' : 'FAIL';
     let complete = 'NOT_MEASURED', pctv = null;
     if(i.completeness != null){ pctv = parseFloat(String(i.completeness)); if(isNaN(pctv)) pctv = -1; complete = pctv >= 100 ? 'PASS' : 'FAIL'; }
@@ -32,6 +32,19 @@ function checkInputs(d){
   });
 }
 
+/* D2 (2.2 security patch). freshnessAppliesTo is valid only when absent (meaning "all"), the text "all", or a non-empty
+   array of known input kinds. Any other value used to exempt every input from the age check (fail-open); it is now a
+   structure error, with the same code and words as contract/validate_contract.py. */
+const INPUT_KINDS = ['portfolio','policy','liquidity','managers','compliance','meta'];
+const FRESHNESS_SELECTOR_INVALID = 'FRESHNESS_SELECTOR_INVALID';
+const FRESHNESS_SELECTOR_MESSAGE = `${FRESHNESS_SELECTOR_INVALID}: must be absent, "all" or a non-empty array of known input kinds (${INPUT_KINDS.join(', ')})`;
+const freshnessSelectorValid = vp => {
+  if(!Object.prototype.hasOwnProperty.call(vp, 'freshnessAppliesTo')) return true;
+  const v = vp.freshnessAppliesTo;
+  if(typeof v === 'string') return v === 'all';
+  return Array.isArray(v) && v.length > 0 && v.every(k => typeof k === 'string' && INPUT_KINDS.includes(k));
+};
+
 /* ---------- contract shape (mirrors SHAPE in contract/validate_contract.py) ---------- */
 const OPT = 'opt', NUL = 'nul';
 /* liquidityStress: added in 2.1, absent in 2.0 files and when no scenario is configured.
@@ -40,7 +53,7 @@ const OPTIONAL_BLOCKS = ['liquidityStress', 'liquidityOpening'];
 const SHAPE = {
   reporting:{_:'object', f:{period:'string', asOf:'string', cutoff:'string', engineVersion:'string', runId:'string', currency:'string', committeeDate:'string',
     institution:['string',OPT], datasetId:['string',OPT], policyVersion:['string',NUL], sourceVerifiedClaim:['boolean',OPT], totalMarketValue:['number',OPT]}},
-  validationPolicy:{_:'object', f:{freshnessMaxH:'number', freshnessAppliesTo:['string',OPT], allocationWatchBufferPp:'number', liquidityFloor:'number', concentrationCapPct:'number', engineChecks:['array',OPT]}},
+  validationPolicy:{_:'object', f:{freshnessMaxH:'number', allocationWatchBufferPp:'number', liquidityFloor:'number', concentrationCapPct:'number', engineChecks:['array',OPT]}},
   policy:{_:'array', f:{asset:'string', target:'number', current:'number', min:'number', max:'number', drift:'number', status:'string', concentrationStatus:'string', marketValue:['number',OPT]}},
   concentration:{_:'array', f:{limit:'string', rule:'string', observed:'number', limitPct:'number', status:'string', holder:'string'}},
   liquidity:{_:'array', f:{period:'string', inflows:'number', outflows:'number', netFlow:'number', projectedCash:'number', floor:'number', status:'string', note:['string',OPT]}},
@@ -80,6 +93,8 @@ function checkSchema(d){
       }
     });
   }
+  if(typeOf(d.validationPolicy)==='object' && !freshnessSelectorValid(d.validationPolicy))
+    errs.push({p:'validationPolicy.freshnessAppliesTo', m:FRESHNESS_SELECTOR_MESSAGE, c:FRESHNESS_SELECTOR_INVALID});
   (d.exceptions||[]).forEach((e,i)=>{ if(e && typeOf(e.facts)==='object' && typeOf(e.facts.run)!=='string') errs.push({p:`exceptions[${i}].facts.run`, m:'Expected string'}); });
   ['runs','policy','liquidity','inputs'].forEach(k=>{ if(Array.isArray(d[k]) && !d[k].length) errs.push({p:k, m:'At least one entry is required'}); });
   return errs;
@@ -297,4 +312,4 @@ function evaluate(d){
   const state = errors.length ? 'REJECTED' : failing.length ? 'BLOCKED_DATA_QUALITY' : 'DATA_QUALITY_CLEARED';
   return { state, contract_accepted: !errors.length, data_quality_cleared: !errors.length && !failing.length, structure_errors:[], errors, warnings, failing_inputs: failing };
 }
-if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, checkSchema, checkInputs, runInvariants, evaluate, X, xNum };
+if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, FRESHNESS_SELECTOR_INVALID, INPUT_KINDS, checkSchema, checkInputs, runInvariants, evaluate, X, xNum };

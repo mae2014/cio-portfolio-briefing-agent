@@ -40,6 +40,7 @@ function setupLang() { const own = ['en', 'fr'].map(l => CATALOG[l][OWNER_KEY]);
 const OWNER_KEY = 'ui.investment_committee';
 /* Messages of the local server and engine, in the words of the catalogue. The raw message stays available as a technical text. */
 const SRV = [
+  [/date not declared/i, () => tr('setup.date_not_declared_refused')],
   [/currency/i, () => tr('setup.currency_differs')], [/source_dates|Manifest .* (is stale|after data cutoff)/i, () => tr('setup.source_date_refused')],
   [/add up to exactly 100|target weights/i, () => tr('ui.policy_csv_targets_must_total_100')], [/asset classes must match|Asset-class names|Manager asset classes/i, () => tr('ui.the_asset_classes_of_the_files_must_be_the')],
   [/cash asset class is missing/i, () => tr('ui.the_cash_asset_class_is_missing_from_the_f')], [/Valuation|stale/i, () => tr('ui.a_valuation_is_older_than_the_limit_or_dat')],

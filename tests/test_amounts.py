@@ -8,6 +8,7 @@ import random
 
 import pytest
 from analyst_helpers import BASE, ROOT, save
+from declared_dates import declared
 from test_plain_ui import browser, start  # noqa: F401  (fixtures)
 
 from cio_agent.control import control_text
@@ -80,7 +81,8 @@ def scaled_run(tmp_path, factor):
             out.append(",".join(cells))
         files[name] = "\n".join(out) + "\n"
     settings = {"institution": "Fondation", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13", "data_cutoff": "2026-11-13T17:00:00+03:00",
-                "committee_date": "2026-11-17", "currency": "XAF", "liquidity_floor": 5_000_000 * factor}
+                "committee_date": "2026-11-17", "currency": "XAF", "liquidity_floor": 5_000_000 * factor,
+                "source_dates": declared("2026-11-13")}
     status, body = run_engine(settings, files, tmp_path / "ws")
     assert status == 200, body
     return body

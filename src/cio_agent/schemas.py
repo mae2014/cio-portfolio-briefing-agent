@@ -20,7 +20,7 @@ class SourceRecord(BaseModel):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
     # EVI-000 F1: DECLARED by whoever supplied the file (the default, as in every manifest written before);
     # FILE when read from the file itself (portfolio.csv: its oldest valuation_asof);
-    # NOT_DECLARED when nobody gave a date: then the age is unknown and is not checked, never reported as recent.
+    # NOT_DECLARED when nobody gave a date: the age is unknown, and under contract 2.2 the run stops (C-1, validation).
     as_of_basis: Literal["DECLARED", "FILE", "NOT_DECLARED"] = "DECLARED"
 
 

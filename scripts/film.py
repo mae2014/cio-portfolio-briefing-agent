@@ -27,7 +27,8 @@ OUT = ROOT / "docs" / "media"
 DEMO = Path("/tmp/cio-demo")
 SAMPLE = ROOT / "data" / "sample"
 SETTINGS = {"institution": "Illustrative Office (synthetic)", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13",
-            "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "USD", "liquidity_floor": 5000000}
+            "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "USD", "liquidity_floor": 5000000,
+            "source_dates": {n: "2026-11-13" for n in ("policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")}}   # C-1: an undated file stops the run
 POINTER = """addEventListener('DOMContentLoaded', () => { const c = document.createElement('div'); c.style.cssText = 'position:fixed;left:0;top:0;width:20px;height:20px;border-radius:50%;background:rgba(10,10,10,.35);border:2px solid #fff;z-index:9999;pointer-events:none;transform:translate(-100px,-100px)';
   document.documentElement.append(c); addEventListener('pointermove', e => { c.style.transform = `translate(${e.clientX - 10}px,${e.clientY - 10}px)`; }, true); });"""
 
@@ -82,6 +83,9 @@ def film_run(page):
         page.evaluate("setupPick(null)")
     chooser.value.set_files([str(SAMPLE / f) for f in CSV_FILES])
     page.wait_for_timeout(2200)
+    for name, day in SETTINGS["source_dates"].items():   # C-1: each file's date is declared, as a user would
+        page.fill(f"[data-su-date='{name}']", day)
+        page.dispatch_event(f"[data-su-date='{name}']", "change")
     smooth(page, page.evaluate("document.querySelector('#main').scrollHeight"), 1500)
     page.wait_for_timeout(400)
     page.click("#su-run")

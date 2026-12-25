@@ -126,3 +126,25 @@ here), ACCEPTED (owner's decision only).
 - Behaviour change for users: a file in another currency is refused; undated uploads say "date not declared".
 - Found: contract 2.2's schema and its validators disagree on `freshnessAppliesTo` (section 3 of that file).
 - ACCEPTED: nothing. No amount is shown yet; EVI-001F waits for the contract 2.3 review.
+
+## Checkpoint: 25 December 2026 - lot A-E1, contract 2.2 security patch (D2, C-1)
+
+- Owner decision of 22 Dec 2026 ("Oui, toutes"): recommendations of the reprise plan accepted, among them OD-2 (fix the
+  2.2 fail-open now), C-1 (an undated required input stops the run) and major version 3.0.0 for the next contract.
+- IMPLEMENTED and TESTED (`CONTRACT-2.2-SECURITY-PATCH.md`):
+  - D2: `freshnessAppliesTo` valid only when absent, `"all"` or a non-empty array of known kinds; otherwise structure
+    error `FRESHNESS_SELECTOR_INVALID`, same path, words and code in both validators; schema and `data-contract.md`
+    aligned in the same commit.
+  - C-1: "date not declared: this review cannot be cleared" stops the run (engine, exporter guard, setup screen EN/FR).
+  - No engine-produced file changes verdict (the engine always wrote `"all"`); hand-edited ones are listed as intended
+    corrections.
+- Bundled sample: unaffected (`make run` → `DATA_QUALITY_CLEARED`); `frontend/index.html` rebuilt, bundled run
+  byte-identical.
+- Test changes, disclosed: fixtures that uploaded undated files now declare the cutoff day (`tests/declared_dates.py`,
+  setup helpers), as do `scripts/check_installed.py`, `film.py` and `captures.py`. No assertion removed or weakened;
+  three expectations changed by design (listed in section 5 of the patch document).
+- Full suite in four parallel parts, alone on the Mac: 1,944 passed and 1 failed (`test_liq002_ingestion`, which runs
+  `scripts/check_installed.py`'s fixture; fixed by declaring its dates, file then 53 passed). Total 1,945 = 1,914 + 31 new.
+  `ruff` clean. Push through the pre-push gate (`make check`).
+- ACCEPTED: nothing. Next: lot A-E2, the contract 3.0.0 specification (docs only, PROPOSED), then a separate review and
+  the owner's decision. No 3.0 code before that.

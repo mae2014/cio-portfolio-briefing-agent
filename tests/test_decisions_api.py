@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 import pytest
+from declared_dates import declared
 
 from cio_agent.server import CSV_FILES, MAX_DECISION_BYTES, RequestError, make_server, run_engine, save_review
 
@@ -16,6 +17,7 @@ SAMPLE = Path(__file__).resolve().parents[1] / "data" / "sample"
 SETTINGS = {
     "institution": "Test Office", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13",
     "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "USD", "liquidity_floor": 5000000,
+    "source_dates": declared("2026-11-13"),
 }
 OK = {"item": "RE-01", "decision": "APPROVE", "author": "A. Chair", "comment": ""}
 
