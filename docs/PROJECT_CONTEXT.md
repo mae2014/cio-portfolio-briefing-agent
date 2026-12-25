@@ -148,3 +148,12 @@ here), ACCEPTED (owner's decision only).
   `ruff` clean. Push through the pre-push gate (`make check`).
 - ACCEPTED: nothing. Next: lot A-E2, the contract 3.0.0 specification (docs only, PROPOSED), then a separate review and
   the owner's decision. No 3.0 code before that.
+
+## Checkpoint: 25 December 2026 - lot A-E2, contract 3.0.0 specification (PROPOSED)
+
+- A-E1 pushed as `1245955` through the pre-push gate: 1,945 passed, `ruff` and `pip-audit` clean.
+- `docs/CONTRACT-3.0-SPEC.md` written from §4 of the reprise plan and the contract 2.3 design review: version rule and
+  `UNSUPPORTED_VERSION`, dates (`asOfBasis`, `UNKNOWN`, `inputsCleared`), the selector removed, the required exposure
+  block (`CALCULATED`, `NOT_CALCULATED`, `WITHHELD`), currency, provenance, validators, history, OD-1 to OD-13, D1/D2/R1
+  and the 16 acceptance groups retargeted to 3.0.0.
+- Status: **PROPOSED**. Next: a separate read-only review (L-3), then the owner's decision. No 3.0 code before that.

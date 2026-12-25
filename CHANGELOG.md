@@ -16,6 +16,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   (2.2.0). The setup screen says the date is required.
 
 ### Added
+- `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
+  strict versions). PROPOSED, not reviewed or accepted; no code.
 - EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
   how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
   Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).
