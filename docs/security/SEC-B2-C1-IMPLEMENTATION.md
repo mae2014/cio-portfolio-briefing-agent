@@ -150,6 +150,32 @@ The existing test `test_a_new_code_replaces_the_old_one_for_the_archives_it_rewr
 After the corrections: 1,822 passed, 3 skipped, 1 xfailed (four parallel parts plus `contract/tests`); ruff and bandit
 clean.
 
+**Lot A-S2 (owner decisions S-2 and S-3 of 22 Dec 2026, `REPRISE-PLAN-AND-DESIGN.md` §3):**
+
+| Finding | Correction | Regression tests |
+| --- | --- | --- |
+| F-05 HIGH: signing could be undone outside the API: deleting `reviewers.jsonl` made the workspace unsigned, and a review that had not started signing still took self-declared lines that verified | GENESIS now writes `signedSince` {GENESIS head, time} into `workspace.json` and a keychain entry `state:<workspace id>` (S-2). `signing.signed` and `integrity.reviewer_register` read either: a signed workspace whose register is missing, or whose register starts with another GENESIS, fails verification, and the page stays signed-only. GENESIS also seals each review's decision register ({count, head}); a self-declared line written after that count, or dated after GENESIS, is refused (`DOWNGRADE`) in every review | `test_a_self_declared_line_dated_after_genesis_is_refused_in_any_review`, `test_deleting_the_reviewer_register_does_not_make_the_workspace_unsigned`, `test_the_keychain_still_knows_the_workspace_is_signed_when_workspace_json_forgets_it`, `test_a_register_with_another_genesis_is_refused`, `test_restoring_the_archive_written_before_signing_keeps_the_workspace_signed_and_its_revocations` |
+| F-06 MEDIUM: whether backups are encrypted was held only by `encryption.json` inside the workspace: deleting it, or restoring an archive from before encryption, turned backups plain without a word | `cio-control backup` refuses when the marker is missing but this keychain holds the workspace key (`kek:<id>`), unless `--plaintext` is given; `cio-control encryption repair-marker` writes it back. Every plaintext archive prints a warning. A restore over the same workspace (same id, or an archive with none) carries over the marker, `signedSince` and the current reviewer register when the archive's register is an earlier state of it; an archive whose register is not an earlier state is refused | `test_restoring_an_archive_older_than_encryption_keeps_backups_encrypted`, `test_deleting_the_marker_stops_backups_and_repair_marker_brings_it_back`, `test_every_plaintext_archive_says_so`, `test_a_restore_never_rolls_back_the_reviewer_register`, `test_an_archive_of_another_workspace_carries_nothing` |
+| F-03 MEDIUM: decision times are chosen by the signer, so a stolen key could backdate lines before `compromisedAfter` and escape both revocation and the disputed list | A REVOKE line seals each review's decision register ({count, head}) as it stands, computed when the request is made and checked again under the workspace lock when it is written. Any line by the revoked reviewer beyond that count is refused (`REVOKED`), whatever date it gives. A line before the revocation is disputed when it is dated after `compromisedAfter`. The chain-order rule of S-3 needs no new code: signed lines are already refused when dated before the signed line they follow (F-01, `TIME`), so a line written after one dated after the compromise is itself dated after it | `test_a_line_backdated_with_a_stolen_key_after_its_revocation_is_refused` (attack A4 with every field this version signs), `test_a_revocation_prepared_before_a_decision_is_refused_after_it`, `test_lines_written_before_a_revocation_keep_verifying`, `test_a_signed_line_cannot_claim_a_time_before_the_line_it_follows` |
+
+Limits kept by A-S2, stated so they are not read as resolved:
+- F-05: the keychain entry exists only on the account that made the workspace signed. Whoever deletes `workspace.json`
+  as well as the register leaves no anchor this program can find. The GENESIS fingerprint in the committee minutes (B-D3)
+  remains the evidence.
+- F-06: the key check works only where the keychain holding `kek:<id>` is reachable. With no keychain, the marker alone
+  decides, and a plaintext archive is written with a warning.
+- F-03: a backdated line written between the compromise and the revocation, dated before `compromisedAfter`, and not
+  after a later-dated line, cannot be told apart from a genuine one. `sealed` is optional in verification, so
+  revocations written by A-S1 or earlier carry no seal.
+
+Code changed for this lot outside the findings' modules: `safeio.replace_private` (an atomic private replace, needed
+because `workspace.json` is now rewritten); `keystore._NAME` admits `state:` entries. No existing test assertion
+changed; no test plumbing changed.
+
+Attack replay after A-S2 (`cio-security-review/REPRISE-2026-12-22/evidence/attacks-after-AS2-worktree.log`): A1, A2, A3, A4, A5, A6, C1, C2, C3 and K1 fail
+with the intended refusals. A7 (orphan key) and C4 (backup racing rotation) still succeed; they are outside A-S2.
+After A-S2: 1,855 passed, 3 skipped, 1 xfailed (four parallel parts) before the last test was added; ruff clean.
+
 ## 5. What this does not resolve
 The following are **not** resolved and must not be described as resolved:
 
@@ -163,10 +189,11 @@ The following are **not** resolved and must not be described as resolved:
   (LIM-01).
 - There has been no independent penetration test and no independent cryptographic review.
 - There is no SOC 2 attestation.
-- Open findings of the independent review: F-03 (decision times chosen by the signer), F-05 (signing state can be
-  undone outside the API), F-06 (encryption state held by a marker inside the workspace), and the LOW items other than
-  F-09. Owner-approved designs exist for F-03, F-05 and F-06 (lot A-S2). F-07 is corrected in wording only: an OS account
-  remains a declaration, not a verified fact.
+- Open findings of the independent review: the LOW items other than F-09. F-03, F-05 and F-06 are mitigated (lot A-S2,
+  §4.1) with stated limits: a line backdated between a compromise and its revocation stays undetectable; a workspace
+  whose `workspace.json` and register are both deleted shows no anchor this program can find; the encryption check
+  needs the keychain holding the key. F-07 is corrected in wording only: an OS account remains a declaration, not a
+  verified fact. Attacks A7 (orphan key) and C4 (backup racing rotation) still succeed.
 
 ## 6. Before release
 1. Independent cryptographic review, with the reviewer named (C-D6).

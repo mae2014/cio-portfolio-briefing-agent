@@ -383,3 +383,62 @@ def test_an_interrupted_new_code_leaves_every_archive_openable(office, tmp_path,
     assert not vault.interrupted(office["id"])
     bk.restore(archive, tmp_path / "c", opener=by_key(office["id"]))
     bk.restore(archive, tmp_path / "d", opener=by_code(vault.parse_code(text)))
+
+
+# ---------- F-06 (independent review): no silent plaintext backup ----------
+
+def test_restoring_an_archive_older_than_encryption_keeps_backups_encrypted(tmp_path, memory_keychain, capsys):
+    """Attack C2: a plaintext archive from before encryption is restored over the workspace. The marker is carried
+    over, so the next backup is still encrypted."""
+    made = workspace(tmp_path)
+    ws = made["ws"]
+    signing.workspace_id(ws, create=True)
+    old = _backup(ws, tmp_path / "before")
+    ws_id = signing.workspace_id(ws)
+    code, entry = vault.prepare_setup(ws_id)
+    vault.commit_setup(ws, ws_id, entry)
+    result = bk.restore(old, ws, force=True)
+    assert vault.MARKER in result["securityKept"] and (ws / vault.MARKER).exists()
+    assert _backup(ws, tmp_path / "after").suffix == ".cioenc"
+
+
+def test_deleting_the_marker_stops_backups_and_repair_marker_brings_it_back(office, capsys):
+    """Attack C3: the marker is deleted while the key is in the keychain. No plaintext archive is written."""
+    (office["ws"] / vault.MARKER).unlink()
+    with pytest.raises(bk.BackupError, match="marker encryption.json is missing"):
+        _backup(office["ws"], None)
+    assert not list((office["ws"].parent / "backups").glob("*.zip")) if (office["ws"].parent / "backups").exists() else True
+    shown: list[str] = []
+    assert encryption.main(["--workspace", str(office["ws"]), "repair-marker"], office["ws"], out=shown.append) == 0
+    assert vault.enabled(office["ws"]) == office["id"] and _backup(office["ws"], None).suffix == ".cioenc"
+    assert encryption.main(["--workspace", str(office["ws"]), "repair-marker"], office["ws"], out=shown.append) == 1
+
+
+def test_every_plaintext_archive_says_so(tmp_path, capsys):
+    made = workspace(tmp_path)
+    assert _backup(made["ws"], None).suffix == ".zip"
+    assert "NOT encrypted" in capsys.readouterr().err
+
+
+def test_a_restore_never_rolls_back_the_reviewer_register(office, tmp_path):
+    """An archive whose register is an earlier state keeps this workspace's newer register (no revocation is undone);
+    an archive whose register is not an earlier state of it is refused."""
+    ws = office["ws"]
+    (ws / "reviewers.jsonl").write_bytes(b'{"seq":1}\n{"seq":2}\n')     # raw bytes: only the prefix rule is tested here
+    restored = tmp_path / "restored"
+    for name in ("reviewers.jsonl", "workspace.json"):
+        restored.mkdir(exist_ok=True)
+        (restored / name).write_bytes((ws / name).read_bytes())
+    (restored / "reviewers.jsonl").write_bytes(b'{"seq":1}\n')
+    assert bk._carry_security_state(ws, restored) == [vault.MARKER, "reviewers.jsonl"]
+    assert (restored / "reviewers.jsonl").read_bytes() == (ws / "reviewers.jsonl").read_bytes()
+    (restored / "reviewers.jsonl").write_bytes(b'{"seq":9}\n')
+    with pytest.raises(bk.BackupError, match="not an earlier state"):
+        bk._carry_security_state(ws, restored)
+
+
+def test_an_archive_of_another_workspace_carries_nothing(office, tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "workspace.json").write_text('{"format": "cio-control-workspace", "workspaceId": "' + "f" * 32 + '"}', encoding="utf-8")
+    assert bk._carry_security_state(office["ws"], other) == [] and not (other / vault.MARKER).exists()

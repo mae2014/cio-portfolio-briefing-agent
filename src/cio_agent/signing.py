@@ -78,8 +78,45 @@ def item_ids(workspace: Path):
 
 
 def signed(workspace: Path) -> bool:
-    """The workspace records signed decisions only (it holds a reviewer register)."""
-    return (Path(workspace) / reviewers.FILENAME).exists()
+    """The workspace records signed decisions only: it holds a reviewer register, or it was made signed (F-05)."""
+    return (Path(workspace) / reviewers.FILENAME).exists() or signed_anchor(workspace) is not None
+
+
+def state_name(ws_id: str) -> str:
+    return f"state:{ws_id}"
+
+
+def signed_anchor(workspace: Path) -> dict | None:
+    """{head, at} of the GENESIS line when this workspace was made signed, or None (F-05). Kept in two places a
+    restore or a deleted register file does not undo together: workspace.json and, on the account that made the
+    workspace signed, the OS keychain. No keychain here: workspace.json alone. A damaged workspace.json: SigningError."""
+    path = Path(workspace) / WORKSPACE_FILE
+    if not path.exists():
+        return None
+    ws_id = workspace_id(workspace)
+    anchor = json.loads(safeio.read_text(path)).get("signedSince")
+    if anchor is None:
+        try:
+            entry = keystore.get(state_name(ws_id))
+        except keystore.KeyStoreError:
+            entry = None
+        anchor = entry.get("signedSince") if isinstance(entry, dict) else None
+    if anchor is not None and not (isinstance(anchor, dict) and set(anchor) == {"head", "at"}
+                                   and isinstance(anchor["head"], str) and re.fullmatch(r"[0-9a-f]{64}", anchor["head"])):
+        raise SigningError(f"{WORKSPACE_FILE} is damaged")
+    return anchor
+
+
+def record_anchor(workspace: Path, head: str, at: str, out=print) -> None:
+    """After GENESIS: the workspace is signed from now on, in workspace.json and in this account's keychain."""
+    path = Path(workspace) / WORKSPACE_FILE
+    value = json.loads(safeio.read_text(path))
+    anchor = {"head": head, "at": at}
+    safeio.replace_private(path, json.dumps({**value, "signedSince": anchor}, indent=2) + "\n")
+    try:
+        keystore.put(state_name(value["workspaceId"]), {"signedSince": anchor})
+    except keystore.KeyStoreError as exc:
+        out(f"Warning: the keychain did not record that this workspace is signed ({exc}); workspace.json does.")
 
 
 # ---------- the reviewer's side ----------
@@ -236,6 +273,8 @@ def submit_file(workspace: Path, path: Path, *, backup_first=None, now: datetime
         backup_first()
     record = reviewers.submit(workspace, answer, item_ids(workspace), now=now)
     fingerprint = reviewers.read_register(workspace)["heads"][0] if genesis else None
+    if genesis:
+        record_anchor(workspace, fingerprint, record["recordedAt"])
     return record, fingerprint
 
 

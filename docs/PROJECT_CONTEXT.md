@@ -117,3 +117,10 @@ scope control and independent acceptance.
   §4.1.
 - Next: lot A-S2 (F-05, F-06, F-03). EVI lots A-E1/A-E2 run in `cio-control-evi`, a separate tree.
 - ACCEPTED: nothing. Not merged, not released.
+
+## Checkpoint: 25 December 2026 - lot A-S2
+
+- IMPLEMENTED and TESTED on `sec/b2-c1`: F-05 (signed-state anchor in `workspace.json` and keychain `state:<id>`, GENESIS
+  seal), F-06 (marker guard, `encryption repair-marker`, security state kept across restore), F-03 (revocation seal).
+  Limits and attack replay: `docs/security/SEC-B2-C1-IMPLEMENTATION.md` §4.1.
+- Still open: LOW findings other than F-09; attacks A7 and C4. ACCEPTED: nothing. Not merged, not released.

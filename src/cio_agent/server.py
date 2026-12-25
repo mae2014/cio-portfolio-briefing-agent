@@ -964,10 +964,17 @@ def _backup(workspace: Path, out: Path | None, plaintext: bool = False) -> Path:
         ws_id = vault.enabled(workspace)
         if ws_id and not plaintext:
             return backup(workspace, out, encrypt=(ws_id, vault.current_key(ws_id)))
+        held = None if ws_id else vault.held(workspace)
+        if held and not plaintext:     # F-06: a missing marker never turns backups plain
+            raise vault.VaultError("This workspace's backups are encrypted (its key is in this keychain) but its marker "
+                                   "encryption.json is missing: run cio-control encryption repair-marker")
     except (vault.VaultError, keystore.KeyStoreError) as exc:
         raise BackupError(f"{exc}. No plaintext archive was written instead (cio-control backup --plaintext writes one on request)") from None
-    if ws_id:
+    if ws_id or held:
         print("Warning: this archive is NOT encrypted (--plaintext). Keep it like the workspace.", file=sys.stderr)
+    else:
+        print("Warning: this archive is NOT encrypted (backups of this workspace are not set up to be). Keep it like "
+              "the workspace.", file=sys.stderr)
     return backup(workspace, out)
 
 

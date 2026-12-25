@@ -28,7 +28,7 @@ ACCEPTED = frozenset({
     ("keyring.backends.Windows", "WinVaultKeyring"),
     ("keyring.backends.SecretService", "Keyring"),
 })
-_NAME = re.compile(r"(sign|kek):[0-9a-f]{32}(:[a-z0-9][a-z0-9-]{1,39})?\Z")
+_NAME = re.compile(r"(sign|kek|state):[0-9a-f]{32}(:[a-z0-9][a-z0-9-]{1,39})?\Z")
 
 
 class KeyStoreError(RuntimeError):

@@ -136,9 +136,32 @@ def prepare_setup(workspace_id: str) -> tuple[str, dict]:
 def commit_setup(workspace: Path, workspace_id: str, entry: dict, now: datetime | None = None) -> None:
     """Store the key in the keychain (refused if one exists), then mark the workspace: its backups are encrypted."""
     keystore.put(kek_name(workspace_id), entry)
+    mark(workspace, workspace_id, now)
+
+
+def mark(workspace: Path, workspace_id: str, now: datetime | None = None) -> None:
+    """Write the marker: this workspace's backups are encrypted."""
+    _check_id(workspace_id)
     marker = {"format": "cio-control-encryption", "workspaceId": workspace_id, "stage": 1,
               "since": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")}
     safeio.write_private(Path(workspace) / MARKER, json.dumps(marker, indent=2, sort_keys=True) + "\n")
+
+
+def held(workspace: Path) -> str | None:
+    """F-06: the workspace id when the marker is missing but this keychain holds the workspace's key, so its backups
+    were encrypted: a missing marker must then stop backups, never turn them plain. None otherwise, and when no
+    keychain can be read here (nothing can be told: the marker alone decides)."""
+    if (Path(workspace) / MARKER).exists():
+        return None
+    try:
+        workspace_id = json.loads(safeio.read_text(Path(workspace) / "workspace.json"))["workspaceId"]
+        _check_id(workspace_id)
+    except (OSError, ValueError, KeyError, TypeError, VaultError):
+        return None
+    try:
+        return workspace_id if keystore.get(kek_name(workspace_id)) is not None else None
+    except keystore.KeyStoreError:
+        return None
 
 
 def enabled(workspace: Path) -> str | None:

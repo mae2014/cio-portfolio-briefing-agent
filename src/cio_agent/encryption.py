@@ -52,7 +52,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--workspace", type=Path, default=None)
     p.add_argument("--backups", type=Path, default=None, help="backup folder (default: backups/ beside the workspace)")
     sub = p.add_subparsers(dest="action", required=True)
-    for name in ("setup", "status", "rotate", "new-code"):
+    for name in ("setup", "status", "rotate", "new-code", "repair-marker"):
         sub.add_parser(name)
     v = sub.add_parser("verify-recovery")
     v.add_argument("--archive", type=Path)
@@ -113,6 +113,12 @@ def main(argv: list[str], default_workspace: Path, read=getpass.getpass, out=pri
             out(f"Key version {result['version']}: the workspace key was replaced with the code, so the old code opens no "
                 "archive written from now on. Archives listed as skipped, and copies elsewhere, still open with the "
                 "previous code: treat them as exposed.")
+        elif args.action == "repair-marker":
+            ws_id = vault.held(workspace)
+            if not ws_id:
+                raise vault.VaultError("Nothing to repair: the marker is present, or this keychain holds no key for this workspace")
+            vault.mark(workspace, ws_id)
+            out("The marker is back: every backup of this workspace is encrypted again.")
         elif args.action == "adopt":
             ws_id = workspace_id(workspace)
             vault.adopt(workspace, ws_id, args.archive, _code(read=read))

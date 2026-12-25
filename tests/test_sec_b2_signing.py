@@ -477,3 +477,112 @@ def test_one_person_claiming_two_accounts_is_reported_as_declared_separation_not
     assert state["ok"] and state["separation"] == "DECLARED_SEPARATE" and "ENFORCED" not in json.dumps(state, default=str)
     request = o.request("enrol", str(o.key("abe")), "--roles", "APPROVER", "--by", "ada")
     assert any("declared account uid:704" in line for line in signing.summary(request))
+
+
+# ---------- F-05 (independent review): signing cannot be switched off outside the API ----------
+
+def test_a_self_declared_line_dated_after_genesis_is_refused_in_any_review(office):
+    """Attack A2: a direct call appends a self-declared decision to a review that has not started signing."""
+    review = office.made["a"]
+    items = signing.item_ids(office.ws)(review.name)
+    later = datetime.now(timezone.utc) + timedelta(minutes=1)
+    decisions.append_decision(review, {"item": sorted(items)[0], "decision": "APPROVE", "author": "Ada", "comment": ""}, items, now=later)
+    state = check_workspace(office.ws)
+    assert not state["ok"] and any("self-declared line written or dated after this workspace started signing" in p["error"]
+                                   for p in state["problems"])
+
+
+def test_deleting_the_reviewer_register_does_not_make_the_workspace_unsigned(office):
+    """Attack A3: the register file is deleted. The workspace still says signed, fails verification, and the page
+    records no self-declared decision."""
+    anchor = json.loads((office.ws / signing.WORKSPACE_FILE).read_text(encoding="utf-8"))["signedSince"]
+    assert anchor["head"] == office.fingerprint
+    (office.ws / reviewers.FILENAME).unlink()
+    review = office.made["a"]
+    body = decisions_body(review, list(signing.item_ids(office.ws)(review.name)))
+    assert body["signedOnly"] is True and not check_workspace(office.ws)["ok"]
+    with pytest.raises(signing.SigningError, match="already"):
+        signing.submit_file(office.ws, office.file(office.sign(office.request("genesis", str(office.root / "ada.enrolment.json")))),
+                            backup_first=lambda: None)
+
+
+def test_the_keychain_still_knows_the_workspace_is_signed_when_workspace_json_forgets_it(office):
+    path = office.ws / signing.WORKSPACE_FILE
+    value = json.loads(path.read_text(encoding="utf-8"))
+    value.pop("signedSince")
+    path.write_text(json.dumps(value), encoding="utf-8")
+    (office.ws / reviewers.FILENAME).unlink()
+    assert signing.signed(office.ws) and not check_workspace(office.ws)["ok"]
+
+
+def test_a_register_with_another_genesis_is_refused(office, tmp_path, monkeypatch):
+    """A consistent register built elsewhere is put in place of the original: its GENESIS is not the one recorded."""
+    other = Office(tmp_path / "other", monkeypatch)
+    signing.submit_file(other.ws, other.file(other.sign(other.request("genesis", str(other.key("ada"))))), backup_first=lambda: None)
+    assert reviewers.read_register(other.ws)["ok"]
+    (office.ws / reviewers.FILENAME).write_bytes((other.ws / reviewers.FILENAME).read_bytes())
+    state = check_workspace(office.ws)
+    assert not state["ok"] and any("does not start with the GENESIS line recorded" in p["error"] for p in state["problems"])
+
+
+# ---------- F-03 (independent review): a line signed with a revoked key is found, whatever date it claims ----------
+
+def test_a_line_backdated_with_a_stolen_key_after_its_revocation_is_refused(office):
+    """Attack A4, with the line carrying every field this version signs: ann's key is stolen at T60, ann is revoked at
+    T100, then a line dated T20 citing the register before the revocation is appended. The revocation sealed each
+    review's decision register, so the line is known to come after it."""
+    start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(minutes=1)
+    d = office.request("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam", now=_minutes(start, 10))
+    office.submit(office.sign(d, now=_minutes(start, 10)), now=_minutes(start, 10))
+    rev = office.request("revoke", "ann", "--reason", "laptop stolen", "--compromised-after", _minutes(start, 60).isoformat(),
+                         "--by", "ada", now=_minutes(start, 100))
+    assert rev["record"]["sealed"][office.review.name]["count"] == office.decisions(office.review)["count"]
+    office.submit(office.sign(rev, now=_minutes(start, 100)), now=_minutes(start, 100))
+    reg = reviewers.read_register(office.ws)
+    path = office.review / decisions.FILENAME
+    st = ledger.verify_file(path, lambda *a: None)
+    line = {"item": "RE-01", "decision": "APPROVE", "comment": "", "signer": "ann", "authorStatus": "SIGNED",
+            "recordedAt": _minutes(start, 20).isoformat(), "envelope": {"nonce": "ab" * 16, "expiresAt": _minutes(start, 30).isoformat()},
+            "supersedes": st["records"][-1]["seq"], "anchors": decisions.anchors(office.review),
+            "register": {"seq": reg["count"] - 1, "head": reg["heads"][-2]},
+            "content": reviewers._content_of(reviewers.read_content(office.review), "RE-01"),
+            "seq": st["count"] + 1, "prev": st["head"]}
+    sign, _ = keystore.signer(office.id, "ann")
+    line = reviewers.seal("decision", office.id, office.review.name, sign)(line)
+    with open(path, "ab") as f:
+        f.write(json.dumps(line, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode() + b"\n")
+    state = office.decisions(office.review)
+    assert not state["ok"] and "after its signer's revocation" in state["error"]
+    assert not check_workspace(office.ws)["ok"]
+
+
+def test_a_revocation_prepared_before_a_decision_is_refused_after_it(office):
+    rev = office.request("revoke", "abe", "--reason", "left", "--by", "ada")
+    office.do("decide", SECOND, "--item", "RE-01", "--decision", "ESCALATE", "--comment", "x", "--by", "pam")
+    before = lines(office.ws / reviewers.FILENAME)
+    with pytest.raises(ledger.Moved, match="after this request was prepared"):
+        office.submit(office.sign(rev))
+    assert lines(office.ws / reviewers.FILENAME) == before
+    office.do("revoke", "abe", "--reason", "left", "--by", "ada")          # made again: written
+    assert office.decisions(office.review)["ok"]
+
+
+def test_lines_written_before_a_revocation_keep_verifying(office):
+    _approved(office)
+    office.do("revoke", "ann", "--reason", "left", "--by", "ada")
+    state = office.decisions(office.review)
+    assert state["ok"] and state["items"]["RE-01"].state == "APPROVED"
+
+
+def test_restoring_the_archive_written_before_signing_keeps_the_workspace_signed_and_its_revocations(office):
+    """The backup written before GENESIS is restored over the signed workspace. Signing is not switched off and the
+    revocation recorded since is not undone: the newer register and the signed state are carried over."""
+    from cio_agent import backup as bk
+    archive = sorted((office.ws.parent / "backups").glob("*.zip"))[0]
+    office.do("revoke", "abe", "--reason", "left", "--by", "ada")
+    register = (office.ws / reviewers.FILENAME).read_bytes()
+    result = bk.restore(archive, office.ws, force=True)
+    assert {"workspace.json", reviewers.FILENAME} <= set(result["securityKept"])
+    assert (office.ws / reviewers.FILENAME).read_bytes() == register and signing.signed(office.ws)
+    assert not reviewers.read_register(office.ws)["history"][-1].people["abe"].active
+    assert check_workspace(office.ws)["ok"]

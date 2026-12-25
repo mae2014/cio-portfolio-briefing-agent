@@ -24,6 +24,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   any later change to `run_output.json` voids the review's signed decisions, and the signer reads the item and checks it
   before signing (F-04). Distinct OS accounts are reported as declared separation (`DECLARED_SEPARATE`), not enforced
   (F-07). A key store is accepted by class identity, not by name (F-09).
+- Lot A-S2: a signed workspace stays signed when its reviewer register is deleted or replaced, and refuses
+  self-declared lines from GENESIS on (F-05); a missing encryption marker stops backups instead of turning them plain,
+  `cio-control encryption repair-marker` restores it, and a restore keeps the encryption marker, the signed state and the
+  newer reviewer register (F-06); a revocation seals each review's decision register, so a stolen key's later lines are
+  refused whatever date they give (F-03, with limits stated in the implementation record).
 - Before release: independent cryptographic review, and recovery tests on every platform.
 
 ### Security

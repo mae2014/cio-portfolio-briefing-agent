@@ -37,14 +37,27 @@ FILES = {"decisions": "decisions.jsonl", "controls": "controls.jsonl", "analyst_
 def reviewer_register(workspace: Path) -> dict | None:
     """The verified reviewer register of a signed workspace (SEC-B2), or None for a workspace that has none. Without
     the [secure] extra a signed workspace cannot be verified: it is reported as failing, never as verified."""
+    from . import signing
+    try:
+        anchor = signing.signed_anchor(workspace)
+    except signing.SigningError as exc:
+        return _failing(f"{exc}: whether this workspace is signed cannot be told")
     if not (Path(workspace) / FILES["reviewers"]).exists():
+        if anchor is not None:      # F-05: deleting the register does not make a signed workspace unsigned
+            return _failing("This workspace was made signed, but its reviewer register is missing")
         return None
     from . import reviewers
     try:
-        return reviewers.read_register(workspace)
+        state = reviewers.read_register(workspace)
     except ImportError:
-        return {"ok": False, "error": "Signed decisions need the [secure] extra to be verified", "line": None, "history": [],
-                "records": [], "heads": [], "head": GENESIS, "count": 0}
+        return _failing("Signed decisions need the [secure] extra to be verified")
+    if anchor is not None and state["ok"] and state["heads"][:1] != [anchor["head"]]:
+        return _failing("The reviewer register does not start with the GENESIS line recorded when this workspace was made signed")
+    return state
+
+
+def _failing(error: str) -> dict:
+    return {"ok": False, "error": error, "line": None, "history": [], "records": [], "heads": [], "head": GENESIS, "count": 0}
 
 
 def decision_chain(folder: Path, items: set[str], register: dict | None, expected_head: str | None = None) -> dict:

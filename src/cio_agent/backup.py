@@ -236,6 +236,43 @@ def restore(archive: Path, workspace: Path, force: bool = False, now: datetime |
     return _restore(archive, workspace, force, now, expect, max_bytes)
 
 
+def _workspace_id(folder: Path) -> str | None:
+    try:
+        return json.loads(safeio.read_text(folder / "workspace.json"))["workspaceId"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _carry_security_state(current: Path, restored: Path) -> list[str]:
+    """F-06 and F-05: a restore never turns encryption or signing off. The workspace being replaced keeps, in the
+    restored copy, its encryption marker, its signed state (workspace.json) and its reviewer register when the archive's
+    is an earlier state of it. An archive whose register is not an earlier state of this workspace's is refused.
+    Applies only to the same workspace (same id, or an archive with no id). Returns the names carried over."""
+    if not (current / "workspace.json").exists() or _workspace_id(restored) not in (None, _workspace_id(current)):
+        return []
+    carried = []
+    if (current / vault.MARKER).exists() and not (restored / vault.MARKER).exists():
+        safeio.write_private(restored / vault.MARKER, safeio.read_private(current / vault.MARKER))
+        carried.append(vault.MARKER)
+    mine = json.loads(safeio.read_text(current / "workspace.json"))
+    theirs = json.loads(safeio.read_text(restored / "workspace.json")) if (restored / "workspace.json").exists() else {}
+    if "signedSince" in mine and theirs.get("signedSince") != mine["signedSince"]:
+        safeio.replace_private(restored / "workspace.json", json.dumps({**theirs, **mine}, indent=2) + "\n")
+        carried.append("workspace.json")
+    register = "reviewers.jsonl"
+    if (current / register).exists():
+        now_raw = safeio.read_private(current / register)
+        then_raw = safeio.read_private(restored / register) if (restored / register).exists() else b""
+        if not now_raw.startswith(then_raw):
+            if not then_raw.startswith(now_raw):
+                raise BackupError("The archive's reviewer register is not an earlier state of this workspace's register; "
+                                  "nothing was restored")
+        elif now_raw != then_raw:
+            safeio.replace_private(restored / register, now_raw)   # the newer register: revocations are never rolled back
+            carried.append(register)
+    return carried
+
+
 def _restore(archive: Path, workspace: Path, force: bool, now: datetime | None, expect: dict[str, str] | None,
              max_bytes: int) -> dict:
     if workspace.is_symlink():
@@ -259,6 +296,7 @@ def _restore(archive: Path, workspace: Path, force: bool, now: datetime | None, 
         with zipfile.ZipFile(archive) as z:
             for e in entries:
                 _extract(z, e, temp)
+        carried = _carry_security_state(workspace, temp) if workspace.is_dir() and not workspace.is_symlink() else []
         state = check_workspace(temp, expect)
         if not state["ok"]:
             p = state["problems"][0]
@@ -279,7 +317,8 @@ def _restore(archive: Path, workspace: Path, force: bool, now: datetime | None, 
         if kept is not None and not any(kept.iterdir()):
             kept.rmdir()
             kept = None
-        return {"workspace": workspace, "files": len(entries), "reviews": state["reviews"], "keptAside": kept}
+        return {"workspace": workspace, "files": len(entries), "reviews": state["reviews"], "keptAside": kept,
+                "securityKept": carried}
     finally:
         if temp.exists():
             shutil.rmtree(temp, ignore_errors=True)

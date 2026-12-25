@@ -386,3 +386,12 @@ def test_the_same_rules_hold_with_ed25519_keys(tmp_path, monkeypatch):
     path = w.review / decisions.FILENAME
     path.write_bytes(path.read_bytes().replace(b"Because", b"BECAUSE", 1))
     assert not w.state()["ok"]
+
+
+def test_a_signed_line_cannot_claim_a_time_before_the_line_it_follows(world):
+    """F-03, chain order (S-3): signed lines are in time order (F-01), so a line written after one dated after the
+    compromise cannot claim an earlier time: it is refused, and any line it could be is dated after the compromise."""
+    world.decide("pam", "ESCALATE")
+    world.decide("pam", "ESCALATE", item="LQ-01")
+    world.clock -= 2
+    refused("TIME", world.decide, "ann", "APPROVE")
