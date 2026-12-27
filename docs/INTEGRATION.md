@@ -11,7 +11,7 @@ flowchart LR
     F --> G["validate_contract.py"]
     G -- "exit 1" --> R["REJECTED"]
     G -- "exit 3" --> K["BLOCKED_DATA_QUALITY · inspect only"]
-    G -- "exit 0" --> H["DATA_QUALITY_CLEARED"]
+    G -- "exit 0" --> H["DATA_QUALITY_CLEARED · listed inputs passed · not proof of a complete review (2.2 does not require all six files)"]
     F --> I["CIO Control (frontend/index.html), same rules in the browser"]
 ```
 

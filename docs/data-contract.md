@@ -37,8 +37,12 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 - **Historical limit: incomplete manifests (contract 2.0 to 2.2).** The validators do not require each of the six inputs
   to be listed in `inputs[]`. A file that lists only `portfolio.csv` passes the structure and consistency checks and can
   read `DATA_QUALITY_CLEARED`. That result proves the listed inputs passed; it is **not proof of a complete review**, and
-  no screen or report may present it so. The engine always lists all six inputs. The proposed contract 3.0 rejects an
+  no screen or report may present it so: the validator prints "n of 6 required files listed" with the verdict, and both
+  data-check screens show it (A-E1S). The engine always lists all six inputs. The proposed contract 3.0 rejects an
   incomplete input set (B1).
+- **Completeness text (contract 2.2, A-E1S).** An optional `inputs[].completeness` is read as Python's `float()` and as
+  JavaScript's `parseFloat()` would read it, and the lower value is kept, in both validators; below 100, or unreadable,
+  the input is PARTIAL. The engine never writes it.
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.

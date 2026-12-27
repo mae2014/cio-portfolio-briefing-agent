@@ -10,7 +10,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   is now valid only when absent or `"all"`; anything else, every array included, is the structure error
   `FRESHNESS_SELECTOR_INVALID` in the Python validator, the browser rules and the JSON schema alike. (A first version of
   this patch also accepted an array of kinds, which still exempted the unlisted ones; withdrawn the same week, L3-5.)
-  Known limit of 2.2, closed in the proposed 3.0: the validators do not require all six inputs to be listed. No file produced by
+  Known limit of 2.2, closed in the proposed 3.0: the validators do not require all six inputs to be listed.
+- Contract 2.2, A-E1S: the browser read an input's `completeness` text differently from the Python validator
+  (`"100abc"` cleared in the browser, blocked in Python). Both now keep the blocking reading. A file that lists fewer
+  than the six source files keeps its verdict, but the validator and both data-check screens now say "n of 6 required
+  files listed". No file produced by
   the engine changes verdict (it always writes `"all"`); hand-edited files with another value are now rejected, as
   intended.
 - C-1 (owner decision, 22 Dec 2026): an undated required input stops the run with "date not declared: this review

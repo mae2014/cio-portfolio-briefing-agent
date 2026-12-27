@@ -23,6 +23,9 @@ const LABELS = {OPEN:()=>tr('ui.open'),INVESTIGATING:()=>tr('ui.investigating'),
   CONSTRAINT:()=>tr('ui.below_cash_floor'),OK:()=>tr('ui.above_cash_floor'),VALID:()=>tr('ui.passed'),VERIFIED:()=>tr('ui.passed'),STALE:()=>tr('ui.too_old'),PARTIAL:()=>tr('ui.incomplete'),INVALID:()=>tr('ui.not_usable'),
   DRAFT_CREATED:()=>tr('ui.draft_created'),VALIDATED_ONLY:()=>tr('ui.files_checked_only'),CRITICAL:()=>tr('ui.critical'),HIGH:()=>tr('ui.high'),MEDIUM:()=>tr('ui.medium'),LOW:()=>tr('ui.low')};
 const label = s => LABELS[s] ? LABELS[s]() : String(s);
+/* A-E1S (R-M10): contract 2.2 does not require the six source files to be listed; "All passed" on fewer is never a
+   complete review, so both data-check screens say how many are listed when one is missing. */
+const listedBadge = () => { const n = requiredListed(DB); return n < REQUIRED_INPUT_FILES.length ? ' '+badge(tr('ui.n_of_6_required_files_listed', {n:FMT.count(n)}), 'crit', false) : ''; };
 const badge = (text, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(text)}</span>`;
 const tag = (s, tone, dot=true) => badge(label(s), tone, dot);
 const sevTag = s => s==null ? badge(tr('ui.not_rated'), '') : tag(s, SEV_TONE[s]);
@@ -745,7 +748,7 @@ function renderData(){
   <div class="grid">
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(FMT.cutoff()), limit:fmtH(DB.validationPolicy.freshnessMaxH)})}</div></div>
-        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit',false):badge(tr('ui.all_passed'),'ok')}</div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit',false):badge(tr('ui.all_passed'),'ok')}${listedBadge()}</div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>${tr('ui.fingerprint')}</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
@@ -805,7 +808,7 @@ function renderChecks(){
 
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(DB.reporting.cutoff), limit:fmtH(vp.freshnessMaxH)})}</div></div>
-        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit'):badge(tr('ui.all_passed'),'ok')}</div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit'):badge(tr('ui.all_passed'),'ok')}${listedBadge()}</div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>SHA-256</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>

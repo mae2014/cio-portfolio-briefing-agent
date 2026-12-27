@@ -9,6 +9,31 @@ const sevRank = {CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3};
 const parseTs = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?\s*(?:UTC|Z)$/); if(!m) return null; const t = Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)); const d = new Date(t); return (d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3] && +m[4]<24 && +m[5]<60) ? t : null; };
 const hoursOf = f => { const m = String(f).match(/^([\d.]+)\s*([hd])$/); return m ? +m[1] * (m[2]==='d'?24:1) : null; };
 
+/* A-E1S (R-m2 of the L-3R review). The completeness text is read as Python's float() would read it (pyFloat) and as
+   parseFloat() reads it; the lower, blocking, value wins, exactly as completeness_pct() in contract/validate_contract.py.
+   Python's float(): white space of str.isspace() other than U+001C-U+001F stripped, any Unicode decimal digit, underscores between digits,
+   inf, infinity and nan in any case; the trailing % signs are removed first, as Python's rstrip("%") does. */
+const PY_SPACE = '\\t-\\r \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const PY_TRIM = new RegExp(`^[${PY_SPACE}]+|[${PY_SPACE}]+$`, 'g');
+const PY_NUMBER = /^[+-]?(?:[0-9](?:_?[0-9])*(?:\.(?:[0-9](?:_?[0-9])*)?)?|\.[0-9](?:_?[0-9])*)(?:[eE][+-]?[0-9](?:_?[0-9])*)?$/;
+const asciiDigits = t => t.replace(/\p{Nd}/gu, ch => { let cp = ch.codePointAt(0), start = cp;
+  while(/\p{Nd}/u.test(String.fromCodePoint(start - 1))) start--;   /* Unicode decimal digits come in whole runs of 0 to 9 */
+  return String((cp - start) % 10); });
+function pyFloat(text){
+  const t = asciiDigits(String(text).replace(PY_TRIM, ''));
+  if(/^[+-]?(?:inf|infinity)$/i.test(t)) return t[0]==='-' ? -Infinity : Infinity;
+  if(/^[+-]?nan$/i.test(t)) return NaN;
+  return PY_NUMBER.test(t) ? Number(t.replace(/_/g, '')) : NaN;
+}
+const completenessPct = raw => { const s = String(raw);
+  return Math.min(...[pyFloat(s.replace(/%+$/, '')), parseFloat(s)].map(v => Number.isNaN(v) ? -1 : v)); };
+
+/* A-E1S (R-M10). Contract 2.2 does not require the six source files to be listed in inputs[]: a file listing fewer can
+   be cleared, which is never proof of a complete review. Verdicts are unchanged; screens say "n of 6 required files
+   listed" when n < 6. Same list and count as required_listed() in contract/validate_contract.py. */
+const REQUIRED_INPUT_FILES = ['portfolio.csv','policy.csv','liquidity.csv','managers.csv','compliance.csv','meta.json'];
+const requiredListed = d => REQUIRED_INPUT_FILES.filter(f => (Array.isArray(d && d.inputs) ? d.inputs : []).some(i => i && i.file === f)).length;
+
 /* Input re-checks: age recomputed from timestamps against the run's own freshness limit (check_inputs in Python) */
 function checkInputs(d){
   const vp = d.validationPolicy, appliesTo = vp.freshnessAppliesTo ?? 'all';
@@ -24,7 +49,7 @@ function checkInputs(d){
     const applies = appliesTo==='all';   /* any other value is refused by checkSchema */
     const fresh = ageIssue ? 'FAIL' : !applies ? 'EXEMPT' : h <= vp.freshnessMaxH ? 'PASS' : 'FAIL';
     let complete = 'NOT_MEASURED', pctv = null;
-    if(i.completeness != null){ pctv = parseFloat(String(i.completeness)); if(isNaN(pctv)) pctv = -1; complete = pctv >= 100 ? 'PASS' : 'FAIL'; }
+    if(i.completeness != null){ pctv = completenessPct(i.completeness); complete = pctv >= 100 ? 'PASS' : 'FAIL'; }
     const schema = i.schema === 'VALID' ? 'PASS' : 'FAIL';
     const hashed = (i.sha256Verified === true && /^[0-9a-f]{64}$/.test(i.sha256)) ? 'PASS' : 'FAIL';
     const computed = (schema==='FAIL' || ageIssue || hashed==='FAIL') ? 'INVALID' : fresh==='FAIL' ? 'STALE' : complete==='FAIL' ? 'PARTIAL' : (i.status==='VERIFIED' ? 'VERIFIED' : 'VALID');
@@ -306,4 +331,4 @@ function evaluate(d){
   const state = errors.length ? 'REJECTED' : failing.length ? 'BLOCKED_DATA_QUALITY' : 'DATA_QUALITY_CLEARED';
   return { state, contract_accepted: !errors.length, data_quality_cleared: !errors.length && !failing.length, structure_errors:[], errors, warnings, failing_inputs: failing };
 }
-if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, FRESHNESS_SELECTOR_INVALID, checkSchema, checkInputs, runInvariants, evaluate, X, xNum };
+if(typeof module !== 'undefined' && module.exports) module.exports = { CONTRACT_VERSION, INVARIANTS, FRESHNESS_SELECTOR_INVALID, REQUIRED_INPUT_FILES, requiredListed, pyFloat, completenessPct, checkSchema, checkInputs, runInvariants, evaluate, X, xNum };

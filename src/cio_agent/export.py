@@ -296,7 +296,7 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         "validationPolicy": {
             "freshnessMaxH": s.max_valuation_age_days * 24,
             # Every input is age-checked. An undated input stops the run before export (C-1); the validators refuse
-            # any selector other than "all" or a non-empty list of known kinds (D2).
+            # any selector other than an absent one or "all" (D2, as corrected by A-E1R).
             "freshnessAppliesTo": "all",
             "freshnessSource": "config monitoring.max_valuation_age_days",
             "allocationWatchBufferPp": s.allocation_watch_buffer_pp,

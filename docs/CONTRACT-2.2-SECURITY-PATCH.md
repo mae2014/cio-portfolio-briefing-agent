@@ -66,7 +66,7 @@ at the cutoff, as before. No test was skipped and no tolerance widened. **Correc
 five assertions about undated files were replaced, because C-1 stops those runs; the earlier sentence "No assertion was
 removed" was inaccurate. The screen code that shows "date not declared" for older files (`app.js`) has no test left; a
 browser test on an undated `5db99c6` file, and renaming `..._and_the_undated_files_say_so`, are listed as follow-ups in
-`CONTRACT-3.0-SPEC.md` (§11, group 15; §13, A2). Expected outcomes that change by design: `test_undeclared_files_are_not_presented_as_recent` (undated: 200 then, 422 now; dated files are `VERIFIED`),
+`CONTRACT-3.0-SPEC.md` (§11, group 15; §14, row A2). Expected outcomes that change by design: `test_undeclared_files_are_not_presented_as_recent` (undated: 200 then, 422 now; dated files are `VERIFIED`),
 `test_the_contract_validators_clear_the_dated_files` (was `..._read_the_undated_files_as_exempt`; undated files no longer
 reach the validators), and `test_a_declared_date_reaches_the_review_and_the_undated_files_say_so` (no undated file
 remains in a review). The setup hint changed from "Without this date, the file's age is not checked." to "Required:
@@ -127,3 +127,33 @@ The owner's directive (recorded verbatim in `ADDENDUM-L3-DECISIONS.md`, outside 
 The validator's report `note` now reads: "Structural and consistency validation only; provenance is not verified by
 this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof
 of a complete review." No verdict, code or exit status changed in A-E1R beyond section 7.
+
+## 9. Lot A-E1S, 27 December 2026: completeness parity, incomplete-manifest notice, stale texts
+
+Source: the independent review L-3R (findings R-m2, parity part; R-M10; R-m6), owner's "Oui, les deux" of 27 December
+2026 (`ADDENDUM-L3-DECISIONS.md`, last section). Contract version unchanged: `2.2.0`. Evidence, before and after,
+verbatim: `A-E1S-EVIDENCE.md`.
+
+| Change | Before | After |
+| --- | --- | --- |
+| `completeness` text | Python `float()`, browser `parseFloat()`: 8 of 36 shared texts gave different verdicts (`"100abc"` blocked in Python, cleared in the browser) | both read it both ways and keep the lower value; the 36 texts give the same verdict |
+| Incomplete `inputs[]` (fewer than the six files) | cleared with nothing said on the command line or on screen | same verdict; the command line prints "n of 6 required files listed: this result is not proof of a complete review"; both data-check screens say "n of 6 required files listed: not a complete review" (FR: "n sur 6 fichiers requis listés : revue incomplète"); `INTEGRATION.md` diagram no longer shows a bare `DATA_QUALITY_CLEARED` |
+| Stale texts (R-m6) | `export.py` comment still allowed "a non-empty list of known kinds"; this note cited "§13, A2" | corrected ("absent or `"all"`"; "§14, row A2") |
+
+**Python verdicts that change (listed, as required):** a `completeness` of `"1_00"`, `"inf"`, `"+inf"`, `"infinity"` or
+`"١٠٠"` (Arabic-Indic digits) was cleared by Python and blocked by the browser; it is now blocked by both. No other
+Python verdict changes. In the validation report, `completeness_pct` of an unreadable text is now -1 instead of `NaN`.
+
+**Changed expectations:** none. No existing test changed. New: `contract/tests/test_completeness_and_listing.py` (shared
+vectors, 3,000-string reading parity, CLI output, counts) and `tests/test_listed_inputs_ui.py` (Chromium, EN and FR);
+on the code of `44433eb` they give 13 failures, on this lot none.
+
+**Known limits, deliberately not changed in 2.2 (owner's instruction):**
+- *Market value against weight.* No 2.2 rule ties `policy[].current` (from which C12 derives the allocation status) to
+  `policy[].marketValue`, and none checks `policy[].concentrationStatus` (C10 reads only `concentration[]`). An edited
+  file can therefore triple a market value, or keep `concentrationStatus: OK` above the cap, and still be cleared
+  (review probes Q4, Q5). Files written by the engine are consistent. The proposed 3.0 adds the cross-check (R-B2).
+- *Very small breach.* Between about 1e-9 and 5e-7 percentage point above a limit, the engine classifies a BREACH on the
+  unrounded weight but exports the weight rounded to six decimals, so its own validator rejects the file (C10, C12;
+  review probe Q7, e.g. 54,000,000.10 of 120,000,000 against 45 %). This fails closed: no review is shown as cleared.
+  How 3.0 treats it is in `CONTRACT-3.0-SPEC.md`.

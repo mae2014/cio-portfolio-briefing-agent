@@ -196,3 +196,12 @@ here), ACCEPTED (owner's decision only).
   for the fields kept in a `WITHHELD` block; the rest of a file still allows an exposure to be rebuilt, which is stated
   and left as open owner point O-3. Open owner points: O-1 (three phrases), O-2 (2.x `VALID` inputs), O-3. Next: the
   targeted independent review L-3R, then the owner's decision.
+
+## Checkpoint: 27 December 2026 - lot A-E1S, contract 2.2 small fixes after L-3R
+
+- A-E2R pushed as `44433eb`. The independent review L-3R found D2 closed, the incomplete-manifest limit partly met, and
+  the 3.0 spec revision 3 in need of revision (19 findings). Owner: "Oui, les deux" (A-E1S, A-E2S).
+- A-E1S (contract 2.2.0): `completeness` read alike in both validators (blocking reading kept; five Python verdicts
+  change, listed); "n of 6 required files listed" with the verdict on the command line and on both data-check screens
+  (EN/FR); two stale texts corrected. Evidence before/after: `A-E1S-EVIDENCE.md`; patch note §9. Known limits left in 2.2:
+  market value against weight, and the very small breach that the engine exports and its validator rejects.

@@ -425,6 +425,7 @@
  "ui.monitor_portfolio": "Suivi du portefeuille",
  "ui.more_settings": "Autres réglages",
  "ui.n_bytes": "{n} octets",
+ "ui.n_of_6_required_files_listed": "{n} sur 6 fichiers requis listés : revue incomplète",
  "ui.n_more_not_shown": "{n} autres non affichés.",
  "ui.name_cash_gap_against_the_cash_floor": "{name} : {cash}, {gap} par rapport au plancher de trésorerie",
  "ui.name_given_by_the_person": "nom donné par la personne",

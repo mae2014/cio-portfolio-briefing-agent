@@ -425,6 +425,7 @@
  "ui.monitor_portfolio": "Portfolio monitoring",
  "ui.more_settings": "More settings",
  "ui.n_bytes": "{n} bytes",
+ "ui.n_of_6_required_files_listed": "{n} of 6 required files listed: not a complete review",
  "ui.n_more_not_shown": "{n} more not shown.",
  "ui.name_cash_gap_against_the_cash_floor": "{name}: {cash}, {gap} against the cash floor",
  "ui.name_given_by_the_person": "name given by the person",
