@@ -1,10 +1,12 @@
 # Run-output contract 3.0.0: specification
 
-**Status: PROPOSED, revision 3 (27 December 2026, lot A-E2R).** Not accepted. Revision 1 (`f981086`, lot A-E2) was
+**Status: PROPOSED, revision 4 (27 December 2026, lot A-E2R).** Not accepted. Revision 1 (`f981086`, lot A-E2) was
 reviewed separately and read-only (`L3-SPEC-REVIEW.md`, outside this repository; second edition of 27 December 2026,
 verdict "approvable with corrections"; a review by an AI agent, not human assurance). Revision 2 (`080146a`, committed
-under the earlier lot name A-E4) resolved its findings; revision 3 adds the owner's conditions of 27 December 2026
-(nine requirements, §13) and the exhaustive resolution matrix (§14). History is not rewritten.
+under the earlier lot name A-E4) resolved its findings; revision 3 adds the owner's conditions of 27 December 2026 (nine
+requirements, §13) and the exhaustive resolution matrix (§14). Revision 4 corrects the findings of the independent
+review L-3R of `44433eb` (`L3R-SPEC-REVIEW.md`, outside this repository; §14.2). It was written by the session that made
+that review, so it needs a check by another reader. History is not rewritten.
 
 Owner standing, marked in the text:
 - **[owner-decided]**: L3-1 to L3-4 (`ADDENDUM-L3-DECISIONS.md`, outside this repository), and the nine requirements of
@@ -12,13 +14,14 @@ Owner standing, marked in the text:
 - **[owner-approved wording]**: seven phrases approved on 27 December 2026 (review §9); wording only;
 - **[open owner point]**: listed in §15.
 
-The document as a whole stays PROPOSED until the owner accepts it. A targeted independent review (L-3R) follows; this
-document is not its own review. No 3.0 code may be written before acceptance (§12). Contract 2.2 stays in force.
+The document as a whole stays PROPOSED until the owner accepts it. This document is not its own review. No 3.0 code may
+be written before acceptance (§12). Contract 2.2 stays in force.
 
-Sources: the reprise plan of 22 December 2026 §4 (`REPRISE-PLAN-AND-DESIGN.md`), the contract 2.3 design review of
-21 December 2026, the L-3 review, and the code at `f981086` plus lot A-E1R (`6de8866`, first committed as A-E3, and its evidence commit). Words: MUST and MUST NOT are requirements.
-"Validators" means the Python validator and the browser rules of 3.0, which MUST give the same verdict and the same codes.
-No model (LLM) computes, checks or words a figure, a check or a verdict anywhere in this contract.
+Sources: the reprise plan of 22 December 2026 §4 (`REPRISE-PLAN-AND-DESIGN.md`), the contract 2.3 design review of 21
+December 2026, the L-3 review, and the code at `f981086` plus lot A-E1R (`6de8866`, first committed as A-E3, and its
+evidence commit). Words: MUST and MUST NOT are requirements. "Validators" means the Python validator and the browser
+rules of 3.0, which MUST give the same verdict and the same codes. No model (LLM) computes, checks or words a figure, a
+check or a verdict anywhere in this contract.
 
 ## 1. Why a major version
 
@@ -63,8 +66,8 @@ invariants are kept unchanged, with their current tolerance where they have one 
 | C15 | the opening cash is the first point of the forecast, equals the market value of the cash sleeve, and is tested against the floor at the cutoff (`cash < floor` strict and exact); row and opening floors equal the policy floor |
 | C09, W01–W06 | enumerations and warnings |
 
-No 3.0 rule may loosen one of them. Acceptance: every 2.2 rejection case, relabelled 3.0.0, is still
-rejected with the same rule (§11, group 17).
+No 3.0 rule may loosen one of them. For an `EXEMPT` entry (§3.4) the 2.2 date rules and W03 do not apply. Acceptance:
+every 2.2 rejection case, relabelled 3.0.0, is still rejected with the same rule (§11, group 17).
 
 ### 2.4 Schema file (minor 1)
 3.0 has its own schema file, `contract/run_output.v3.schema.json`; `contract/run_output.schema.json` keeps serving
@@ -74,18 +77,68 @@ rejected with the same rule (§11, group 17).
 - Both validators refuse non-standard JSON and non-finite numbers (`NaN`, `Infinity`, `-Infinity`, and any literal that
   overflows a double, e.g. `1e999`) as **`UNREADABLE`**, in every field and every version (Python's `json` accepts `NaN`
   by default; it MUST be refused, as the browser's parser does).
+- **Every JSON number is converted to a double before any rule** (R-m1), integer literals included, so that Python and
+  the browser read the same value; `9007199254740993` is `9007199254740992` in both. An integer too long for a parser is
+  `UNREADABLE`, never a crash.
 - A 3.0.0 file with a top-level key not defined by this contract is **REJECTED (`UNKNOWN_BLOCK`)**. This also keeps the
   four other measures (potential liquidity, estimated opportunity, approved intervention, verified outcome) out of the
   whole file, not only out of the exposure block. In 2.x files, unknown top-level keys stay accepted, with warning W08.
 
 ### 2.6 Closed schema; unknown is never false **[owner-decided, requirement 6]**
 - `contract/run_output.v3.schema.json` is closed at every object level (`additionalProperties: false`) and lists every
-  key, its type and when it is present (§4.2 for the exposure block). The schema and both validators change together.
+  key, its type and when it is present (§2.7; §4.2 for the exposure block). The schema and both validators change
+  together.
 - A value that is not known is written as an explicit unknown, never as `false`, `0`, `""` or an absent key that a
   reader would default to false: `overlap: null`; `freshnessStatus: UNKNOWN`; computed status `UNDATED`; `UNAVAILABLE`
-  figures; `totalUnknown: true`; `sourceCheck: NOT_RUN`. A reader that treats any of them as false, zero, PASS, `MATCH`
-  or "no overlap" does not conform. Each has a mutation in §11 group 19 (b) (the unknown replaced by its false-like value).
+  figures; `sourceCheck: NOT_RUN`. An absent `completeness` is shown as "not measured", never as complete (R-m2). A
+  reader that treats any of them as false, zero, PASS, `MATCH` or "no overlap" does not conform. Each has a mutation in
+  §11 group 19 (b) (the unknown replaced by its false-like value).
 - A boolean field is used only where both values are known facts (`additive`, `inputsCleared`, `sha256Verified`).
+
+### 2.7 Keys of a 3.0.0 file (R-M7)
+The keys are those listed in the 2.2 schema (`contract/run_output.schema.json` at `44433eb`), at the same places, with
+the changes below. Any other key is rejected: `UNKNOWN_BLOCK` at the top level, `EXPOSURE_SHAPE` in the exposure block,
+`UNKNOWN_KEY` anywhere else.
+
+| Place | Change against the 2.2 schema |
+| --- | --- |
+| top level | new, required: `inputsCleared`, `inputsClearanceCodes`, `economicExposure`; `liquidityOpening` required |
+| `reporting` | new, required: `currencyBasis` (§5), `currencyList` = `{"published": <YYYY-MM-DD>, "amendment": <text>}`; `totalMarketValue` required |
+| `validationPolicy` | removed: `freshnessAppliesTo` (its own code, §3.3) |
+| `policy[]` | `marketValue` required, a number of 0 or more |
+| `inputs[]` | new, required: `asOfBasis`; `kind` required; `asOf` and `freshness` may be `null` (§3.2) |
+| `manifest` | new: `configSha256`, present if and only if a pointer uses `config:` (§6.2) |
+| `exceptions[].timeline` | `detected`, `reviewDue` (may be `null`) |
+| `exceptions[].trail[]` | `state`, `ts`, `note` |
+| `liquidityStress[].path[]` | the six keys of the 2.2 schema |
+
+`exceptions[].facts` holds `run`, `evaluated_by`, `input_rows` and, by `rule`:
+
+| `rule` | Other keys |
+| --- | --- |
+| `allocation_band` | `weight_pct`, `min_pct`, `max_pct`, `target_pct`, `drift_pp` |
+| `concentration_cap` | `weight_pct`, `cap_pct` |
+| `liquidity_floor`, opening (`LIQ-OPENING`) | `opening_cash`, `floor`, `shortfall` |
+| `liquidity_floor`, period | `projected_cash`, `floor`, `net_flow` |
+| `compliance_register` | `category`, `source_ref`, `materiality_provided` |
+| `manager_watchlist` | `asset_class` |
+
+An unknown `rule` is a structure error (`UNKNOWN_KEY`).
+
+### 2.8 Weights and statuses agree with the money (R-B2)
+2.2 does not compare `policy[].current` with `marketValue`, nor check `concentrationStatus`. 3.0.0 adds, in all three
+block states; nothing of 2.2 is loosened:
+- the **exact weight** of a class is 100 × its market value / the reference total (§6.1), as an exact fraction;
+- `policy[].current` differs from it by at most 5e-7 + 1e-9 percentage point: the export's rounding to six decimals and
+  the engine's existing margin, on a percentage, never on an amount (`WEIGHT_MISMATCH`);
+- `concentration[]` holds exactly one row per class (`holder`), with `observed` equal to that class's `current` and
+  `limitPct` equal to `concentrationCapPct` (`WEIGHT_MISMATCH`);
+- `concentrationStatus` is `OK` or `BREACH`, and is `BREACH` if and only if the class's `concentration[]` row is
+  `breach`, itself checked by C10 (`CONCENTRATION_STATUS`).
+
+**Known 2.2 defect, not decided here (O-4).** C10 and C12 judge the rounded weight, the engine the unrounded one. For an
+excess between 1e-9 and about 5e-7 percentage point (0.10 above 54,000,000 on a book of 120,000,000), the engine exports
+BREACH and its own validator rejects the file. It fails closed, in 2.2 as in 3.0 while C10 and C12 stay unchanged.
 
 ## 3. Inputs and dates (OD-1, OD-3, D1, D2, D4, B1, B2, M3, M11)
 
@@ -103,12 +156,16 @@ rejected with the same rule (§11, group 17).
 
 Basis restrictions (B2), each violation a structure error `BASIS_NOT_ALLOWED`:
 - `FILE` only on `portfolio.csv` (dated by its oldest `valuation_asof`).
-- `GENERATED` only on the entry whose `file` is `meta.json` and `kind` is `meta`, and only when the local workspace wrote
-  that file itself. A user manifest that declares `GENERATED` is refused by the loader. A `meta.json` supplied by the
-  user (command line) is `DECLARED` or `NOT_DECLARED`.
+- `GENERATED` only on the entry whose `file` is `meta.json` and `kind` is `meta`, and only when the local workspace
+  wrote that file itself. **No manifest may contain `GENERATED`**: the loader refuses it, whoever wrote the manifest
+  (R-M2). The local server tells the engine that it wrote `meta.json` through an in-process argument, never through a
+  file, an environment variable or a command-line option. A `meta.json` supplied by the user (command line) is
+  `DECLARED` or `NOT_DECLARED`. Validators cannot prove who wrote `meta.json`; the validation report says so for a
+  `GENERATED` entry.
 
 Dates (M11):
 - `GENERATED`: `asOf` equals `manifest.generated` (the run's own time), may follow the cutoff, and is not age-checked.
+  Any other `asOf` on a `GENERATED` entry is `BASIS_NOT_ALLOWED`.
 - A date declared as a day (no time) is exported as the end of that day in the cutoff's time zone, capped at the cutoff.
   This conversion is the documented reading of a day, not an invented date.
 
@@ -121,7 +178,9 @@ absent or `"all"` only (§9).
 Validators compute, for each entry:
 - `freshnessStatus`: `PASS` or `FAIL` from `asOf` against the cutoff and `freshnessMaxH` (`FILE`, `DECLARED`);
   `UNKNOWN` when `asOf` is `null`; `EXEMPT` only for a valid `GENERATED` entry. UNKNOWN is never PASS and never EXEMPT.
-- computed status: as in 2.2, plus **`UNDATED`** for an UNKNOWN entry, which is never `VALID` or `VERIFIED`.
+- computed status: as in 2.2, plus **`UNDATED`** for an UNKNOWN entry, which is never `VALID` or `VERIFIED`. For an
+  `EXEMPT` entry it follows from schema, hash and completeness only: a date after the cutoff does not make it `INVALID`.
+- `completeness`, when present, is a whole-string match of `(100(\.0+)?|[1-9]?[0-9](\.[0-9]+)?)%?`, else `TEXT_RULE`.
 
 `inputsCleared` is true **if and only if** every entry has `freshnessStatus` PASS or a valid EXEMPT, `schema: VALID`,
 `sha256Verified: true`, and no `completeness` below 100.
@@ -131,27 +190,37 @@ words:
 - *hash present*: `sha256` is 64 lower-case hex characters (checked by the validators);
 - *hash matched at run time*: `sha256Verified: true`, the engine's own report when it read the file; the validators
   cannot recompute it from the run file and only check its type;
-- *source file checked by a reader*: `sourceCheck: MATCH` in the validation report (§6.5), and nothing else.
-No field, verdict or screen may present the first two as the third. `inputsCleared` uses the second as a condition,
-never as proof that a reader saw the file. `inputsClearanceCodes` is the sorted list, without duplicates,
-of: `INPUT_DATE_UNKNOWN`, `INPUT_STALE`, `INPUT_DATE_AFTER_CUTOFF`, `INPUT_SCHEMA_INVALID`, `INPUT_HASH_MISMATCH`,
-`INPUT_PARTIAL`; it is `[]` if and only if `inputsCleared` is true. Both fields are at the top level of the file. A stored
-value that differs from the recomputed one REJECTS the file (`CLEARANCE_MISMATCH`).
+- *source file checked by a reader*: `sourceCheck: MATCH` in the validation report (§6.5), and nothing else. No field,
+verdict or screen may present the first two as the third. The 2.2 names stay, with a fixed meaning (R-m3): input status
+`VERIFIED` means only "hash matched at run time" and is never displayed as "verified"; `sourceVerifiedClaim` is shown,
+if at all, only as a claim of the files that was not checked. `inputsCleared` uses the second as a condition, never as
+proof that a reader saw the file. `inputsClearanceCodes` is the sorted list, without duplicates, of:
+`INPUT_DATE_UNKNOWN`, `INPUT_STALE`, `INPUT_DATE_AFTER_CUTOFF`, `INPUT_SCHEMA_INVALID`, `INPUT_HASH_MISMATCH`,
+`INPUT_PARTIAL`; it is `[]` if and only if `inputsCleared` is true. Both fields are at the top level of the file. A
+stored value that differs from the recomputed one REJECTS the file (`CLEARANCE_MISMATCH`).
 
 With `inputsCleared: false`, both validators return `BLOCKED_DATA_QUALITY` (exit code 3), and every entry that is not
 cleared, UNKNOWN ones included, is in `failing_inputs`. The briefing and every screen carry the mark and the codes.
 Every verdict prints the age limit it applied (`freshnessMaxH`), since the writer sets it (N3).
 
-**[owner-decided, L3-1 and requirement 4]** No interface may record an approval of an item of a review whose
-`inputsCleared` is false: not the page, not the HTTP route, not a command-line tool, not a direct call of the register
-(`decisions.append_decision`), and not a signed envelope (the signed decision lines of the security work). The rule is
-enforced where every path meets, in the register, from the verdict it recomputes on the saved run file; an interface may
-also refuse earlier, never later. The refusal has the stable code `REVIEW_NOT_CLEARED` and writes nothing. Register
-verification (the replay of the chain) MUST also reject an `APPROVE` line on an uncleared review, signed or not, so that
-a line appended by hand or by an older build fails verification instead of standing. Human remediation stays open:
-`DEFER`, `REJECT` and `ESCALATE` (with their comment), notes, and a new run with declared dates, which is a new review.
-Decisions recorded earlier are never altered. (Under 2.2, C-1 stops the run, so no such review exists; 3.0 produces
-the review, marked and not approvable.)
+**[owner-decided, L3-1 and requirement 4]** `APPROVE` is accepted **only if the verdict recomputed on the bytes of the
+saved run file is `DATA_QUALITY_CLEARED`** (R-B1). `BLOCKED_DATA_QUALITY`, `REJECTED` for any reason, `UNREADABLE` and
+an unsupported version all refuse it, even when `inputsCleared` is true. For a 2.x review the verdict is that of a 3.0
+reader (§9). The refusal has the stable code `REVIEW_NOT_CLEARED` and writes nothing.
+- **Every path.** The page, the HTTP route, a command-line tool, a direct call of the register
+  (`decisions.append_decision`), a signed append and the submission of a signed envelope (in the security work,
+  `reviewers.append_signed` and `reviewers.submit`). These paths do not share one writer today, so the rule is **one
+  function that every writer calls** under the register's lock, just before writing. An interface may also refuse
+  earlier, never later.
+- **Verdict.** It comes from the 3.0 Python validator, which MUST be part of the installed package (today `contract/` is
+  not; R-m5). If the verdict cannot be computed, `APPROVE` is refused.
+- **Replay.** The replay of a register applies the same function to every `APPROVE` line, signed or not. On a review
+  that is not cleared, the line is reported as **`APPROVED_NOT_CLEARED`**: it is never in force, never counted as an
+  approval or towards a quorum, and `cio-control verify` reports a problem and fails. This holds whether the line was
+  added by hand, written by an older build, or followed by a change of the run file.
+- **Remediation stays open.** Such a line does not break the hash chain by itself, so `DEFER`, `REJECT` and `ESCALATE`
+  (with their comment) can still be recorded under the register's other rules, signed-role rules included. A new run
+  with declared dates is a new review. Lines recorded earlier are never altered.
 
 What the engine still refuses (M3): a file whose date is after the cutoff or older than the age limit **stops the run**,
 as today (`validation.validate_manifest`, the loader's valuation check). Only an undated file (`NOT_DECLARED`) produces a
@@ -201,44 +270,80 @@ validators recompute the state (`EXPOSURE_STATUS`) and reject any other key (`EX
 - `policy[].marketValue`, `policy[].min`, `policy[].max`, `reporting.totalMarketValue`,
   `validationPolicy.concentrationCapPct` and `concentration[].limitPct`: for example the upper exposure is
   `max(0, marketValue − max × total / 100)`, exact whenever the exported doubles carry the written values;
-- `exceptions[]`, whose `observed`, `permitted` and `deviation` texts state each breach;
-- the briefing, which states the same facts in words.
-The requirement therefore holds **for the fields kept in the block, not for the whole file**. Removing those fields would
-hide the data the reviewer needs to correct the inputs, break the 2.2 invariants kept by requirement 3 (C05 to C15 read
-them) and widen the product's scope. This document does **not** claim that a `WITHHELD` file hides every exposure. It
-requires instead that no reader, screen, briefing, export or tool computes, shows or exports an exposure amount for a
-`WITHHELD` or `NOT_CALCULATED` block, and that the state reads "exposure withheld: inputs not cleared". Whether the owner
-wants the stronger, whole-file reading, and at what cost, is **[open owner point O-3]**.
+- `policy[].current` and `drift`, and `concentration[].observed`: with **one** amount, such as `liquidityOpening.cash`,
+  they give the total, hence every exposure, even without the fields above (L-3R rebuilt the sample's 3,600,000 this
+  way);
+- `exceptions[]`: the `observed`, `permitted`, `deviation` and `risk` texts, and `facts` (weight, minimum, maximum, cap);
+- `reviewQueue[].rationale` and the briefing, which state the same facts in words. The requirement therefore holds **for
+the fields kept in the block, not for the whole file**. Removing those fields would hide the data the reviewer needs to
+correct the inputs, stop the 2.2 invariants kept by requirement 3 that read them (C05, C06, C10, C11, C12, C15; and C07
+and C14, which start from the opening cash) and widen the product's scope. This document does **not** claim that a
+`WITHHELD` file hides every exposure. It requires instead that no reader, screen, briefing, export or tool computes,
+shows or exports an exposure amount for a `WITHHELD` or `NOT_CALCULATED` block, and that the state reads "exposure
+withheld: inputs not cleared". Whether the owner wants the stronger, whole-file reading, and at what cost, is **[open
+owner point O-3]**.
 
 Each element of `assets`:
 
 | Key | Type |
 | --- | --- |
 | `asset` | text, equal to `policy[i].asset` |
-| `marketValue`, `minimumPct`, `maximumPct` | operand |
+| `marketValue` | operand, always with a `text`: never absent (below) |
+| `minimumPct`, `maximumPct` | operand |
 | `upper`, `lower`, `concentration` | figure |
-| `overlap` | `true`, `false`, or `null` **if and only if** `upper` or `concentration` is UNAVAILABLE (B6: unknown is not "no overlap") |
+| `overlap` | `null` **if and only if** `upper` or `concentration` is UNAVAILABLE (B6: unknown is not "no overlap"); else `true` if and only if both amounts are non-zero; else `false` |
 | `dateBasis` | `DECLARED` or `FILE`, §6 |
 
+**Formulas (R-M3; method `evi-exposure/1`, `EVI-001-SPECIFICATION.md`).** A is the class's market value, T the reference
+total (§6.1), percentages are the operands' texts. All are exact and unrounded:
+
+| Figure | `amount` | `limitAmount` |
+| --- | --- | --- |
+| `upper` | max(0, A − T × maximum / 100) | T × maximum / 100 |
+| `lower` | max(0, T × minimum / 100 − A) | T × minimum / 100 |
+| `concentration` | max(0, A − T × cap / 100) | T × cap / 100 |
+| `portfolioTotal` | T | absent |
+
 A **figure** is either
-- `{"state": "AVAILABLE", "amount": <canonical text>, "limitAmount": <canonical text>}` (`limitAmount` absent on
-  `portfolioTotal`); or
-- `{"state": "UNAVAILABLE", "absent": [{"operand": "value"|"limit", "reason": "MISSING"|"NOT_EXACT"|"INVALID"}, ...],
-  "totalUnknown": <boolean>}`, `absent` in the order value, limit. If `absent` is empty, `totalUnknown` MUST be true.
-  An UNAVAILABLE figure has no `amount` and no `limitAmount` key. An AVAILABLE figure has neither `absent` nor
-  `totalUnknown`.
+- `{"state": "AVAILABLE", "amount": <canonical text>, "limitAmount": <canonical text>}`; or
+- `{"state": "UNAVAILABLE", "reason": "NOT_EXACT"|"INVALID"}`, the reason of its limit operand, with no other key. A
+  figure is UNAVAILABLE if and only if its limit operand has no `text`. `portfolioTotal` is always AVAILABLE.
+
+**No absent market value (R-B3, R-M4).** The loader refuses a missing or inexact market value, and a class without one
+has no weight and no total. So `policy[].marketValue` is required, and the reasons `MISSING` and `totalUnknown` of the
+core and of revision 3 do **not** exist in this contract: a file that declares a number absent while it holds it could
+hide a breach. If the core ever returns them, the run stops.
 
 `amount` and `limitAmount` are JSON strings, never numbers, never `null`. `limitAmount` is the minimum, maximum or cap as
 money (E3), distinct from the percentage operand. No key named `total`, `sum`, `net` or `aggregate` holds an exposure
 (E1). Bounds (M13): an operand at most **256** code points; a figure's text at most **1,024** code points.
 
-An **operand** is either `{"text": <canonical text>, "pointer": <pointer>}`, or
-`{"reason": "MISSING"|"NOT_EXACT"|"INVALID", "pointer": <pointer>, ...}` with, for INVALID only (M10):
-`"error"` (closed list of the reading rules) and either `"lexeme"` (the refused text, at most 256 code points, shown as
-text only) or `"lexemeOmitted": "TOO_LONG"`. Validators re-apply the reading rule to `lexeme` and reject an INVALID whose
-lexeme reads as valid (`REFUSAL_UNJUSTIFIED`). NOT_EXACT and an omitted lexeme cannot be checked: the verdict lists them
-as unchecked. `lexeme` is the only user text allowed in the block (it replaces revision 1's "no free text" rule, which
-contradicted keeping a refused text).
+An **operand** is either `{"text": <canonical text>, "pointer": <pointer>}`, or, for a limit only:
+- `{"reason": "NOT_EXACT", "pointer": <pointer>}`: the text is unknown, does not denote the number of the file (§6.3),
+  or is not of the form `[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?`;
+- `{"reason": "INVALID", "error": <code>, "pointer": <pointer>, ...}` with either `"lexeme"` (the refused text, at most
+  256 code points, shown as text only) or `"lexemeOmitted": "TOO_LONG"`.
+
+`error` is one of this closed list (R-M1), the first that holds in this order (a text over 256 code points is always
+`TOO_LONG`, with its lexeme omitted):
+
+| `error` | Meaning |
+| --- | --- |
+| `NEGATIVE` | below zero as written (`-1e-400`, which a double reads as zero) |
+| `TOO_LONG` | text, exponent or canonical form beyond 256 (`1e-300`) |
+| `PERCENT_RANGE` | above 100 as written, though not as a double |
+| `LIMIT_ORDER` | on **both** limits of a class, each readable alone, when the exact minimum is above the exact maximum |
+
+Validators check the claim (M10):
+- a `lexeme` MUST have the form above and `float(lexeme)` MUST equal the number of the file (`CROSS_CHECK`); so an
+  invented text such as "fifty" is rejected;
+- the reading rule applied to `lexeme` MUST give the stated `error`; for `LIMIT_ORDER` the two lexemes are compared.
+  Otherwise `REFUSAL_UNJUSTIFIED`;
+- two limits given as `text` with the minimum above the maximum are rejected (`LIMIT_ORDER`).
+
+`NOT_EXACT` and an omitted lexeme cannot be checked from the file. Each gives warning **W10 `OPERAND_UNCHECKED`** with
+the class and the operand, and the screen says that exposure was not checked for that limit. `lexeme` is the only user
+text allowed in the block (it replaces revision 1's "no free text" rule, which contradicted keeping a refused text).
 
 ### 4.3 Example, `CALCULATED` (one class shown)
 ```json
@@ -255,40 +360,39 @@ contradicted keeping a refused text).
    "concentration": {"state": "AVAILABLE", "amount": "1000000", "limitAmount": "45000000"},
    "overlap": false, "dateBasis": "DECLARED"}]}
 ```
-A class whose maximum is INVALID while another class's market value is MISSING (so the total is unknown):
+A class of the same book whose maximum was written `1e-300`, too long once written out:
 ```json
-{"asset": "Equity",
- "marketValue": {"text": "40000000", "pointer": {"inputFile": "portfolio.csv", "record": 2, "column": "market_value"}},
- "minimumPct": {"text": "30", "pointer": {"inputFile": "policy.csv", "record": 2, "column": "min_pct"}},
- "maximumPct": {"reason": "INVALID", "error": "FORM", "lexeme": "fifty",
-                "pointer": {"inputFile": "policy.csv", "record": 2, "column": "max_pct"}},
- "upper": {"state": "UNAVAILABLE", "absent": [{"operand": "limit", "reason": "INVALID"}], "totalUnknown": true},
- "lower": {"state": "UNAVAILABLE", "absent": [], "totalUnknown": true},
- "concentration": {"state": "UNAVAILABLE", "absent": [], "totalUnknown": true},
+{"asset": "Legacy Holdings",
+ "marketValue": {"text": "40000", "pointer": {"inputFile": "portfolio.csv", "record": 4, "column": "market_value"}},
+ "minimumPct": {"text": "0", "pointer": {"inputFile": "policy.csv", "record": 5, "column": "min_pct"}},
+ "maximumPct": {"reason": "INVALID", "error": "TOO_LONG", "lexeme": "1e-300",
+                "pointer": {"inputFile": "policy.csv", "record": 5, "column": "max_pct"}},
+ "upper": {"state": "UNAVAILABLE", "reason": "INVALID"},
+ "lower": {"state": "AVAILABLE", "amount": "0", "limitAmount": "0"},
+ "concentration": {"state": "AVAILABLE", "amount": "0", "limitAmount": "45000000"},
  "overlap": null, "dateBasis": "DECLARED"}
 ```
-(`portfolioTotal` is then `{"state": "UNAVAILABLE", "absent": [], "totalUnknown": true}`; the missing value appears on
-its own class's figures. The `error` codes are the closed list of the reading rules, to be listed with §8.)
 `NOT_CALCULATED`: `{"status": "NOT_CALCULATED", "method": "evi-exposure/1", "measure": "CAPITAL_EXPOSURE",
 "additive": false, "currency": "USD", "code": "LABEL_TOO_LONG"}`.
 `WITHHELD`: the same keys with `"codes": ["INPUT_DATE_UNKNOWN"]` instead of `code`.
 
 ### 4.4 Presentation (OD-13, E2, B7, minor 3)
-- Approved limit words (OD-13): EN "above maximum", "below minimum", "above concentration cap"; FR "au-dessus du maximum",
-  "en dessous du minimum", "au-dessus du plafond de concentration".
+- Approved limit words (OD-13): EN "above maximum", "below minimum", "above concentration cap"; FR "au-dessus du
+  maximum", "en dessous du minimum", "au-dessus du plafond de concentration".
 - Never loss, gain, saving, cash available, at risk, trade size, opportunity, to buy, to sell. Amounts without a sign;
   no sum, net or average across classes, figure kinds or measures, anywhere (screen, briefing, export, CSV).
-- Each figure is formatted from its text, never from `Number()`. UNAVAILABLE is shown with its reasons, never as 0, a
+- Each figure is formatted from its text, never from `Number()`. UNAVAILABLE is shown with its reason, never as 0, a
   blank or a dash. `overlap: true` is shown beside both figures of the class; `null` reads "unknown".
 - **Allocation tolerances are not concentration rules [owner-decided, requirement 7].** The allocation band has a watch
   buffer (`allocationWatchBufferPp`): a weight within it of a bound is WATCH, a warning, and the buffer never widens the
   band. The concentration cap has no watch buffer: its status is OK or BREACH only. Both classifications compare
   doubles with the engine's existing comparison margin (1e-9 percentage point, a 2.2 rule kept unchanged); exposure
   figures use no margin at all. A figure, a status or a word of one rule is never used for the other.
-- Tolerance (B7). "Within the rule's tolerance" applies to one figure and its own status, and is derived for display, not
-  stored. Upper or lower: only when `policy[].status` is not BREACH. Concentration: only when
-  `policy[].concentrationStatus` is OK. (A class at 46 %, band 30–50, cap 45 is WATCH for the band and a cap breach: its
-  concentration figure is never "within tolerance".)
+- Tolerance (B7). "Within the rule's tolerance" applies to one figure and its own status, and is derived for display,
+  not stored. Upper or lower: only when `policy[].status` is not BREACH. Concentration: only when
+  `policy[].concentrationStatus` is OK. In both cases the exact amount MUST also be at most 1e-9 percentage point of the
+  exact total (R-B2): a larger amount never reads as tolerated, whatever the status says. (A class at 46 %, band 30–50,
+  cap 45 is WATCH for the band and a cap breach: its concentration figure is never "within tolerance".)
 - Each figure states that it is relative to the policy at the valuation date and is not a trade size or realisable cash.
 - A `WITHHELD` or `NOT_CALCULATED` block: no exposure amount is computed, shown or exported anywhere, even from the other
   fields of the file (§4.2, requirement 5).
@@ -306,14 +410,24 @@ its own class's figures. The `error` codes are the closed list of the reading ru
 | §6.5 `NOT_RUN` | arithmetic replayed, source unavailable | calcul revérifié, source non disponible |
 | §9, every 2.x file | date basis not recorded | origine de la date non enregistrée |
 
-- Phrases used here but not yet approved **[open owner point O-1]**, proposed: "stated in the files" / "indiquée dans les
-  fichiers" (§5, `SOURCE_COLUMN`); "overlap unknown" / "chevauchement inconnu" (`overlap: null`); "source re-read" /
-  "source relue" (§6.5, `MATCH`); "date not declared" keeps its existing catalogue text (`ui.date_not_declared`).
+- Phrases used here but not yet approved **[open owner point O-1]**; "date not declared" and "not measured" keep their
+  existing catalogue texts:
+
+| Use | English (proposed) | Français (proposé) |
+| --- | --- | --- |
+| §5, `SOURCE_COLUMN` | stated in the files | indiquée dans les fichiers |
+| `overlap: null` | overlap unknown | chevauchement inconnu |
+| §6.5 `MATCH` | source re-read | source relue |
+| reason `NOT_EXACT` | the limit could not be read exactly; exposure not checked | la limite n'a pas pu être lue exactement ; exposition non contrôlée |
+| reason `INVALID` | the limit as written cannot be used; exposure not checked | la limite telle qu'écrite est inutilisable ; exposition non contrôlée |
+| §6.2, a setting | as set for this run | telle que réglée pour cette revue |
+| §9, 2.x file without the six inputs | incomplete input list | liste de fichiers incomplète |
 
 ## 5. Currency (OD-6, C1, C2, M8)
 
 - One currency per review: trimmed, upper case, a member of a **pinned ISO 4217 list held in the repository** (no
-  network). The file records the list's publication date and amendment number, fixed when the list is added. `XXX` (no
+  network). The file records the list's publication date and amendment number in `reporting.currencyList`, fixed when the
+  list is added. `XXX` (no
   currency) and `XTS` (testing) are excluded, as the review asks under OD-6. Real codes such as `XAF` stay allowed.
 - `reporting.currencyBasis` (new): `SOURCE_COLUMN` when at least one input column states the currency, `DECLARED` when
   none does. The loader checks the columns (EVI-001D F7); validators check only that `reporting.currency` equals the
@@ -334,7 +448,8 @@ its own class's figures. The `error` codes are the closed list of the reading ru
 - **[owner-decided, L3-2 and requirement 8]** The exact sum is authoritative. In 3.0.0, in all three block states,
   `reporting.totalMarketValue` MUST be that exact sum converted **once**, correctly rounded, to the historical number
   format (an IEEE 754 double); the exporter writes it so, and validators check it by equality, **with no epsilon**. The
-  field stays labelled non-authoritative; no rule or screen computes anything from it.
+  field stays labelled non-authoritative; no rule or screen computes anything from it. A total of zero, or one that
+  overflows a double, stops the run, and is `EXPOSURE_TOTAL` in a file.
 - In a `CALCULATED` block, `portfolioTotal.amount` MUST equal the reference total exactly (`EXPOSURE_TOTAL`).
 - The block's classes follow `policy[]` order (today the bridge follows the portfolio file; to change in step 4).
 
@@ -343,9 +458,20 @@ An operand has exactly one pointer:
 - `{"inputFile", "record", "column"}` for a CSV cell; `inputFile` names an `inputs[]` entry, whose `sha256` binds it.
   `record` counts as the loader counts: header = 1; blank and whitespace-only lines are not counted. It is not a
   physical line number.
-- `{"setting"}` for the form or the configuration: `settings:<key>` for the form, `config:<exact YAML path>` for a file
-  (the key the text actually came from, e.g. `max_asset_class_concentration_written`). A setting has no `inputFile` and
-  no date basis: it is "as set for this run". If the configuration file is cited, its hash is exported in `manifest`.
+- `{"setting"}` for the form or the configuration: `settings:max_asset_class_concentration_pct` for the form;
+  `config:monitoring.max_asset_class_concentration_pct` for a configuration file. A setting has no `inputFile` and no
+  date basis: it is "as set for this run". If `config:` is used, the file's SHA-256 is `manifest.configSha256`.
+
+Each operand has only one possible place (R-M5); anything else is `POINTER`:
+
+| Operand | Pointer |
+| --- | --- |
+| `marketValue` | `portfolio.csv`, `market_value` |
+| `minimumPct`, `maximumPct` | `policy.csv`, `min_pct` and `max_pct`, the same record for both |
+| `concentrationPct` | one of the two settings above, never a CSV cell |
+
+Two classes never share a record of the same file. For n classes the records of each file are exactly 2 to n + 1: every
+data record is used once. A pointer to the wrong record of the right column can only be found by the re-read (§6.5).
 - `portfolioTotal` has no pointer; it is derived from every `marketValue`.
 
 `dateBasis` of a class is the weakest basis among its CSV operands, in the order `DECLARED` (weaker) then `FILE`
@@ -364,9 +490,17 @@ calls the block or its operands "verified" on the strength of the hash.
 ### 6.5 Source re-read (OD-9, M9) **[owner-decided, L3-3]**
 - The file-backed mode exists in the **Python validator only**. Given the review's data folder, it re-hashes each file
   and re-reads each cell at its pointer, converting cells with the loader's own rules (`written()` for amounts,
-  `percent()` for limits) before comparing with canonical text.
+  `percent()` for limits) before comparing with canonical text. It also compares the asset name at each record.
 - Its result is a separate field of the **validation report**, `sourceCheck`: `NOT_RUN`, `MATCH` or `MISMATCH`. It is
-  never written in the run file. `MISMATCH` rejects.
+  never written in the run file. `MISMATCH` rejects (`SOURCE_MISMATCH`).
+  - `NOT_RUN`: no folder was given, or the block has no operand to re-read. A folder that was given but is empty,
+    incomplete or unreadable is `MISMATCH`, never `NOT_RUN` (R-M6).
+  - `MATCH`: the six files are present, each hash equals `inputs[].sha256`, every pointed cell and asset name is equal,
+    and `portfolio.csv` and `policy.csv` have no data record left without a pointer.
+- `MATCH` covers the operands read from CSV cells. It does not cover the concentration limit, which reads "as set for
+  this run" beside its figure, nor the liquidity, manager or compliance values of the run file. The report says so. In a
+  `WITHHELD` or `NOT_CALCULATED` block there are no pointers: only the presence and the hashes of the files are checked;
+  the result is `NOT_RUN` if they agree, else `MISMATCH`.
 - Figures may be shown with `NOT_RUN`, with "arithmetic replayed, source unavailable" beside each figure.
   **[owner-decided, requirement 9]** Without a source re-read (`NOT_RUN`), no result, figure, verdict, screen, briefing
   or export is called "source-verified", "source verified", "decision-ready" or an equivalent, in English or French.
@@ -380,12 +514,14 @@ calls the block or its operands "verified" on the strength of the hash.
 
 - The reference oracle and the JS test instrument (`tests/reference/`) are kept as references, not product validators.
 - New product validators in Python and JS implement the check table of §8, compare field by field (key order
-  irrelevant), share one adversarial fixture set, and import nothing from `src/`. The Python replay uses integers or
+  irrelevant), share one adversarial fixture set, and import nothing from the engine's calculation, loading or export
+  modules. The Python validator is shipped in the installed package (§3.4). The Python replay uses integers or
   `fractions.Fraction`, no float.
 - In a 2.x file, a top-level key unknown to the reader gives warning **W08 `UNCHECKED_BLOCK`** naming it; the verdict
   never covers it. In a 3.0.0 file it is `UNKNOWN_BLOCK` (§2.5).
 - One-way warning **W09 `BREACH_WITHOUT_EXPOSURE`** (R4): a class BREACH above its maximum whose upper figure is
   AVAILABLE and `"0"`.
+- **W10 `OPERAND_UNCHECKED`** (§4.2): a limit whose reason cannot be checked from the file.
 
 ## 8. Check table (M13; codes fixed here, not in step 4)
 
@@ -394,29 +530,55 @@ calls the block or its operands "verified" on the strength of the hash.
 | `UNREADABLE` | reject | §2.5: non-standard JSON, non-finite number |
 | `UNSUPPORTED_VERSION` | reject | §2.1 |
 | `UNKNOWN_BLOCK` | reject | §2.5: unknown top-level key in 3.0.0 |
+| `UNKNOWN_KEY` | reject | §2.7: unknown key below the top level, outside the exposure block; unknown finding rule |
+| `STRUCTURE` | reject | a required key missing or a wrong type, outside the exposure block |
 | `TEXT_RULE` | reject | a text breaks §2.2 (length, pattern, canonical form) |
 | `INPUT_SET` | reject | §3.1 |
-| `BASIS_NOT_ALLOWED` | reject | §3.2 basis restrictions; `asOf`/`freshness` null rules |
+| `BASIS_NOT_ALLOWED` | reject | §3.2 basis restrictions; `asOf`/`freshness` null rules; `GENERATED` with another `asOf` than `manifest.generated` |
 | `FRESHNESS_SELECTOR_INVALID` | reject | selector present in 3.0 (§3.3); 2.x: other than absent or `"all"` |
+| `WEIGHT_MISMATCH` | reject | §2.8: `current`, `observed` or `limitPct` |
+| `CONCENTRATION_STATUS` | reject | §2.8 |
 | `CLEARANCE_MISMATCH` | reject | stored `inputsCleared` or codes differ from §3.4 |
 | `EXPOSURE_MISSING` | reject | no block |
 | `EXPOSURE_STATUS` | reject | status, `code` or `codes` differ from §4.1 |
 | `EXPOSURE_SHAPE` | reject | a key present or absent against §4.2, a JSON number or `null` amount, a wrong const |
 | `EXPOSURE_CLASSES` | reject | classes not equal to `policy[].asset`, same set and order; duplicate class |
 | `EXPOSURE_AMOUNT` | reject | a figure's amount or limit amount differs from the replay |
-| `EXPOSURE_TOTAL` | reject | `portfolioTotal` differs from the reference total; `totalMarketValue` not its nearest double (§6.1) |
+| `EXPOSURE_TOTAL` | reject | `portfolioTotal` differs from the reference total; `totalMarketValue` not its nearest double; total of zero or overflow (§6.1) |
 | `EXPOSURE_OVERLAP` | reject | `overlap` differs from §4.2 |
-| `EXPOSURE_ABSENT` | reject | `absent` or `totalUnknown` differs from the replay (operands compared: for MISSING, `pointer` only; for NOT_EXACT, `pointer` and the `policy[]` number present and finite; for INVALID, `pointer`, `error`, `lexeme` re-read) |
-| `REFUSAL_UNJUSTIFIED` | reject | §4.2 INVALID lexeme reads as valid |
-| `CROSS_CHECK` | reject | `Number(text)` against `policy[].min`, `max`, `marketValue`, `validationPolicy.concentrationCapPct`, `concentration[].limitPct` |
+| `EXPOSURE_ABSENT` | reject | a figure UNAVAILABLE although its limit has a `text`, or the reverse; `reason` differs from the operand's |
+| `REFUSAL_UNJUSTIFIED` | reject | §4.2: the lexeme does not give the stated `error` |
+| `LIMIT_ORDER` | reject | §4.2: two limits given as text, minimum above maximum |
+| `CROSS_CHECK` | reject | `Number(text)`, or `Number(lexeme)`, against `policy[].min`, `max`, `marketValue`, `validationPolicy.concentrationCapPct`; a lexeme not of the form of §4.2 |
 | `CURRENCY` | reject | §5 |
-| `POINTER` | reject | §6.2 (unknown `inputFile`, record < 2, setting form) |
+| `POINTER` | reject | §6.2: any place other than the operand's own, a record outside 2 to n + 1, a record used twice, two records for one class's limits |
+| `SOURCE_MISMATCH` | reject | §6.5, file-backed mode of the Python validator only |
 | `DATE_BASIS` | reject | `dateBasis` differs from §6.2 |
 | C01–C15 | reject | as 2.2 (§2.3) |
-| W01–W06, W08, W09 | warning | as 2.2; §7 (W08 in 2.x files only) |
+| W01–W06, W08, W09, W10 | warning | as 2.2; §7 (W08 in 2.x files only) |
 | `REVIEW_NOT_CLEARED` | register refusal | §3.4, L3-1 (decision register, not a validator verdict) |
+| `APPROVED_NOT_CLEARED` | register problem | §3.4: an `APPROVE` line on a review that is not cleared; not in force |
 
-Shared mutation cases: one per row at least, each rejected by both validators with the code above.
+**Order and parity (R-M8).** For a 3.0.0 file the checks run in stages. **All** codes of the first failing stage are
+reported, sorted and without duplicates, and later stages do not run. Parity compares that whole list and the state.
+
+| Stage | Codes |
+| --- | --- |
+| 1 readable | `UNREADABLE` |
+| 2 version | `UNSUPPORTED_VERSION` (also a missing version or a top level that is not an object) |
+| 3 structure | `STRUCTURE`, `UNKNOWN_BLOCK`, `UNKNOWN_KEY`, `FRESHNESS_SELECTOR_INVALID`, `TEXT_RULE`, `EXPOSURE_MISSING`, `EXPOSURE_SHAPE` (against the declared status) |
+| 4 inputs | `INPUT_SET`, `BASIS_NOT_ALLOWED`; only if both pass, `CLEARANCE_MISMATCH` |
+| 5 2.2 rules | C01–C15 |
+| 6 total | `EXPOSURE_TOTAL` for `reporting.totalMarketValue` (all three block states) |
+| 7 money | `WEIGHT_MISMATCH`, `CONCENTRATION_STATUS`, `CURRENCY`, `EXPOSURE_STATUS` |
+| 8 block | the remaining codes of a `CALCULATED` block |
+| 9 source | `SOURCE_MISMATCH` (Python, folder given) |
+
+A top level that is not an object has the code `UNSUPPORTED_VERSION`, not `STRUCTURE`. Warnings are reported only when
+no stage fails; clearance then gives `BLOCKED_DATA_QUALITY` or `DATA_QUALITY_CLEARED`. 2.x files keep the 2.2 order.
+
+Shared mutation cases: one per row at least, warnings included, each giving the same list in both validators, except
+`SOURCE_MISMATCH` and the two register codes, which have their own tests (groups 13 and 18).
 
 ## 9. 2.x files read by a 3.0 reader (OD-10, M5, M6) **[L3-4 owner-decided]**
 
@@ -425,18 +587,24 @@ Shared mutation cases: one per row at least, each rejected by both validators wi
 - **[owner-decided, L3-4]** A 3.0 reader blocks any 2.x file that exempts a source file from the age check. Since A-E1R
   that file is already `REJECTED` by the selector rule (`FRESHNESS_SELECTOR_INVALID`), which blocks more strictly; no
   `EXEMPT` source file can remain in a valid 2.x file.
-- What the patches do and do not close (M6): D1 is closed for **new** 2.2 exports (C-1 stops the run); an older 2.2 file
-  from `5db99c6` (unreleased) with a date set at receipt still reads PASS. For **every** 2.x file a 3.0 reader shows
-  "date basis not recorded" (approved, §4.4), since 2.x files carry no `asOfBasis`; for each 2.x input whose status is
-  `VALID` it shows "date not declared", and it never presents such a review as fully age-checked. Whether it must also
-  block such a file is **[open owner point O-2]**; recommended: block, as a listed difference (only the unreleased
-  `5db99c6` wrote such files).
+- What the patches do and do not close (M6, R-M9): D1 is closed for **new** 2.2 exports (C-1 stops the run). Older files
+  still read PASS with a date set at receipt:
+  - `5db99c6` (unreleased) wrote undated files with status `VALID`;
+  - the local server of earlier 2.2.0 builds, `main` at `463477c` included, dated **every** uploaded file at the cutoff,
+    age `0h`, with status `VERIFIED`. **Nothing in such a file shows that the date was not declared.**
+- For **every** 2.x file a 3.0 reader therefore shows "date basis not recorded" (approved, §4.4), since 2.x files carry
+  no `asOfBasis`; for each 2.x input whose status is `VALID` it also shows "date not declared". It never presents a 2.x
+  review as fully age-checked. Whether it must also block some or all of them is **[open owner point O-2]**.
+- **Incomplete manifests.** 2.x does not require the six inputs. For a 2.x file that does not list them all, a 3.0
+  reader shows "incomplete input list" with the number listed, beside the verdict in the command line, the report and
+  every screen, and never presents the review as complete. Blocking it is part of O-2.
 - Intended verdict differences for 2.x files (not regressions):
   1. D2: a selector other than absent or `"all"` (`CONTRACT-2.2-SECURITY-PATCH.md` §3 and §7);
   2. strict versions: `"2.3"`, `"2.3.0"`, `"2.99.0"`, a missing or `null` version: `UNSUPPORTED_VERSION` (today cleared);
   3. a 2.0, 2.1 or 2.2 file carrying `economicExposure`: rejected (`EXPOSURE_SHAPE`), since no 2.x engine writes it;
   4. non-finite numbers (`NaN`, ...), accepted today by the Python validator: `UNREADABLE` (M15);
-  5. O-2 if the owner chooses to block.
+  5. O-2 if the owner chooses to block;
+  6. an integer too long for the parser: `UNREADABLE` (today a crash in Python).
   All other unknown keys in 2.x files stay accepted, with W08.
 - Saved reviews are never rewritten and never re-signed. Older reviews show "exposure not calculated". Re-pricing an
   old review is a new review; any relation to the earlier one is recorded outside the run file, which has no link field
@@ -444,11 +612,12 @@ Shared mutation cases: one per row at least, each rejected by both validators wi
 
 ## 10. History fixtures (M4, H4)
 
-- Genuine **2.1.0** fixtures from the three tags `v0.2.0`, `v0.2.1`, `v0.2.2` (all write 2.1.0, verified with `git grep`).
+- Genuine **2.1.0** fixtures from the three tags `v0.2.0`, `v0.2.1`, `v0.2.2` (all write 2.1.0, verified with `git
+  grep`).
 - Genuine **2.2.0** fixture from a named commit of this branch, labelled "from an unreleased commit".
 - **2.0.0**: no genuine file exists (`PROJECT_CONTEXT.md` §2); one reconstructed fixture, labelled as such.
-- Expected reports come from the 2.2 validators at the A-E1R commit. **Departure from the review**, which named `1245955`:
-  that commit still accepted the array selector withdrawn by A-E1R.
+- Expected reports come from the 2.2 validators at the A-E1R commit. **Departure from the review**, which named
+  `1245955`: that commit still accepted the array selector withdrawn by A-E1R.
 - Reports are compared after removing `contract_version`, `file` and `file_sha256`; everything else is identical,
   except the listed differences of §9.
 
@@ -462,23 +631,27 @@ except test 4, which now allows the listed differences of §9.
    no declared dates carries it for the four undated files. Input set (B1): each of the six entries removed in turn, one
    duplicated, each failing check set in turn, `inputsCleared` flipped, a code added and removed: same verdict and code
    in both, no amount in any uncleared case. Basis (B2): `GENERATED` on each of the five CSV files and `FILE` on each
-   non-portfolio file: `BASIS_NOT_ALLOWED`; a command-line manifest declaring `GENERATED` is refused at load. A run two
+   non-portfolio file: `BASIS_NOT_ALLOWED`; any manifest containing `GENERATED` is refused at load, the server's own
+   included; `GENERATED` with an `asOf` other than `manifest.generated` is rejected (R-M2). A run two
    hours after the cutoff is accepted, `meta.json` EXEMPT (M11). A stale and a future-dated upload are refused, nothing
    saved (M3).
 2. Selector: present in a 3.0 file, `FRESHNESS_SELECTOR_INVALID`. 2.x files: the A-E1R cases of
    `contract/tests/test_freshness_selector.py` (every value but absent or `"all"` refused, arrays included; `["meta"]`
    with CSV files from 2020 and `["portfolio"]` REJECTED in the 2.2 and 3.0 readers and the schema).
 3. Versions: the strings of §2.1, the number 2.3 and `null` give `UNSUPPORTED_VERSION` and never crash. Readability
-   (M15): `NaN`, `Infinity`, `-Infinity`, `1e999` in each numeric field give `UNREADABLE` in both. Closed top level
-   (M16): one unknown key, and each of the four other measures as a top-level block, give `UNKNOWN_BLOCK`.
+   (M15): `NaN`, `Infinity`, `-Infinity`, `1e999` in each numeric field give `UNREADABLE` in both; `9007199254740993`
+   gives the same verdict in both, and a 5,000-digit integer never crashes (R-m1). Closed top level (M16): one unknown
+   key, and each of the four other measures as a top-level block, give `UNKNOWN_BLOCK`; one unknown key in each object
+   of §2.7 gives `UNKNOWN_KEY`. A 2.x file with an unknown key gives W08.
 4. Frozen fixtures of §10: reports identical after the stated removals, except listed differences; rendered review
-   unchanged; "exposure not calculated".
+   unchanged; "exposure not calculated". A 2.x file listing one input shows "incomplete input list" in the command line,
+   the report and every screen (R-M9).
 5. 3.0 file without the block: `EXPOSURE_MISSING`. An old reader rejects 3.0.0 (major mismatch). A 2.x file carrying
    the block: rejected by 3.0 readers.
 6. `NOT_CALCULATED`, at each bound and one past it (200/201-code-point label, 10,000/10,001 classes, 256/257-code-point
    market value): past the bound, accepted, no figure, review not refused. Each status declared in each of the other two
-   situations is rejected; each extra key in a `WITHHELD` or `NOT_CALCULATED` block is rejected. An ordinary file marked `NOT_CALCULATED`: `EXPOSURE_STATUS`. An undated
-   file with a 201-code-point class: `WITHHELD` in both (precedence).
+   situations is rejected; each extra key in a `WITHHELD` or `NOT_CALCULATED` block is rejected. An ordinary file marked
+   `NOT_CALCULATED`: `EXPOSURE_STATUS`. An undated file with a 201-code-point class: `WITHHELD` in both (precedence).
 7. Engine output for the bundled sample and every vector of `tests/reference/reference_vectors.json`: replayed with zero
    difference by both validators.
 8. Random parity (and 20,000 seeded books for §6.1, one unit in the last place of `totalMarketValue` rejected): at least
@@ -491,37 +664,72 @@ except test 4, which now allows the listed differences of §9.
    `reason`, duplicate class, class missing or added against `policy[]`, class order changed, currency differs from
    `reporting.currency`, currency lower case, currency outside the list, `measure` changed, `additive: true`, a
    `total`/`sum` field added, an unknown key in the block, `overlap` flipped, `overlap` false where it is `null`,
-   `totalUnknown` flipped, `inputsCleared` flipped, a clearance code added or removed, an input entry removed,
+   `inputsCleared` flipped, a clearance code added or removed, an input entry removed,
    `asOf: null` with `DECLARED`, a timestamp with `NOT_DECLARED`, `CALCULATED` with uncleared inputs, `NOT_CALCULATED`
    without cause, `WITHHELD` with `limitAmount` or `portfolioTotal`, wrong `dateBasis`, wrong pointer, unjustified
-   INVALID, `totalMarketValue` changed.
-10. Key order: the same block with keys reordered is accepted. The two examples of §4.3 validate in the schema and both
-    validators; the four absence patterns (value, limit, both, total only) replay identically.
+   INVALID, `totalMarketValue` changed. From L-3R:
+   - a market value tripled with its weight unchanged, `observed` changed, a `concentration[]` row missing, `limitPct`
+     different from the cap (`WEIGHT_MISMATCH`), `concentrationStatus` flipped (`CONCENTRATION_STATUS`), in each block
+     state;
+   - `marketValue` absent, `null` or negative; a market-value operand with a `reason`; a figure with `reason: "MISSING"`;
+   - each `error` with a lexeme that justifies it (accepted) and with one that does not; "fifty"; an unknown `error`;
+     `LIMIT_ORDER` on one limit only; two exact limits in the wrong order (`LIMIT_ORDER`);
+   - `NOT_EXACT` and `lexemeOmitted` accepted with W10 naming the class and operand;
+   - files with two faults, in one stage and in two: the same whole list in both validators (R-M8).
+
+   The cases above, by code, where the code is not named beside them:
+
+   | Code | Case |
+   | --- | --- |
+   | `STRUCTURE` | `marketValue` absent, `null` or negative; `liquidityOpening` removed |
+   | `TEXT_RULE` | `completeness` "100abc"; a label with a trailing newline |
+   | `CLEARANCE_MISMATCH` | `inputsCleared` flipped; a clearance code added or removed |
+   | `EXPOSURE_SHAPE` | JSON number or `null` amount, amount on an UNAVAILABLE figure, unknown key, unknown `reason` or `error`, `additive: true`, over-long text |
+   | `EXPOSURE_CLASSES` | class missing, added, duplicated or out of order |
+   | `EXPOSURE_AMOUNT` | amount or limit amount changed in its last digit |
+   | `EXPOSURE_TOTAL` | `totalMarketValue` one unit in the last place off; `portfolioTotal` changed; a book of zero |
+   | `EXPOSURE_OVERLAP` | `overlap` flipped; `false` where it is `null` |
+   | `EXPOSURE_ABSENT` | a figure UNAVAILABLE although its limit has a text; a reason other than its operand's |
+   | `REFUSAL_UNJUSTIFIED` | a valid lexeme marked INVALID |
+   | `CURRENCY` | the four currency cases |
+   | `DATE_BASIS` | wrong `dateBasis` |
+   | `SOURCE_MISMATCH` | group 13 |
+10. Key order: the same block with keys reordered is accepted. Complete files built around the examples of §4.3 validate
+    in the schema and both validators. Each limit operand (minimum, maximum, cap), with each reason, makes only its own
+    figure UNAVAILABLE and replays identically.
 11. Cross-checks of `CROSS_CHECK`, each mismatch rejected.
 12. Text/number: the run-W configuration gives `NOT_EXACT` for the concentration operand (not a refusal).
 13. Provenance: the concentration pointer names the form or the exact YAML key; the record of a CSV with a blank or
     whitespace-only line is the documented one; every CSV pointer names an `inputs[]` file. File-backed mode (Python
-    only): a changed cell gives `MISMATCH`; without the folder, `NOT_RUN`.
-14. Tolerance: 0.0001 above a maximum with status WATCH reads "within the rule's tolerance"; the 46 % / band 30–50 /
-    cap 45 class shows the breach wording for its concentration figure.
+    only): a changed cell, a changed file, a missing file, an empty folder, a pointer to another record or an omitted
+    record gives `MISMATCH`; without the folder, `NOT_RUN`; a `WITHHELD` file never gives `MATCH`. A concentration
+    pointer to a CSV cell, a limit pointer to `portfolio.csv` and a record used twice give `POINTER`. Save and re-read
+    round trip on Windows (R-M6).
+14. Tolerance: 0.0001 above a maximum with status WATCH reads "within the rule's tolerance"; the 46 % / band 30–50 / cap
+    45 class shows the breach wording for its concentration figure; an amount above 1e-9 point of the total never reads
+    as tolerated, whatever the status.
 15. Screen tests (Chromium): no figure rendered from `Number()`; UNAVAILABLE never shows 0; no sum shown; only approved
     words (EN, FR); a verdict never shown as covering an unchecked block; `WITHHELD` shows no amount; `NOT_RUN` wording
-    beside each figure; `APPROVE` unavailable on an uncleared review (L3-1); 0.004, 0.0001 and a 20-digit amount
-    never shown as zero or silently shortened, EN and FR (M17); a 2.x file shows "date basis not recorded" and, for an
-    undated `5db99c6` file (probe P3), "date not declared" (M6, A2).
+    beside each figure; `APPROVE` unavailable on an uncleared review (L3-1); every verdict shows `freshnessMaxH`; both
+    currency bases; absent `completeness` reads "not measured"; `sourceVerifiedClaim: true` never reads as verified; W10
+    shown; 0.004, 0.0001 and a 20-digit amount never shown as zero or silently shortened, EN and FR (M17); a 2.x file
+    shows "date basis not recorded" and, for an undated `5db99c6` file (probe P3), "date not declared" (M6, A2).
 16. Both validators and the 3.0 schema change in one commit with the shared mutation cases; `frontend/index.html`
     rebuilt and the bundled run checked.
 17. (B3) Every 2.2 rejection case of the existing tests, relabelled 3.0.0 and completed with the 3.0 fields, is still
     rejected by the same rule; a 3.0.0 file without `liquidityOpening` is rejected.
-18. (L3-1, requirement 4) On an uncleared review, `APPROVE` through the page, the HTTP route, any command-line tool, a
-    direct register call and a signed envelope is refused with `REVIEW_NOT_CLEARED` and nothing written; a register
-    holding an `APPROVE` line on an uncleared review, appended by hand, fails chain verification; `DEFER`, `REJECT`,
-    `ESCALATE` are recorded; a cleared review still accepts all four.
+18. (L3-1, requirement 4) Reviews that are not cleared: `BLOCKED_DATA_QUALITY`; `REJECTED` with `inputsCleared: true` (a
+    C07 fault); `INPUT_SET`; `UNREADABLE`; an unsupported version; a 2.x file rejected by a 3.0 reader. On each,
+    `APPROVE` through each path (page, HTTP route, command line, direct register call, signed append, signed envelope)
+    is refused with `REVIEW_NOT_CLEARED` and nothing written. A register holding such a line, added by hand with a valid
+    chain: reported `APPROVED_NOT_CLEARED`, not in force, not counted towards a quorum, `verify` fails, and `DEFER`,
+    `REJECT` and `ESCALATE` can still be recorded after it. A cleared review accepts all four. The test runs on the
+    installed package, outside the repository (R-m5).
 19. (Owner requirements 1, 5, 6, 9)
     (a) a file whose inputs all have `sha256Verified: true` but whose report has `sourceCheck: NOT_RUN` is never shown
     or reported as "source checked", "source verified" or "decision-ready";
     (b) each explicit unknown of §2.6 replaced by its false-like value (`overlap: false` for `null`, `PASS` for
-    `UNKNOWN`, `VALID` for `UNDATED`, `0` for an UNAVAILABLE amount, `totalUnknown` removed, `MATCH` for `NOT_RUN`) is
+    `UNKNOWN`, `VALID` for `UNDATED`, `0` for an UNAVAILABLE amount, `MATCH` for `NOT_RUN`) is
     rejected or, for report-only fields, never displayed as known;
     (c) a `WITHHELD` file: no exposure amount appears on any screen, in the briefing, in any export or CSV, although the
     2.2 fields remain (§4.2);
@@ -536,26 +744,30 @@ except test 4, which now allows the listed differences of §9.
 | C-1, undated input stops a 2.2 run | accepted 22 Dec 2026 | A-E1: IMPLEMENTED and TESTED, not REPRODUCED, not ACCEPTED |
 | Major version 3.0.0 (G-1) | accepted 22 Dec 2026 | this specification: PROPOSED |
 | L3-1 to L3-4 | accepted 27 Dec 2026 | written into this document; not implemented |
-| Nine requirements of the owner's directive | given 27 Dec 2026 | written into revision 3 (§13); requirement 5 met for the block, whole-file reading O-3; not implemented |
+| Nine requirements of the owner's directive | given 27 Dec 2026 | written into this document (§13); requirement 5 met for the block, whole-file reading O-3; not implemented |
+| Findings of L-3R | correction asked by the owner on 27 Dec 2026 | written into revision 4 (§14.2); not implemented; not checked by another reader |
 
-Order: 2.2 patch (done, not accepted) → this specification, revision 3 → targeted independent review L-3R of the
-changed sections → owner acceptance → exporter, validators and replay → interface. No 3.0 code before acceptance.
+Order: 2.2 patch (done, not accepted) → this specification, revision 4 → check of the changed sections by another reader
+→ owner decisions O-1 to O-4 and acceptance → exporter, validators and replay → interface. No 3.0 code before
+acceptance.
 
 ## 13. The owner's nine requirements of 27 December 2026 (lot A-E2R) **[owner-decided]**
 
 | # | Requirement (summary of the owner's words) | Sections | Rule in this document | Acceptance |
 | --- | --- | --- | --- | --- |
 | 1 | Exhaustive manifest of required files, no duplicates; a hash present is distinct from a source file actually checked | §3.1, §3.4, §6.4, §6.5 | exactly the six files, `INPUT_SET`; three facts kept apart (hash present, matched at run time, `sourceCheck: MATCH`) | group 1 (input set); group 19 (a) |
-| 2 | `GENERATED` exemption strictly reserved to admissible metadata | §3.2 | only the workspace's own `meta.json`; `BASIS_NOT_ALLOWED` elsewhere; refused in a user manifest | group 1 (basis) |
-| 3 | Every 2.2 financial invariant kept, the exact liquidity checks included | §2.3 | C01–C15, W01–W06 named; C07, C14, C15 exact; nothing loosened | group 17 |
-| 4 | No approval of an uncleared review, alternative interfaces included; human remediation allowed | §3.4 | `REVIEW_NOT_CLEARED` in the register (every path), and in chain verification; `DEFER`, `REJECT`, `ESCALATE`, notes, new run allowed | groups 15, 18 |
+| 2 | `GENERATED` exemption strictly reserved to admissible metadata | §3.2 | only the workspace's own `meta.json`; `BASIS_NOT_ALLOWED` elsewhere; refused in every manifest; passed in process only | group 1 (basis) |
+| 3 | Every 2.2 financial invariant kept, the exact liquidity checks included | §2.3, §2.8 | C01–C15, W01–W06 named; C07, C14, C15 exact; nothing loosened; weights and concentration status also compared with the money (§2.8) | groups 9, 17 |
+| 4 | No approval of an uncleared review, alternative interfaces included; human remediation allowed | §3.4 | `APPROVE` only on `DATA_QUALITY_CLEARED`, by one function called by every writer and by the replay; `DEFER`, `REJECT`, `ESCALATE` and a new run allowed, also after a bad line | groups 15, 18 |
 | 5 | `WITHHELD` and `NOT_CALCULATED` strictly defined and checkable; no exposure amount deducible from the fields kept in a `WITHHELD` block | §4.1, §4.2, §4.4 | precedence, recomputed state, exact key list; block holds no amount, operand or total. The rest of the file still allows a rebuild: stated, open point **O-3** | groups 6, 9, 15; group 19 (c) |
-| 6 | Closed, explicit schema; UNKNOWN never treated as FALSE | §2.6, §4.2 | closed at every level; explicit unknowns listed; a false-like reading does not conform | group 19 (b) |
-| 7 | Allocation tolerances distinct from concentration rules | §4.4 | watch buffer for the band only; cap OK/BREACH only; tolerance phrase per figure and its own status | group 14 |
+| 6 | Closed, explicit schema; UNKNOWN never treated as FALSE | §2.6, §2.7, §4.2 | closed at every level, key table in §2.7; explicit unknowns listed; a false-like reading does not conform | groups 3, 9; group 19 (b) |
+| 7 | Allocation tolerances distinct from concentration rules | §4.4 | watch buffer for the band only; cap OK/BREACH only; tolerance phrase per figure, its own status and at most 1e-9 point of the exact total | group 14 |
 | 8 | OD-8: exact sum authoritative, one correctly rounded conversion to the historical format, no epsilon | §6.1 | exact sum; `totalMarketValue` its nearest double by equality | group 8 (20,000 books, one ulp rejected) |
 | 9 | Without a source re-read, never "source-verified" or "decision-ready" | §6.5, §4.4 | words forbidden with `NOT_RUN`, EN and FR; no state named "decision-ready" | group 15; group 19 (d) |
 
-## 14. Exhaustive resolution matrix of the L-3 findings
+## 14. Exhaustive resolution matrix of the review findings
+
+### 14.1 Review L-3 (corrected after L-3R)
 
 The owner's directive counts 26 findings of the first edition of the review: 7 blockers (B1–B7), 14 major (M1–M14) and
 5 minor (first edition, numbered m1–m5 here). The second edition kept those numbers and added M15–M18, N1–N6 and A1–A2;
@@ -565,33 +777,33 @@ this document; nothing is implemented); **Resolved, owner-decided**; **Open owne
 
 | Finding | Revised section | Normative rule | Acceptance test | Status |
 | --- | --- | --- | --- | --- |
-| B1 clearance with missing, unhashed or invalid inputs | §3.1, §3.4, §8 | exactly the six inputs, else `INPUT_SET`; `inputsCleared` iff dates PASS or valid EXEMPT, schema VALID, hash matched, completeness 100; six codes, sorted, empty iff cleared; `CLEARANCE_MISMATCH` | group 1: each entry removed, one duplicated, each failing check, `inputsCleared` flipped, a code added and removed; no amount when uncleared | Resolved in text |
-| B2 `GENERATED` as an exemption | §3.2 | `GENERATED` only on the workspace's `meta.json`; `FILE` only on `portfolio.csv`; `BASIS_NOT_ALLOWED`; loader refuses a declared `GENERATED` | group 1: `GENERATED` on each CSV, `FILE` on each non-portfolio file, CLI manifest with `GENERATED` | Resolved in text (requirement 2) |
+| B1 clearance with missing, unhashed or invalid inputs | §3.1, §3.4, §8, §9 | exactly the six inputs, else `INPUT_SET`; `inputsCleared` iff dates PASS or valid EXEMPT, schema VALID, hash matched, completeness 100; six codes, sorted, empty iff cleared; `CLEARANCE_MISMATCH` | group 1: each entry removed, one duplicated, each failing check, `inputsCleared` flipped, a code added and removed; no amount when uncleared | Resolved in text for 3.0; 2.x files show "incomplete input list", blocking in O-2 |
+| B2 `GENERATED` as an exemption | §3.2 | `GENERATED` only on the workspace's `meta.json`; `FILE` only on `portfolio.csv`; `BASIS_NOT_ALLOWED`; loader refuses `GENERATED` in any manifest; in-process argument only | group 1: `GENERATED` on each CSV, `FILE` on each non-portfolio file, CLI manifest with `GENERATED` | Resolved in text (requirement 2) |
 | B3 2.2 rules not carried into 3.0 | §2.1, §2.3 | every 2.2 rule kept except those named; rules chosen by exact version | group 17: every 2.2 rejection relabelled 3.0.0 still rejected; no `liquidityOpening` rejected | Resolved in text (requirement 3) |
-| B4 approval of an uncleared review | §3.4 | `BLOCKED_DATA_QUALITY`, exit 3, `UNDATED`; `REVIEW_NOT_CLEARED` at the register for every interface and in chain verification; remediation allowed | groups 15, 18 | Resolved, owner-decided (L3-1, requirement 4) |
+| B4 approval of an uncleared review | §3.4 | `BLOCKED_DATA_QUALITY`, exit 3, `UNDATED`; `APPROVE` only on `DATA_QUALITY_CLEARED`: `REVIEW_NOT_CLEARED` for every writer, `APPROVED_NOT_CLEARED` in replay; remediation allowed | groups 15, 18 | Resolved, owner-decided (L3-1, requirement 4) |
 | B5 states not closed | §4.1, §4.2 | precedence WITHHELD > NOT_CALCULATED > CALCULATED; recomputed (`EXPOSURE_STATUS`); exact keys per state | group 6: each status in each other situation, each extra key, the double-condition file | Resolved in text (requirement 5, block); whole file: O-3 |
-| B6 no field table; `overlap`, `reason`, `totalUnknown` | §4.2, §4.3 | key tables by state; `overlap` null iff upper or concentration UNAVAILABLE; `absent` list (role, reason) in order value, limit; empty `absent` needs `totalUnknown: true`; AVAILABLE has neither | group 10: examples validate; four absence patterns; group 9: `overlap` false for null | Resolved in text. Departure: `absent` names the operand role, not the core's free `source` text |
-| B7 tolerance wording and two statuses | §4.4 | phrase per figure and its own status (`status` for upper/lower, `concentrationStatus` for concentration); derived, not stored | group 14: 0.0001 case; 46/50/45 case shows the breach | Resolved in text (requirement 7) |
+| B6 no field table; `overlap`, `reason`, `totalUnknown` | §4.2, §4.3 | key tables by state; `overlap` null iff upper or concentration UNAVAILABLE; one `reason`, that of the limit operand; no absent market value or total | group 10: examples validate; each limit operand with each reason; group 9: `overlap` false for null | Resolved in text. Departure: `MISSING` and `totalUnknown` stay internal to the core and do not exist in the contract (R-B3) |
+| B7 tolerance wording and two statuses | §4.4 | phrase per figure and its own status (`status` for upper/lower, `concentrationStatus` for concentration); at most 1e-9 point of the exact total; derived, not stored | group 14: 0.0001 case; 46/50/45 case shows the breach | Resolved in text (requirement 7) |
 | M1 float sum not reproducible | §6.1 | exact sum of shortest round-trip texts of `policy[].marketValue`; `totalMarketValue` its nearest double, by equality, all states; `portfolioTotal` equal to it | group 8: 20,000 seeded books accepted; one ulp changed rejected | Resolved, owner-decided (L3-2, requirement 8) |
 | M2 `NOT_CALCULATED` list incomplete | §4.1 | closed list `LABEL_TOO_LONG`, `TOO_MANY_CLASSES`, `VALUE_TOO_LONG`; other core failures stop the run | group 6: each bound and one past it | Resolved in text |
 | M3 stale file: refused or marked | §3.4 | engine still refuses stale and future-dated files; those codes reached only by outside files | group 1: stale and future upload refused, nothing saved | Resolved in text (keeps today's stricter rule) |
 | M4 history fixtures not makeable | §10 | 2.1.0 from tags; 2.2.0 from a named unreleased commit; 2.0.0 reconstructed; compare without `contract_version`, `file`, `file_sha256` | group 4 | Resolved in text. Departure: expected reports from the A-E1R validators, not `1245955` |
-| M5 other 2.x verdict changes | §2.1, §9 | listed differences: D2, strict versions, block in 2.x, non-finite numbers; missing or null version `UNSUPPORTED_VERSION` | groups 3, 5: one case per difference, before and after | Resolved in text |
-| M6 "closed under 2.2" overstated | §9 | exact scope stated; "date basis not recorded" for every 2.x file, "date not declared" for status VALID; 2.x exempting files rejected | group 15: P3 file in EN and FR | Resolved, owner-decided (L3-4); blocking 2.x VALID inputs: open point O-2 |
-| M7 provenance of settings | §6.2 | one pointer per operand: CSV cell or setting; settings have no date basis; DECLARED weaker than FILE | group 13: cap from form and YAML; a cap pointing to a CSV rejected (`POINTER`) | Resolved in text |
+| M5 other 2.x verdict changes | §2.1, §9 | listed differences: D2, strict versions, block in 2.x, non-finite numbers, integers too long; missing or null version `UNSUPPORTED_VERSION` | groups 3, 5: one case per difference, before and after | Resolved in text |
+| M6 "closed under 2.2" overstated | §9 | exact scope stated, 2.2.0 server builds before `5db99c6` included; "date basis not recorded" for every 2.x file, "date not declared" for status VALID; 2.x exempting files rejected | group 15: P3 file in EN and FR | Resolved, owner-decided (L3-4); blocking 2.x VALID inputs: open point O-2 |
+| M7 provenance of settings | §6.2 | one possible place per operand (table); settings have no date basis; DECLARED weaker than FILE | group 13: cap from form and YAML; a cap pointing to a CSV rejected (`POINTER`) | Resolved in text |
 | M8 currency basis | §5 | `reporting.currencyBasis`; display by basis; pinned ISO list, `XXX`, `XTS` excluded; list change listed | groups 9, 15: both bases shown; mismatch, lower case, unknown code rejected | Resolved in text; one display phrase in O-1 |
-| M9 file-backed mode undefined | §6.5 | Python only; `sourceCheck` in the report, never in the run file; MISMATCH rejects; loader's record counting and cell conversion; storage of exact bytes listed as work | group 13: changed cell, changed file, missing file, wrong pointer, blank line; Windows round trip | Resolved, owner-decided (L3-3, requirement 9) |
-| M10 unproven INVALID | §4.2 | `error` and `lexeme`, or `lexemeOmitted: TOO_LONG`; `REFUSAL_UNJUSTIFIED`; unchecked listed | group 9: valid lexeme marked INVALID rejected; omitted listed as unchecked | Resolved in text |
+| M9 file-backed mode undefined | §6.5 | Python only; `sourceCheck` in the report, never in the run file; MISMATCH rejects; loader's record counting and cell conversion; every record used once; the cap is not covered; storage of exact bytes listed as work | group 13: changed cell, changed file, missing file, wrong pointer, omitted record, blank line; Windows round trip | Resolved, owner-decided (L3-3, requirement 9) |
+| M10 unproven INVALID | §4.2 | `error` and `lexeme`, or `lexemeOmitted: TOO_LONG`; closed `error` list; `REFUSAL_UNJUSTIFIED`; unchecked reasons give W10 | group 9: valid lexeme marked INVALID rejected; omitted gives W10 | Resolved in text |
 | M11 `GENERATED` and day dates | §3.2 | `GENERATED`: `asOf` = `manifest.generated`, `freshness` null; a day is its end, capped at the cutoff | group 1: run two hours after the cutoff accepted, `meta.json` EXEMPT | Resolved in text |
 | M12 text rules differ in Python and JS | §2.1, §2.2 | code points; whole-string ASCII patterns; canonical decimal pattern; version by exact equality | shared vectors: emoji label, trailing newline, non-ASCII digit | Resolved in text |
-| M13 untestable criteria | §8, §11 | codes fixed in §8; figure bound 1,024; test 12 NOT_EXACT only; mutations listed; minimum counts in group 8 | §8 and §11 match row for row | Resolved in text |
+| M13 untestable criteria | §8, §11 | codes fixed in §8; figure bound 1,024; test 12 NOT_EXACT only; mutations, stages and order of codes listed; minimum counts in group 8 | §8 and §11 match row for row | Resolved in text |
 | M14 "accepted" for decision and work | §12, §11 | decision and work told apart; test 4 exception stated | text check | Resolved in text |
 | m1 schema file (= N1) | §2.4, §2.6 | `run_output.v3.schema.json` for 3.0.0, closed; 2.x schema unchanged for 2.x | group 16 | Resolved in text (requirement 6) |
 | m2 unchecked blocks | §2.5, §7 | 3.0.0: unknown top-level key `UNKNOWN_BLOCK`; 2.x: warning W08 | group 3 | Resolved in text |
-| m3 French words | §4.4 | seven phrases approved; three more proposed | group 15 | Seven resolved (owner-approved wording); three: open point O-1 |
+| m3 French words | §4.4 | seven phrases approved; seven more proposed | group 15 | Seven resolved (owner-approved wording); seven: open point O-1 |
 | m4 LIQ-002b numbering (= N2) | §1 | 2.3.0 stays reserved; 3.1.0 would fit after 3.0 | none needed | Resolved in text: noted, no decision needed now |
-| m5 fields compared per absence reason | §8 (`EXPOSURE_ABSENT`) | MISSING: pointer; NOT_EXACT: pointer and `policy[]` number present and finite; INVALID: pointer, `error`, `lexeme` re-read | group 9 | Resolved in text |
-| M15 non-finite numbers (2nd ed.) | §2.5, §8, §9 | `NaN`, `Infinity`, overflow: `UNREADABLE` in both, every version | group 3 | Resolved in text |
+| m5 fields compared per absence reason | §4.2, §8 | no MISSING; NOT_EXACT: pointer, W10; INVALID: pointer, `error`, `lexeme` re-read | group 9 | Resolved in text |
+| M15 non-finite numbers (2nd ed.) | §2.5, §8, §9 | `NaN`, `Infinity`, overflow: `UNREADABLE` in both, every version; every number read as a double | group 3 | Resolved in text |
 | M16 unknown top-level block (2nd ed.) | §2.5, §7, §8 | `UNKNOWN_BLOCK` in 3.0.0, the four other measures included; W08 in 2.x | group 3 | Resolved in text |
 | M17 shortened amounts (2nd ed.) | §4.4 | a shortened amount says so and gives the exact text; non-zero never shown as zero | group 15: 0.004, 0.0001, 20 digits, EN and FR | Resolved in text |
 | M18 2.x array selector (2nd ed.) | §3.3, §9 | every 2.x array `FRESHNESS_SELECTOR_INVALID` in both readers and the schema | group 2 | Resolved in text; 2.2 readers fixed by A-E1R (`6de8866`, evidence in `A-E1R-D2-EVIDENCE.md`) |
@@ -602,12 +814,37 @@ this document; nothing is implemented); **Resolved, owner-decided**; **Open owne
 | A1 A-E1 array regression (2nd ed.) | — (2.2 code) | selector absent or `"all"` only | `contract/tests/test_freshness_selector.py`; `A-E1R-D2-EVIDENCE.md` | Outside this document: fixed by A-E1R, not accepted |
 | A2 A-E1 disclosure (2nd ed.) | `CONTRACT-2.2-SECURITY-PATCH.md` §5; group 15 | disclosure corrected | browser test on a P3 file (group 15) | Disclosure corrected; the test rename and the browser test are code, not done in this docs-only lot |
 
+### 14.2 Review L-3R of `44433eb`
+
+| Finding | Section | Correction | Test | Status |
+| --- | --- | --- | --- | --- |
+| R-B1 a rejected review could be approved; no shared writer | §3.4, §8 | only `DATA_QUALITY_CLEARED` allows `APPROVE`; one function for every writer and the replay; a bad line does not block remediation | group 18 | Resolved in text |
+| R-B2 weights and concentration status not compared with the money | §2.8, §4.4 | `WEIGHT_MISMATCH`, `CONCENTRATION_STATUS`, bound on the tolerance phrase | groups 9, 14 | Resolved in text |
+| R-B3 a present amount could be declared absent | §2.7, §4.2 | `marketValue` required; no `MISSING`, no `totalUnknown` | group 9 | Resolved in text |
+| R-M1 `error` list open, example wrong | §4.2, §4.3 | closed list, order, `LIMIT_ORDER`; example replaced | group 9 | Resolved in text |
+| R-M2 channel of `GENERATED` | §3.2, §3.4 | no manifest; in-process argument; date rules not applied to `EXEMPT` | group 1 | Resolved in text; origin of `meta.json` not provable, stated |
+| R-M3 formulas not stated | §4.2 | table of formulas; `overlap` defined | groups 7, 8, 9 | Resolved in text |
+| R-M4 reasons and figures not matched | §4.2, §8 | UNAVAILABLE iff the limit has no text; same reason | groups 9, 10 | Resolved in text |
+| R-M5 pointers loose | §6.2 | one place per operand; no record shared | group 13 | Resolved in text |
+| R-M6 meaning of `MATCH` | §6.5 | conditions of `MATCH`; incomplete folder is `MISMATCH`; the cap is not covered | group 13 | Resolved in text |
+| R-M7 keys outside the block | §2.7 | key table, `UNKNOWN_KEY` | group 3 | Resolved in text |
+| R-M8 order of codes | §8 | stages, whole sorted list | group 9 | Resolved in text |
+| R-M9 facts on older 2.x files | §9 | facts corrected; "incomplete input list" | groups 4, 15 | Facts resolved; blocking in O-2 |
+| R-M10 limit of 2.2 not printed by the command line and two screens | — (2.2 code) | none here | none here | Outside this document: lot A-E1S (2.2 code) |
+| R-m1 large integers | §2.5, §9 | read as doubles; too long is `UNREADABLE` | group 3 | Resolved in text |
+| R-m2 `completeness` text | §2.6, §3.4 | whole-string pattern; absent is "not measured" | group 15 | Resolved in text |
+| R-m3 the word `VERIFIED` | §3.4 | fixed meaning, never displayed as "verified" | group 15 | Resolved in text |
+| R-m4 "notes" as a remediation | §3.4, §13 | removed: the register has no note action | text check | Resolved in text |
+| R-m5 validator not in the package | §3.4, §7 | shipped in the package | group 18 | Resolved in text |
+| R-m6 stale texts in `export.py` and the patch note | — (2.2 lot) | none here | none here | Outside this document: lot A-E1S |
+
 ## 15. Open owner points
 
 | Id | Question | Recommendation |
 | --- | --- | --- |
-| O-1 | Approve three more phrases of §4.4 not covered by the approval of 27 December ("stated in the files", "overlap unknown", "source re-read", with their French) | approve, adjusting words if wished |
-| O-2 | Must a 3.0 reader block a 2.x file with an input of status `VALID` (dated at receipt, only from unreleased `5db99c6`)? | block, as a listed difference |
-| O-3 | Requirement 5 read for the whole file: must a `WITHHELD` file also withhold the fields from which an exposure can be rebuilt (`policy[]` amounts and percentages, `totalMarketValue`, the cap, `exceptions[]` texts, the briefing)? This document meets it for the block only (§4.2) | keep the 2.2 fields and forbid any computation or display of the amount (as written); the stronger reading would hide the data needed to fix the inputs and change the 2.2 invariants |
+| O-1 | Approve the seven proposed phrases of §4.4, with their French. "Stated in the files" does not say that every file states the currency: one column is enough | approve, adjusting words if wished |
+| O-2 | What must a 3.0 reader do with 2.x reviews, whose date basis is never recorded? (a) show it only; (b) also block those with an input of status `VALID`, which misses the older server files marked `VERIFIED`; (c) refuse `APPROVE` on every 2.x review and on incomplete input lists, reading staying possible | (c): the only option that covers every undated file; its cost is that an older review must be run again before approval |
+| O-3 | Requirement 5 read for the whole file: must a `WITHHELD` file also withhold the fields from which an exposure can be rebuilt? They are `policy[]` amounts, limits, `current` and `drift`, `totalMarketValue`, `concentration[].observed`, the cap, `liquidityOpening.cash`, `exceptions[]` texts and `facts`, `reviewQueue[].rationale` and the briefing. This document meets it for the block only (§4.2) | keep the 2.2 fields and forbid any computation or display of the amount (as written); the stronger reading would hide the data needed to fix the inputs and stop the 2.2 rules that read them |
+| O-4 | §2.8: for a very small excess, the engine exports BREACH and its validator rejects the file. Should 3.0 judge C10 and C12 on the exact weight (and 2.2 be corrected in its own lot)? | yes, as a named change: it corrects a false rejection and hides no breach. Until decided, C10 and C12 stay unchanged |
 
 CLE-D4 (Capital Liquidity Engine output) stays open and untouched; the engine is gated.
