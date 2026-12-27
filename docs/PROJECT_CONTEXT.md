@@ -205,3 +205,16 @@ here), ACCEPTED (owner's decision only).
   change, listed); "n of 6 required files listed" with the verdict on the command line and on both data-check screens
   (EN/FR); two stale texts corrected. Evidence before/after: `A-E1S-EVIDENCE.md`; patch note §9. Known limits left in 2.2:
   market value against weight, and the very small breach that the engine exports and its validator rejects.
+
+## Checkpoint: 27 December 2026 - 3.0.0 specification revision 4 (PROPOSED)
+
+- `docs/CONTRACT-3.0-SPEC.md` revision 4 (`6c821bd`, `b0c3ba8`, `511dd2a`) answers the 19 findings of L-3R. The owner
+  asked the L-3R session to write it ("Oui, corriger"), so that session is no longer independent of the text: revision 4
+  has **not** been re-checked by another reader yet.
+- Owner decision O-2 ("Oui, refuser", 27 Dec): no approval of any 2.x review under a 3.0 reader. Open owner points:
+  O-1 (wording), O-3 (WITHHELD and the whole file), O-4 (very small breach, exact weight), O-5 (approvals already
+  recorded on 2.x reviews).
+- A-E1S (`21130b4`) was committed after revision 4 and does not change the spec. Known difference to settle in the
+  re-check: revision 4 words a 2.x file without the six inputs "incomplete input list"; the 2.2 screens of A-E1S say
+  "n of 6 required files listed: not a complete review".
+- Status: PROPOSED. No 3.0 code, merge, tag or release.
