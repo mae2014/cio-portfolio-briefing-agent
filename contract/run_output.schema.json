@@ -113,25 +113,7 @@
           "type": "number"
         },
         "freshnessAppliesTo": {
-          "oneOf": [
-            {
-              "const": "all"
-            },
-            {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "enum": [
-                  "portfolio",
-                  "policy",
-                  "liquidity",
-                  "managers",
-                  "compliance",
-                  "meta"
-                ]
-              }
-            }
-          ]
+          "const": "all"
         },
         "freshnessSource": {
           "type": "string"

@@ -1,9 +1,11 @@
-"""D2, contract 2.2 security patch (22 Dec 2026): validationPolicy.freshnessAppliesTo fails closed.
+"""D2, contract 2.2 security patch: validationPolicy.freshnessAppliesTo fails closed.
 
-Valid only when absent (meaning "all"), the text "all", or a non-empty array of known input kinds. Every other value is a
-structure error with the same path and code in the Python validator and the browser rules, and the JSON schema agrees.
-Before the patch, any text other than "all" exempted every input from the age check in both validators (review run B:
-2020 data, DATA_QUALITY_CLEARED). Each case below runs in all three.
+Valid only when absent (meaning "all") or the text "all". Every other value, every array included, is a structure error
+with the same path and code in the Python validator and the browser rules, and the JSON schema agrees. Before the patch,
+any text other than "all" exempted every input from the age check in both validators (review run B: 2020 data,
+DATA_QUALITY_CLEARED). A-E1 (1245955) accepted a non-empty array of known kinds; that still exempted the unlisted kinds
+(["meta"] cleared five CSV files from 2020), so it was withdrawn by A-E3 (L3-5, owner decision of 27 Dec 2026).
+Each case below runs in all three.
 """
 
 from __future__ import annotations
@@ -33,18 +35,22 @@ INVALID = {
     "unknown kind": ["unknown"], "known and unknown": ["portfolio", "unknown"], "kind with extension": ["policy.csv"],
     "number": 1, "null": None, "true": True, "object": {"all": True}, "array of numbers": [1], "nested array": [["policy"]],
     "array with null": ["policy", None],
+    # A-E3: arrays of known kinds were valid under A-E1; they are now refused, whatever they list
+    "one kind": ["portfolio"], "only meta": ["meta"],
+    "every kind": ["portfolio", "policy", "liquidity", "managers", "compliance", "meta"],
 }
-VALID = {"absent": ABSENT, "all": "all", "one kind": ["portfolio"], "every kind": list(contract.INPUT_KINDS)}
+VALID = {"absent": ABSENT, "all": "all"}
+CSV_KINDS = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")
 
 
-def with_selector(value, stale: str | None = None):
+def with_selector(value, stale=None):
     d = copy.deepcopy(BASE)
     if value is ABSENT:
         d["validationPolicy"].pop("freshnessAppliesTo", None)
     else:
         d["validationPolicy"]["freshnessAppliesTo"] = value
-    if stale:  # one input dated 2020: older than any freshness limit
-        next(i for i in d["inputs"] if i["file"] == stale)["asOf"] = "2020-01-01 00:00 UTC"
+    for name in ((stale,) if isinstance(stale, str) else stale or ()):   # dated 2020: older than any freshness limit
+        next(i for i in d["inputs"] if i["file"] == name)["asOf"] = "2020-01-01 00:00 UTC"
     return d
 
 
@@ -53,7 +59,9 @@ CASES = {**{f"invalid: {k}": with_selector(v) for k, v in INVALID.items()},
          "run B: none with 2020 data": with_selector("none", stale="policy.csv"),
          "listed kind stale": with_selector(["policy"], stale="policy.csv"),
          "unlisted kind stale is exempt": with_selector(["portfolio"], stale="policy.csv"),
-         "all with stale data": with_selector("all", stale="policy.csv")}
+         "L3-5: only meta, five CSV files from 2020": with_selector(["meta"], stale=CSV_KINDS),
+         "all with stale data": with_selector("all", stale="policy.csv"),
+         "absent with five CSV files from 2020": with_selector(ABSENT, stale=CSV_KINDS)}
 
 NODE_RUNNER = r"""
 const rules = require(process.argv[1]);
@@ -119,15 +127,25 @@ def test_run_b_no_longer_clears_2020_data(js):
     assert py["state"] == "REJECTED" and js["run B: none with 2020 data"]["state"] == "REJECTED"
 
 
-def test_a_listed_kind_is_age_checked_and_the_others_are_exempt(js):
-    listed, unlisted = python_view(CASES["listed kind stale"]), python_view(CASES["unlisted kind stale is exempt"])
-    assert listed["state"] == "BLOCKED_DATA_QUALITY" and listed["fresh"]["policy.csv"] == "FAIL"
-    assert listed["fresh"]["portfolio.csv"] == "EXEMPT"
-    assert unlisted["fresh"]["policy.csv"] == "EXEMPT" and unlisted["fresh"]["portfolio.csv"] == "PASS"
-    assert python_view(CASES["all with stale data"])["state"] == "BLOCKED_DATA_QUALITY"
-    for case in ("listed kind stale", "unlisted kind stale is exempt", "all with stale data"):
+def test_an_array_of_kinds_is_refused_and_exempts_nothing(js, schema_validator):
+    """A-E3 (L3-5). Under A-E1 a listed kind was age-checked and the others EXEMPT, so ["portfolio"] cleared a policy.csv
+    from 2020 and ["meta"] cleared five CSV files from 2020 (DATA_QUALITY_CLEARED at f981086). Every array is now
+    REJECTED in Python, the browser rules and the schema."""
+    for case in ("listed kind stale", "unlisted kind stale is exempt", "L3-5: only meta, five CSV files from 2020"):
         py = python_view(CASES[case])
-        assert js[case]["state"] == py["state"] and js[case]["fresh"] == py["fresh"]
+        assert py["state"] == "REJECTED" and [e["code"] for e in py["schema"]] == [CODE], case
+        assert js[case]["state"] == "REJECTED" and js[case]["schema"] == py["schema"], case
+        assert any(list(e.absolute_path) == ["validationPolicy", "freshnessAppliesTo"]
+                   for e in schema_validator.iter_errors(CASES[case])), case
+
+
+def test_without_a_selector_every_input_is_age_checked(js):
+    for case in ("all with stale data", "absent with five CSV files from 2020"):
+        py = python_view(CASES[case])
+        assert py["state"] == "BLOCKED_DATA_QUALITY" and "EXEMPT" not in py["fresh"].values(), case
+        assert js[case]["state"] == py["state"] and js[case]["fresh"] == py["fresh"], case
+    assert sorted(python_view(CASES["absent with five CSV files from 2020"])["fresh"].items()) == sorted(
+        {**{n: "FAIL" for n in CSV_KINDS}, "meta.json": "PASS"}.items())
 
 
 def test_the_engine_writes_a_valid_selector():

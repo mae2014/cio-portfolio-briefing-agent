@@ -95,22 +95,16 @@ SHAPE["liquidityOpening"] = (OBJ, {"asOf": STR, "cash": NUM, "floor": NUM, "stat
 OPTIONAL_BLOCKS = {"liquidityStress", "liquidityOpening"}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
-# D2 (2.2 security patch, 22 Dec 2026). freshnessAppliesTo selects the inputs whose age is checked. It is valid only when
-# absent (meaning "all"), the text "all", or a non-empty array of known input kinds. Any other value used to exempt every
-# input from the age check (fail-open); it is now a structure error, with the same code and words as contract_rules.js.
-INPUT_KINDS = ("portfolio", "policy", "liquidity", "managers", "compliance", "meta")
+# D2 (2.2 security patch). freshnessAppliesTo is valid only when absent (meaning "all") or the text "all": every input is
+# age-checked. Any text other than "all" used to exempt every input (fail-open, fixed in 1245955); the array of kinds that
+# 1245955 accepted still exempted the unlisted ones (["meta"] cleared five CSV files from 2020), so it is withdrawn (L3-5,
+# owner decision of 27 Dec 2026). Anything else is a structure error, with the same code and words as contract_rules.js.
 FRESHNESS_SELECTOR_INVALID = "FRESHNESS_SELECTOR_INVALID"
-FRESHNESS_SELECTOR_MESSAGE = (f"{FRESHNESS_SELECTOR_INVALID}: must be absent, \"all\" or a non-empty array of known input "
-                              f"kinds ({', '.join(INPUT_KINDS)})")
+FRESHNESS_SELECTOR_MESSAGE = f"{FRESHNESS_SELECTOR_INVALID}: must be absent or \"all\""
 
 
 def freshness_selector_valid(vp: dict) -> bool:
-    if "freshnessAppliesTo" not in vp:
-        return True
-    v = vp["freshnessAppliesTo"]
-    if isinstance(v, str):
-        return v == "all"
-    return isinstance(v, list) and len(v) > 0 and all(isinstance(k, str) and k in INPUT_KINDS for k in v)
+    return "freshnessAppliesTo" not in vp or (isinstance(vp["freshnessAppliesTo"], str) and vp["freshnessAppliesTo"] == "all")
 
 
 def _below(cash: float, floor: float) -> bool:
@@ -224,7 +218,7 @@ def check_inputs(d: dict) -> list[dict[str, Any]]:
         else:
             age = (ref - t).total_seconds() / 3600
         declared = hours_of(i["freshness"])
-        applies = applies_to == "all" or i.get("kind") in applies_to   # any other value is refused by check_structure
+        applies = applies_to == "all"   # any other value is refused by check_structure
         fresh = "FAIL" if issue else ("EXEMPT" if not applies else ("PASS" if age <= vp["freshnessMaxH"] else "FAIL"))
         if "completeness" in i:
             try:

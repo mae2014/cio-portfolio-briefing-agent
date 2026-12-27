@@ -157,3 +157,15 @@ here), ACCEPTED (owner's decision only).
   block (`CALCULATED`, `NOT_CALCULATED`, `WITHHELD`), currency, provenance, validators, history, OD-1 to OD-13, D1/D2/R1
   and the 16 acceptance groups retargeted to 3.0.0.
 - Status: **PROPOSED**. Next: a separate read-only review (L-3), then the owner's decision. No 3.0 code before that.
+
+## Checkpoint: 27 December 2026 - lot A-E3, array selector withdrawn (L3-5)
+
+- The L-3 review of the 3.0 specification found that A-E1 (`1245955`) still failed open: `freshnessAppliesTo: ["meta"]`
+  cleared five CSV files dated 2020 (REJECTED at `5db99c6`, DATA_QUALITY_CLEARED at `f981086`). Owner decision L3-5
+  ("Oui, les deux", 27 Dec): the selector is valid only when absent or `"all"`.
+- IMPLEMENTED and TESTED: Python validator, browser rules, schema (`"const": "all"`), `data-contract.md`, patch note §7;
+  `frontend/index.html` rebuilt, bundled run byte-identical. Regression for the case above in Python, Node and the schema.
+- Changed expectations, disclosed in `CONTRACT-2.2-SECURITY-PATCH.md` §7: the A-E1 cases that accepted arrays now
+  expect `REJECTED`. No other test changed.
+- Known limit kept in 2.2: a file listing only `portfolio.csv` in `inputs[]` clears; contract 3.0 closes it (B1).
+- Full suite in four parallel parts, alone on the Mac: 1,947 passed, 0 failed; `ruff` clean. ACCEPTED: nothing.

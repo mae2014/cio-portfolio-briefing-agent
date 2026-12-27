@@ -28,12 +28,14 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
   required timestamp, so the engine refuses with "date not declared: this review cannot be cleared" instead of exporting
   the file as received at the cutoff. A declared date after the cutoff, or older than the age limit, also refuses the run.
   The proposed contract 3.0 is to carry an explicit unknown date instead.
-- **Which inputs are age-checked (contract 2.2, D2).** `validationPolicy.freshnessAppliesTo` is valid only when absent
-  (meaning `"all"`), the text `"all"`, or a non-empty array of known input kinds (`portfolio`, `policy`, `liquidity`,
-  `managers`, `compliance`, `meta`); a listed kind is age-checked, the others are `EXEMPT`. Any other value (`"none"`,
-  `""`, `[]`, an unknown kind, a number, `null`) is a structure error `FRESHNESS_SELECTOR_INVALID` in the schema, the
-  Python validator and the browser rules alike. Before this patch the two validators read any text other than `"all"`
-  as "check nothing" (fail-open). The engine always writes `"all"`.
+- **Every input is age-checked (contract 2.2, D2).** `validationPolicy.freshnessAppliesTo` is valid only when absent
+  (meaning `"all"`) or the text `"all"`. Any other value, **every array included** (`["meta"]`, even a list of all six
+  kinds), `"none"`, `""`, a number or `null`, is a structure error `FRESHNESS_SELECTOR_INVALID` in the schema, the Python
+  validator and the browser rules alike. Before the patch the two validators read any text other than `"all"` as "check
+  nothing" (fail-open). An array of kinds, briefly accepted in `1245955`, still exempted the unlisted kinds and was
+  withdrawn (L3-5, 27 December 2026). The engine always writes `"all"`. Known limit of 2.2: the validators do not require
+  each of the six inputs to be listed in `inputs[]`, so a file listing only `portfolio.csv` can clear; contract 3.0
+  closes this (proposed, B1).
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.
