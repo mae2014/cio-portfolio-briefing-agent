@@ -61,8 +61,11 @@ macOS arm64, Python 3.12.8 (`~/.venvs/cio-evi-001`), Node, Chromium; API credent
 C-1 makes every undated upload a refusal, and many existing tests uploaded the sample files without declaring their
 dates. Their **inputs** now declare the cutoff day for the four files (`tests/declared_dates.py`; setup-screen helpers
 `fill_and_add` and `add_files(dated=True)` fill the four date fields). Declaring the cutoff day keeps the exported `asOf`
-at the cutoff, as before. No assertion was removed, no test skipped, no tolerance widened. Expected outcomes that change
-by design: `test_undeclared_files_are_not_presented_as_recent` (undated: 200 then, 422 now; dated files are `VERIFIED`),
+at the cutoff, as before. No test was skipped and no tolerance widened. **Correction (27 December 2026, L-3 review A2):**
+five assertions about undated files were replaced, because C-1 stops those runs; the earlier sentence "No assertion was
+removed" was inaccurate. The screen code that shows "date not declared" for older files (`app.js`) has no test left; a
+browser test on an undated `5db99c6` file, and renaming `..._and_the_undated_files_say_so`, are listed as follow-ups in
+`CONTRACT-3.0-SPEC.md` (§11, group 15; §13, A2). Expected outcomes that change by design: `test_undeclared_files_are_not_presented_as_recent` (undated: 200 then, 422 now; dated files are `VERIFIED`),
 `test_the_contract_validators_clear_the_dated_files` (was `..._read_the_undated_files_as_exempt`; undated files no longer
 reach the validators), and `test_a_declared_date_reaches_the_review_and_the_undated_files_say_so` (no undated file
 remains in a review). The setup hint changed from "Without this date, the file's age is not checked." to "Required:

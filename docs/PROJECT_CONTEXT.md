@@ -169,3 +169,15 @@ here), ACCEPTED (owner's decision only).
   expect `REJECTED`. No other test changed.
 - Known limit kept in 2.2: a file listing only `portfolio.csv` in `inputs[]` clears; contract 3.0 closes it (B1).
 - Full suite in four parallel parts, alone on the Mac: 1,947 passed, 0 failed; `ruff` clean. ACCEPTED: nothing.
+
+## Checkpoint: 27 December 2026 - lot A-E4, contract 3.0.0 specification revision 2 (PROPOSED)
+
+- A-E3 pushed as `6de8866` through the pre-push gate: 1,947 passed, `ruff` and `pip-audit` clean.
+- `docs/CONTRACT-3.0-SPEC.md` revision 2 resolves the L-3 review (second edition): B1–B7, M1–M18, minor points; table of
+  findings in its §13, departures stated (§6.1 reading of the exact total, §10 expected reports from the A-E3
+  validators, §4.2 `absent` names the operand role). Owner decisions L3-1 to L3-4 and the seven approved phrases are
+  marked as such. Open owner points (§14): O-1 three further phrases; O-2 whether a 3.0 reader blocks 2.x files with an
+  input of status `VALID`.
+- Patch note §5 corrected (review A2): five assertions on undated files were replaced by C-1. Not done (code): the
+  test rename and a browser test of "date not declared" on an undated `5db99c6` file.
+- Status: PROPOSED. Next: a short re-check of the changed sections by a separate reader, then the owner's decision.
