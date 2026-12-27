@@ -33,9 +33,12 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
   kinds), `"none"`, `""`, a number or `null`, is a structure error `FRESHNESS_SELECTOR_INVALID` in the schema, the Python
   validator and the browser rules alike. Before the patch the two validators read any text other than `"all"` as "check
   nothing" (fail-open). An array of kinds, briefly accepted in `1245955`, still exempted the unlisted kinds and was
-  withdrawn (L3-5, 27 December 2026). The engine always writes `"all"`. Known limit of 2.2: the validators do not require
-  each of the six inputs to be listed in `inputs[]`, so a file listing only `portfolio.csv` can clear; contract 3.0
-  closes this (proposed, B1).
+  withdrawn (L3-5, lot A-E1R, 27 December 2026). The engine always writes `"all"`.
+- **Historical limit: incomplete manifests (contract 2.0 to 2.2).** The validators do not require each of the six inputs
+  to be listed in `inputs[]`. A file that lists only `portfolio.csv` passes the structure and consistency checks and can
+  read `DATA_QUALITY_CLEARED`. That result proves the listed inputs passed; it is **not proof of a complete review**, and
+  no screen or report may present it so. The engine always lists all six inputs. The proposed contract 3.0 rejects an
+  incomplete input set (B1).
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.

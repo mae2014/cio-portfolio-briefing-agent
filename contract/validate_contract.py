@@ -11,8 +11,10 @@ The same rule IDs are implemented in frontend/index.html so both sides reach the
 
 Two separate outcomes, never merged:
   contract_accepted     structurally valid and internally consistent -> usable for inspection
-  data_quality_cleared  every input also passes the freshness / schema / hash checks -> the draft may be
-                        presented for review (it remains DRAFT_UNAPPROVED; approval is a human act)
+  data_quality_cleared  every *listed* input also passes the freshness / schema / hash checks -> the draft may be
+                        presented for review (it remains DRAFT_UNAPPROVED; approval is a human act). Contract 2.2
+                        does not require all six source files to be listed: a file listing fewer can be cleared, so
+                        this state is never proof of a complete review (historical limit, A-E1R; closed in 3.0, B1).
 
 States and exit codes:
   0  DATA_QUALITY_CLEARED   contract accepted and inputs cleared
@@ -565,7 +567,9 @@ def validate(data: Any) -> dict[str, Any]:
     return {"contract_version": CONTRACT_VERSION, "state": state, "contract_accepted": not hard,
             "data_quality_cleared": (not hard) and not failing, "failing_inputs": failing, "structure_errors": [],
             "invariants": invariants, "inputs": inputs,
-            "note": "Structural and consistency validation only; provenance is not verified by this check."}
+            "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 "
+                    "does not require every source file to be listed in inputs[], so a cleared state is not proof of a "
+                    "complete review."}
 
 
 def main(argv: list[str] | None = None) -> int:

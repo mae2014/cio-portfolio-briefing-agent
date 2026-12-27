@@ -181,3 +181,13 @@ here), ACCEPTED (owner's decision only).
 - Patch note §5 corrected (review A2): five assertions on undated files were replaced by C-1. Not done (code): the
   test rename and a browser test of "date not declared" on an undated `5db99c6` file.
 - Status: PROPOSED. Next: a short re-check of the changed sections by a separate reader, then the owner's decision.
+
+## Checkpoint: 27 December 2026 - lots renamed A-E1R and A-E2R (owner conditions)
+
+- The owner set conditions on the two lots after "Oui, les deux" (`ADDENDUM-L3-DECISIONS.md`, second section) and renamed
+  them: A-E3 → **A-E1R**, A-E4 → **A-E2R**. Both were already pushed under the old names (`6de8866`, `080146a`); history is
+  not rewritten. The conditions are met by two further commits under the new names.
+- A-E1R: D2 reproduced before the fix and rejected after it (`A-E1R-D2-EVIDENCE.md`); financial and historical
+  compatibility tests unchanged; the incomplete-manifest limit documented in `data-contract.md`, README, `INTEGRATION.md`
+  and the validator's report note. Patch note §8.
+- A-E2R: see the next checkpoint once committed.

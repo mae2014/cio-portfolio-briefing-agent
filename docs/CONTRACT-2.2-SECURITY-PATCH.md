@@ -1,6 +1,7 @@
-# Contract 2.2 security patch (lots A-E1, A-E3): fail-closed date selector (D2) and undated inputs (C-1)
+# Contract 2.2 security patch (lots A-E1, A-E1R): fail-closed date selector (D2) and undated inputs (C-1)
 
-> **Correction of 27 December 2026 (lot A-E3, decision L3-5).** A-E1 (`1245955`) accepted, besides `"all"`, a non-empty
+> **Correction of 27 December 2026 (lot A-E1R, decision L3-5; the fix was first committed as `6de8866` under the earlier
+> lot name A-E3, history not rewritten).** A-E1 (`1245955`) accepted, besides `"all"`, a non-empty
 > array of known kinds, which age-checked the listed kinds and exempted the others. That was still fail-open:
 > `["meta"]` with the five CSV files dated 2020-01-01 is `REJECTED` at `5db99c6` but `DATA_QUALITY_CLEARED` at `1245955`
 > and `f981086` (reproduced in both validators). **The array form is withdrawn.** `freshnessAppliesTo` is now valid only
@@ -16,7 +17,7 @@ required input stops the run). Sources: `CONTRACT-2.3-DESIGN-REVIEW.md` §1 (D1,
 
 | Finding | Before | After | Files |
 | --- | --- | --- | --- |
-| D2, `validationPolicy.freshnessAppliesTo` | Both validators typed it as any text. Any text other than `"all"` made every input `EXEMPT` from the age check (review run B: 2020 data, `DATA_QUALITY_CLEARED`). An array, allowed by the schema, was a structure error | Valid only when absent (= `"all"`) or the text `"all"` (A-E1 also accepted a non-empty array of known kinds; withdrawn by A-E3, section 7). Anything else is the structure error `FRESHNESS_SELECTOR_INVALID` at `validationPolicy.freshnessAppliesTo`, with the same words in Python and the browser; the schema agrees | `contract/validate_contract.py`, `frontend/src/contract_rules.js`, `contract/run_output.schema.json`, `docs/data-contract.md` |
+| D2, `validationPolicy.freshnessAppliesTo` | Both validators typed it as any text. Any text other than `"all"` made every input `EXEMPT` from the age check (review run B: 2020 data, `DATA_QUALITY_CLEARED`). An array, allowed by the schema, was a structure error | Valid only when absent (= `"all"`) or the text `"all"` (A-E1 also accepted a non-empty array of known kinds; withdrawn by A-E1R, section 7). Anything else is the structure error `FRESHNESS_SELECTOR_INVALID` at `validationPolicy.freshnessAppliesTo`, with the same words in Python and the browser; the schema agrees | `contract/validate_contract.py`, `frontend/src/contract_rules.js`, `contract/run_output.schema.json`, `docs/data-contract.md` |
 | D1 under 2.2, decision C-1 | A file whose date nobody declared (`as_of_basis: NOT_DECLARED`) was exported with `asOf` = the cutoff, `freshness` `0h` and status `VALID`; both validators then said PASS | The run stops: "`<file>`: date not declared: this review cannot be cleared". Nothing is exported or saved. The setup screen says the date is required and shows the refusal in English or French. The exporter also refuses such a record if one ever reaches it | `src/cio_agent/validation.py`, `export.py`, `schemas.py`, `server.py`, `frontend/src/setup.js`, `locales/*.json` |
 
 The engine writes `freshnessAppliesTo: "all"` as before. `frontend/index.html` was rebuilt for the new browser rules and
@@ -42,7 +43,7 @@ Only a file written or edited by hand, or by another producer, can:
 | any other text (`"none"`, `""`, `"ALL"`, `" all"`, ...) | every input `EXEMPT`; could be `DATA_QUALITY_CLEARED` with inputs of any age | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | it silently switched off the age check |
 | `null`, a number, a boolean, an object | `REJECTED` (wrong type) | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | same verdict, stated reason |
 | `[]`, or an array with an unknown kind or a non-text item | `REJECTED` (wrong type) | `REJECTED` (`FRESHNESS_SELECTOR_INVALID`) | same verdict, stated reason |
-| a non-empty array of known kinds | `REJECTED` (wrong type), although the schema accepted it | A-E1: accepted, others `EXEMPT` (fail-open, see section 7); since A-E3: `REJECTED` (`FRESHNESS_SELECTOR_INVALID`), the schema agreeing | same verdict as before the patch; the schema no longer allows it |
+| a non-empty array of known kinds | `REJECTED` (wrong type), although the schema accepted it | A-E1: accepted, others `EXEMPT` (fail-open, see section 7); since A-E1R: `REJECTED` (`FRESHNESS_SELECTOR_INVALID`), the schema agreeing | same verdict as before the patch; the schema no longer allows it |
 
 No frozen genuine 2.0/2.1/2.2 file exists in the repository (review H4); the contract 3.0 work is to add them.
 
@@ -75,12 +76,12 @@ without this date the review cannot be cleared." (FR alike).
 Contract 3.0.0 (explicit unknown date, `asOfBasis`, removal of the selector): specified separately as PROPOSED
 (lot A-E2), no code before the owner accepts it.
 
-## 7. Lot A-E3, 27 December 2026: arrays withdrawn (L3-5)
+## 7. Lot A-E1R (committed as A-E3, `6de8866`), 27 December 2026: arrays withdrawn (L3-5)
 
 Source: the separate review of the 3.0 specification (`L3-SPEC-REVIEW.md`, probe P2) and the owner's decision L3-5
 ("Oui, les deux", recorded in `ADDENDUM-L3-DECISIONS.md`). Contract version unchanged: `2.2.0`.
 
-| | A-E1 (`1245955`) | A-E3 |
+| | A-E1 (`1245955`) | A-E1R |
 | --- | --- | --- |
 | absent, `"all"` | accepted, every input age-checked | unchanged |
 | non-empty array of known kinds | accepted; unlisted kinds `EXEMPT` | `FRESHNESS_SELECTOR_INVALID`, in Python, the browser rules and the schema (`"const": "all"`) |
@@ -88,7 +89,7 @@ Source: the separate review of the 3.0 specification (`L3-SPEC-REVIEW.md`, probe
 
 Reproduced with the Python validators of each commit on `contract/examples/valid_with_findings.json`:
 
-| Case | `5db99c6` | `f981086` | A-E3 |
+| Case | `5db99c6` | `f981086` | A-E1R |
 | --- | --- | --- | --- |
 | `["meta"]`, five CSV files dated 2020-01-01 | `REJECTED` | `DATA_QUALITY_CLEARED` | `REJECTED` |
 | array of all six kinds | `REJECTED` | `DATA_QUALITY_CLEARED` | `REJECTED` |
@@ -111,3 +112,18 @@ of the review). No file produced by the engine is affected: it always lists the 
 - New: the L3-5 regression above, and `test_without_a_selector_every_input_is_age_checked` (absent or `"all"` with five
   CSV files from 2020: `BLOCKED_DATA_QUALITY`, five `FAIL`, no `EXEMPT`).
 - No other test changed. `frontend/index.html` rebuilt for the new browser rules; its bundled run is byte-identical.
+
+## 8. Lot A-E1R, owner conditions of 27 December 2026
+
+The owner's directive (recorded verbatim in `ADDENDUM-L3-DECISIONS.md`, outside this repository) set four conditions.
+
+| Condition | Where it is met |
+| --- | --- |
+| Close the D2 regression in the schema and both validators | `6de8866` (section 7): absent or `"all"` only, in Python, the browser rules and the schema |
+| Reproduce the defect before the fix, show its rejection after | `A-E1R-D2-EVIDENCE.md`: script and verbatim output for `f981086` (cleared), the current head (rejected) and `5db99c6` (reference) |
+| Keep the existing financial checks and the historical compatibility tests | No financial rule changed. Since `5db99c6`, the liquidity, stress, floor and contract test files changed only in their fixture inputs (declared dates, C-1); `contract/tests/test_contract.py` and `tests/test_rules_js_parity.py`, which hold the 2.0 and 2.1 compatibility cases (no stress block, W07 without opening), are unchanged and pass |
+| Document the historical limit on incomplete manifests; never present their structural validation as proof of a complete review | `data-contract.md` ("Historical limit: incomplete manifests"), README validation outcomes, `INTEGRATION.md` trust table, and the validator's own report note and docstring: a cleared 2.2 file proves only that the **listed** inputs passed |
+
+The validator's report `note` now reads: "Structural and consistency validation only; provenance is not verified by
+this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof
+of a complete review." No verdict, code or exit status changed in A-E1R beyond section 7.

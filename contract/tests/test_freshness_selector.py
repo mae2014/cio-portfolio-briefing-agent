@@ -4,7 +4,7 @@ Valid only when absent (meaning "all") or the text "all". Every other value, eve
 with the same path and code in the Python validator and the browser rules, and the JSON schema agrees. Before the patch,
 any text other than "all" exempted every input from the age check in both validators (review run B: 2020 data,
 DATA_QUALITY_CLEARED). A-E1 (1245955) accepted a non-empty array of known kinds; that still exempted the unlisted kinds
-(["meta"] cleared five CSV files from 2020), so it was withdrawn by A-E3 (L3-5, owner decision of 27 Dec 2026).
+(["meta"] cleared five CSV files from 2020), so it was withdrawn by A-E1R (L3-5, owner decision of 27 Dec 2026).
 Each case below runs in all three.
 """
 
@@ -35,7 +35,7 @@ INVALID = {
     "unknown kind": ["unknown"], "known and unknown": ["portfolio", "unknown"], "kind with extension": ["policy.csv"],
     "number": 1, "null": None, "true": True, "object": {"all": True}, "array of numbers": [1], "nested array": [["policy"]],
     "array with null": ["policy", None],
-    # A-E3: arrays of known kinds were valid under A-E1; they are now refused, whatever they list
+    # A-E1R: arrays of known kinds were valid under A-E1; they are now refused, whatever they list
     "one kind": ["portfolio"], "only meta": ["meta"],
     "every kind": ["portfolio", "policy", "liquidity", "managers", "compliance", "meta"],
 }
@@ -128,7 +128,7 @@ def test_run_b_no_longer_clears_2020_data(js):
 
 
 def test_an_array_of_kinds_is_refused_and_exempts_nothing(js, schema_validator):
-    """A-E3 (L3-5). Under A-E1 a listed kind was age-checked and the others EXEMPT, so ["portfolio"] cleared a policy.csv
+    """A-E1R (L3-5). Under A-E1 a listed kind was age-checked and the others EXEMPT, so ["portfolio"] cleared a policy.csv
     from 2020 and ["meta"] cleared five CSV files from 2020 (DATA_QUALITY_CLEARED at f981086). Every array is now
     REJECTED in Python, the browser rules and the schema."""
     for case in ("listed kind stale", "unlisted kind stale is exempt", "L3-5: only meta, five CSV files from 2020"):

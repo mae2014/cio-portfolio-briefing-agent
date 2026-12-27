@@ -21,7 +21,7 @@ flowchart LR
 | --- | --- | --- |
 | Engine (`src/cio_agent`) | Input validation (primary, fail closed), every financial calculation, the briefing, the audit record | Know anything about the interface |
 | Export (`export.py`) | Serializing what the engine computed into the contract; refusing if the recomputed exceptions differ from the audit record | Add, infer or rate anything. Fields the engine does not produce are `null` (e.g. `severity` of an allocation breach) |
-| Contract (`contract/`) | Structure, 14 hard rules and 6 warnings; input age recomputed from timestamps against the run's own freshness limit | Prove provenance; recompute input hashes (it never sees the CSVs) |
+| Contract (`contract/`) | Structure, 14 hard rules and 6 warnings; input age recomputed from timestamps against the run's own freshness limit | Prove provenance; recompute input hashes (it never sees the CSVs); prove that every required source file is listed (2.2) |
 | Interface (`frontend/`) | Display, the same 22 rules re-run in the browser (`src/contract_rules.js`), import of another `run_output.json` | Compute financial results; approve, trade or edit anything |
 
 ## Mapping from engine results
