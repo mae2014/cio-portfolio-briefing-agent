@@ -682,9 +682,9 @@ except test 4, which now allows the listed differences of §9.
    | Code | Case |
    | --- | --- |
    | `STRUCTURE` | `marketValue` absent, `null` or negative; `liquidityOpening` removed |
-   | `TEXT_RULE` | `completeness` "100abc"; a label with a trailing newline |
+   | `TEXT_RULE` | `completeness` "100abc"; a label with a trailing newline; a block text not canonical or over its bound |
    | `CLEARANCE_MISMATCH` | `inputsCleared` flipped; a clearance code added or removed |
-   | `EXPOSURE_SHAPE` | JSON number or `null` amount, amount on an UNAVAILABLE figure, unknown key, unknown `reason` or `error`, `additive: true`, over-long text |
+   | `EXPOSURE_SHAPE` | JSON number or `null` amount, amount on an UNAVAILABLE figure, unknown key, unknown `reason` or `error`, `additive: true` |
    | `EXPOSURE_CLASSES` | class missing, added, duplicated or out of order |
    | `EXPOSURE_AMOUNT` | amount or limit amount changed in its last digit |
    | `EXPOSURE_TOTAL` | `totalMarketValue` one unit in the last place off; `portfolioTotal` changed; a book of zero |
