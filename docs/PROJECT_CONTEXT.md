@@ -190,4 +190,9 @@ here), ACCEPTED (owner's decision only).
 - A-E1R: D2 reproduced before the fix and rejected after it (`A-E1R-D2-EVIDENCE.md`); financial and historical
   compatibility tests unchanged; the incomplete-manifest limit documented in `data-contract.md`, README, `INTEGRATION.md`
   and the validator's report note. Patch note §8.
-- A-E2R: see the next checkpoint once committed.
+- A-E1R committed and pushed as `eb0548a` through the pre-push gate: 1,947 passed, `ruff` and `pip-audit` clean.
+- A-E2R: `CONTRACT-3.0-SPEC.md` revision 3 (docs only, PROPOSED): the owner's nine requirements (§13) and an exhaustive
+  five-column matrix of the L-3 findings (§14: B1–B7, M1–M14, m1–m5, then M15–M18, N3–N6, A1–A2). Requirement 5 is met
+  for the fields kept in a `WITHHELD` block; the rest of a file still allows an exposure to be rebuilt, which is stated
+  and left as open owner point O-3. Open owner points: O-1 (three phrases), O-2 (2.x `VALID` inputs), O-3. Next: the
+  targeted independent review L-3R, then the owner's decision.

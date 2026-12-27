@@ -20,7 +20,8 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 ### Added
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
-  decisions L3-1 to L3-4 and approved wording. Still PROPOSED, not accepted; no code.
+  decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive
+  resolution matrix. Still PROPOSED, not accepted; no code.
 - EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
   how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
   Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).
