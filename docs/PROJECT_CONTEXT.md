@@ -218,3 +218,16 @@ here), ACCEPTED (owner's decision only).
   re-check: revision 4 words a 2.x file without the six inputs "incomplete input list"; the 2.2 screens of A-E1S say
   "n of 6 required files listed: not a complete review".
 - Status: PROPOSED. No 3.0 code, merge, tag or release.
+
+## Checkpoint: 28 December 2026 - lot A-E3S, 3.0.0 specification revision 5 (PROPOSED)
+
+- The independent check L-3R2 of revision 4 (`edcd0a4`) was BLOCKED on three text corrections: N-B1 (owner decisions
+  missing, §9 contradicting O-2), N-B2 (old approvals made genuine signed registers fail), N-B3 (order of checks
+  contradicting the tests). The owner confirmed the reading of the decisions, O-4 and O-5 ("Oui, je confirme").
+- Revision 5 (docs only) writes in N-B1 to N-B3; O-1 to O-5 as decided, with dates, and the known O-2 limit (earlier
+  builds wrote `VERIFIED` on undated files; not recognisable); O-4 (exact weight in C10 and C12, thresholds and margin
+  unchanged; the one-way breach warning removed); O-5 ("approved under contract 2.x" / "approuvée sous le contrat 2.x",
+  without effect); the text rows N-m4, N-m6, N-m8, N-m9 and N-M1; the other L-3R2 notes listed for their lots; the
+  implementation sequence with gates G1 to G4 (§12). No owner point is open.
+- Status: PROPOSED. The confirmation of the decisions is not acceptance (gate G1). Next: L-3R2 checks this exact commit.
+  No 3.0 code, merge, tag or release.
