@@ -28,8 +28,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   resolution matrix. Revision 4 (`6c821bd`, `b0c3ba8`, `511dd2a`) answers the independent review L-3R and records the
   owner's decision O-2 (no approval of a 2.x review); it was written by the L-3R session itself and has not yet been
   re-checked by another reader. Revision 5 (lot A-E3S) makes the three text corrections of the check L-3R2 (N-B1 to
-  N-B3) and records the owner's decisions O-1 to O-5, confirmed on 28 December 2026; no owner point is open. Still
-  PROPOSED, not accepted (gate G1); no code.
+  N-B3) and records the owner's decisions O-1 to O-5, confirmed on 28 December 2026 and amended by directives C and D
+  (O-5 phrase and three separate register results, O-2 and O-4 details, one normative order of checks, the L-3R2 points
+  that could make two implementations differ); no owner point is open. Still PROPOSED, not accepted (gate G1); no code.
 - EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
   how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
   Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).

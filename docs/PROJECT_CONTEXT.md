@@ -226,8 +226,23 @@ here), ACCEPTED (owner's decision only).
   contradicting the tests). The owner confirmed the reading of the decisions, O-4 and O-5 ("Oui, je confirme").
 - Revision 5 (docs only) writes in N-B1 to N-B3; O-1 to O-5 as decided, with dates, and the known O-2 limit (earlier
   builds wrote `VERIFIED` on undated files; not recognisable); O-4 (exact weight in C10 and C12, thresholds and margin
-  unchanged; the one-way breach warning removed); O-5 ("approved under contract 2.x" / "approuvée sous le contrat 2.x",
-  without effect); the text rows N-m4, N-m6, N-m8, N-m9 and N-M1; the other L-3R2 notes listed for their lots; the
+  unchanged; the one-way breach warning removed); O-5 (earlier approvals kept
+  without effect; phrase replaced by directive C, see the next checkpoint); the text rows N-m4, N-m6, N-m8, N-m9 and N-M1; the other L-3R2 notes listed for their lots; the
   implementation sequence with gates G1 to G4 (§12). No owner point is open.
 - Status: PROPOSED. The confirmation of the decisions is not acceptance (gate G1). Next: L-3R2 checks this exact commit.
   No 3.0 code, merge, tag or release.
+
+## Checkpoint: 28 December 2026 - revision 5 completed under the owner's directives C and D
+
+- Directives C and D (`ADDENDUM-L3-DECISIONS.md`, last two sections) amend revision 5; a second documentation commit on
+  top of `420e66b` applies them, history not rewritten.
+- O-5 phrase, owner-approved in both languages: « Approbation enregistrée sous le contrat 2.x — sans effet sous le
+  contrat 3.0. » / "Approval recorded under contract 2.x — without effect under contract 3.0.", with the review's
+  verdict beside it; the earlier phrase removed everywhere.
+- O-5 now has three separate results (integrity, eligibility, effect); no global result may hide an ineligible approval
+  (group 20 (c)). O-2: an old `VERIFIED` status is not proof of a date's origin; no new approval on any 2.x review. O-4:
+  named exception to requirement 3; engine and validators in one lot; independent threshold and mutation tests (group 20
+  (a)); a 2.2 correction is a separate lot. N-B3: one normative order with stage 8 split (N-M1). L-3R2 points N-m1, N-m2,
+  N-m3, N-m5, N-m7 and N-m10 settled in the text; N-M2 left as a note with its reason.
+- Status: PROPOSED. Next: an independent check of the exact final commit, then the owner's final acceptance. No 3.0
+  code, merge, tag or release.
