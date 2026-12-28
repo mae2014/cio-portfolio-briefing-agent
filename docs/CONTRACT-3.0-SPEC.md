@@ -55,7 +55,7 @@ check or a verdict anywhere in this contract.
   `\d`, never `re.match` with `$`).
 - Canonical decimal text: `(0|[1-9][0-9]*)(\.[0-9]*[1-9])?`. No sign, no exponent, no leading zero, no trailing zero.
 - **Labels (N-m3).** Asset-class names (`policy[].asset`, `concentration[].holder`, `economicExposure.assets[].asset`)
-  and other labels have at least 1 code point, no character of Unicode category Cc or Cf (so no newline, tab, U+001C
+  have at least 1 code point, no character of Unicode category Cc or Cf (so no newline, tab, U+001C
   to U+001F or U+FEFF), and do not begin or end with white space, white space meaning exactly U+0020, U+00A0, U+1680,
   U+2000 to U+200A, U+2028, U+2029, U+202F, U+205F and U+3000 (the same set in Python and JavaScript once Cc and Cf are
   excluded). Otherwise `TEXT_RULE`. Length is not part of this rule: over 200 code points is `NOT_CALCULATED`
@@ -90,7 +90,7 @@ make this change in the same lot (§12, lot 3), with the independent threshold a
 correction of the same defect in contract 2.2 is a separate lot with its own non-regression check, outside this
 document, and is not defined here. For an `EXEMPT` entry (§3.4) the 2.2 date rules and W03 do not apply. Acceptance (N-B3): every 2.2
 rejection case, relabelled 3.0.0, is still rejected by the same rule, or by `INPUT_SET` when the fault is in the list of
-inputs; a file with several faults reports those of its first failing stage (§8; §11, group 17).
+inputs, or by `WEIGHT_MISMATCH` when only an exported weight is wrong (O-4, R3-1); a file with several faults reports those of its first failing stage (§8; §11, group 17).
 
 The `completeness` pattern of §3.4 is stricter than the 2.2 reading of `21130b4` (`"1e2"`, `" 100"`, `"150%"` and
 `"100."` are accepted by 2.2 and refused by 3.0). This changes no engine file, since the engine never writes the field;
@@ -162,6 +162,8 @@ block states; nothing of 2.2 is loosened:
   `limitPct` equal to `concentrationCapPct` (`WEIGHT_MISMATCH`);
 - `concentrationStatus` is `OK` or `BREACH`, and is `BREACH` if and only if the class's `concentration[]` row is
   `breach`, itself checked by C10 (`CONCENTRATION_STATUS`).
+- C10 and C12 do not judge a weight that is undefined (a book of zero, a `holder` that is not a class, a duplicate
+  class); C01, `EXPOSURE_TOTAL` or `WEIGHT_MISMATCH` reports the fault (R3-1).
 
 **[owner-decided, O-4, 28 December 2026] One comparison, on the exact weight.** The engine, the briefing and both
 validators apply one comparison: the exact weight against the decimal of the shortest text of each limit and of the
@@ -250,8 +252,9 @@ the stable code `REVIEW_NOT_CLEARED` and writes nothing.
   earlier, never later.
 - **Verdict.** It comes from the 3.0 Python validator, which MUST be part of the installed package (today `contract/` is
   not; R-m5). If the verdict cannot be computed, `APPROVE` is refused.
-- **Three separate results for every register (N-B2; O-5 as amended by directive C).** None of them is derived from
-  another, and each is computed and reported on its own:
+- **Three separate results for every register (N-B2; O-5 as amended by directive C).** Integrity and eligibility are
+  computed independently of each other. Effect is computed from both and from the register's own rules. Each is
+  reported on its own:
   1. *Integrity*, the cryptographic integrity of the register. Computed by replaying the register's own rules on every
      line exactly as it was written: hash chain, signatures, journal anchors, binding to the bytes of the saved run file
      (`CONTENT`), and the order rules (round, makers, `supersedes`). An `APPROVE` that passed those rules keeps its effect
@@ -260,16 +263,20 @@ the stable code `REVIEW_NOT_CLEARED` and writes nothing.
      register from being extended. Real integrity faults keep blocking, whatever the eligibility.
   2. *Eligibility*, the financial admissibility of each `APPROVE` line. Computed by the function above on the verdict
      recomputed from the saved run file; an `APPROVE` on a 2.x review is never eligible under 3.0. Reported line by
-     line: eligible; `APPROVED_NOT_CLEARED` on a 3.0.0 review; `APPROVED_UNDER_2X` on a 2.x review. Ineligibility is
+     line: eligible; `APPROVED_NOT_CLEARED` on any review that is not 2.x (R3-5); `APPROVED_UNDER_2X` on a 2.x review. Ineligibility is
      never reported as corruption, never changes the integrity result, and never blocks an authorised remediation.
-  3. *Effect*, the operational effect and the count towards a quorum. An `APPROVE` line is in force, and counted, if and
-     only if integrity is `PASS` and the line is eligible. Reported per item: approved and in force, or not. An
-     ineligible line is never shown, exported, counted or used as approved.
+  3. *Effect*, the operational effect and the count towards a quorum (R3-B1). Integrity `PASS` and eligibility are
+     both necessary: without either, an `APPROVE` line is never in force and never counted. When both hold, the
+     register's own rules decide. In an unsigned register, only the latest line of an item can be in force. In a signed
+     register, any later proposal on the item (`DEFER` or `ESCALATE`) cancels the effect of the approvals recorded
+     before it, whether it continues the open round or opens a new one; a `REJECT` closes the round as rejected; the
+     item is approved only when the approvals recorded since the latest proposal reach the quorum. Reported per item:
+     approved and in force, or not. An ineligible line is never shown, exported, counted or used as approved.
 - **No global result hides an ineligible approval.** The output of `cio-control verify`, its final summary line, and
   every screen that shows the state of a register state separately the number of ineligible approvals and name each
   one (line, item, code), even when integrity passes. "All passed", "verified", "OK" or any equivalent, in English or
   French, never stands alone while there is one. `verify` fails on an integrity `FAIL` and on an `APPROVED_NOT_CLEARED`
-  line of a 3.0.0 review, naming the cause. On a 2.x review **[owner-decided, O-5, 28 December 2026]** an earlier
+  line, naming the cause. On a 2.x review **[owner-decided, O-5, 28 December 2026]** an earlier
   `APPROVE` is kept, never in force under 3.0 and never counted, and reads "Approval recorded under contract 2.x —
   without effect under contract 3.0." / « Approbation enregistrée sous le contrat 2.x — sans effet sous le contrat 3.0. »,
   with the verdict of that review beside it; `verify` does not fail for this reason alone, but its summary still counts
@@ -466,7 +473,8 @@ A class of the same book whose maximum was written `1e-300`, too long once writt
   amount is never shown as zero (0.004 is not "0.00").
 - **Non-zero deviations (N-m10).** A deviation, weight or drift in percentage points that is not zero is never written
   as zero. It is shown with two decimals, or with as many as needed to reach its first non-zero digit, up to its exact
-  text: 0.0000833 pp above the maximum is "0.00008 pp", never "0.00 pp". The same rule applies in the briefing and in
+  text, rounded half away from zero on the exact value (R3-4): 0.0000833 pp above the maximum is "0.00008 pp", never
+  "0.00 pp"; 0.0000866 pp is "0.00009 pp". The same rule applies in the briefing and in
   exports. Two conforming implementations therefore show the same digits.
 - **[owner-approved wording, 27 December 2026, review §9]** (wording only, not the spec):
 
@@ -623,7 +631,7 @@ calls the block or its operands "verified" on the strength of the hash.
 | `UNSUPPORTED_VERSION` | reject | §2.1 |
 | `UNKNOWN_BLOCK` | reject | §2.5: unknown top-level key in 3.0.0 |
 | `UNKNOWN_KEY` | reject | §2.7: unknown key below the top level, outside the exposure block; unknown finding rule |
-| `STRUCTURE` | reject | a required key missing or a wrong type, outside the exposure block |
+| `STRUCTURE` | reject | a required key missing or a wrong type, outside the exposure block; a value outside the enumeration of `asOfBasis` or `currencyBasis` (R3-8) |
 | `TEXT_RULE` | reject | a text breaks §2.2 (length, pattern, canonical form) |
 | `INPUT_SET` | reject | §3.1 |
 | `BASIS_NOT_ALLOWED` | reject | §3.2 basis restrictions; `asOf`/`freshness` null rules; `GENERATED` with another `asOf` than `manifest.generated` |
@@ -649,7 +657,7 @@ calls the block or its operands "verified" on the strength of the hash.
 | C01–C15 | reject | as 2.2 (§2.3) |
 | W01–W06, W08, W10 | warning | as 2.2; §7 (W08 in 2.x files only) |
 | `REVIEW_NOT_CLEARED` | register refusal | §3.4, L3-1 (decision register, not a validator verdict) |
-| `APPROVED_NOT_CLEARED` | register eligibility, failure | §3.4: an `APPROVE` line on a 3.0.0 review where `APPROVE` is refused; not in force, not counted; the integrity result is separate |
+| `APPROVED_NOT_CLEARED` | register eligibility, failure | §3.4: an `APPROVE` line on a review that is not 2.x where `APPROVE` is refused; not in force, not counted; the integrity result is separate |
 | `APPROVED_UNDER_2X` | register eligibility, reported | §3.4, O-5: an `APPROVE` line on a 2.x review; kept, not in force, not counted; counted and named in every summary; `verify` does not fail for it alone |
 
 **Order and parity (R-M8, N-B3, N-M1). This order is normative [owner-decided, directive C].** For a 3.0.0 file the
@@ -657,7 +665,8 @@ checks run in the stages below, 8a, 8b and 8c being three stages. **All** codes 
 sorted by code and without duplicates, and later stages do not run. The same input gives the same state and the same
 list of codes in Python and JavaScript; parity compares that whole list and the state. Stage 8 is split because its
 checks depend on each other (N-M1): an operand text changed to `46000001` fails `CROSS_CHECK` in 8b, so the replay of 8c,
-which would also differ, does not run, and the list is exactly `["CROSS_CHECK"]`.
+which would also differ, does not run, and the list is exactly `["CROSS_CHECK"]`. In 8b and 8c every expected value
+comes from the replay and the fixed places of §6.2, never from another declared field (R3-1).
 
 | Stage | Codes |
 | --- | --- |
@@ -678,7 +687,7 @@ A fault that one of C01–C15 covers (timestamp, hash, enumeration) is reported 
 no stage fails; clearance then gives `BLOCKED_DATA_QUALITY` or `DATA_QUALITY_CLEARED`. 2.x files keep the 2.2 order.
 
 Shared mutation cases: one per row at least, warnings included, each giving the same list in both validators, except
-`SOURCE_MISMATCH` and the two register codes, which have their own tests (groups 13 and 18).
+`SOURCE_MISMATCH` and the three register codes, which have their own tests (groups 13, 18 and 20).
 
 ## 9. 2.x files read by a 3.0 reader (OD-10, M5, M6) **[L3-4 owner-decided]**
 
@@ -699,8 +708,9 @@ Shared mutation cases: one per row at least, warnings included, each giving the 
   - `APPROVE` is refused on every 2.x review (§3.4), whatever its verdict. To approve, run the review again under 3.0
     with declared dates.
   - In a 2.x file, a required input whose declared status is `VALID` has no established date. If no rule rejects the
-    file, a 3.0 reader returns `BLOCKED_DATA_QUALITY` (exit code 3) and names that input in `failing_inputs` with
-    `INPUT_DATE_UNKNOWN`. The verdict of every other 2.x file is unchanged.
+    file, a 3.0 reader returns `BLOCKED_DATA_QUALITY` (exit code 3), names that input's file in the report's
+    `failing_inputs`, and gives it `computed_status: UNDATED` in the report's `inputs` list, the status that §3.4
+    reports with `INPUT_DATE_UNKNOWN` (R3-6). The verdict of every other 2.x file is unchanged.
   Every 2.x review stays readable; `DEFER`, `REJECT` and `ESCALATE` stay possible; the saved files are neither modified
   nor re-signed. An old `VERIFIED` status is **not sufficient proof of where a date came from** **[owner-decided,
   directive C]**. **Known limit, accepted by the owner:** files of earlier builds, `main` included, that dated undated
@@ -717,9 +727,10 @@ Shared mutation cases: one per row at least, warnings included, each giving the 
   4. non-finite numbers (`NaN`, ...), accepted today by the Python validator: `UNREADABLE` (M15);
   5. an integer too long for the parser: `UNREADABLE` (today a crash in Python);
   6. a required input of status `VALID`: `BLOCKED_DATA_QUALITY` (cleared today) (O-2);
-  7. an integer literal beyond 2^53, read as its nearest double in both readers (N-m5): a 2.x file whose cash floor is
-     written `9007199254740993` is rejected by C07 in today's Python validator and is not after, since both readers then
-     read `9007199254740992`; the browser already reads it so today.
+  7. an integer literal beyond 2^53, read as its nearest double in both readers (N-m5): a 2.x file with a row floor
+     written `9007199254740993` against a policy floor of `9007199254740992` is rejected by C07 in today's Python
+     validator and is not after, since both readers then read `9007199254740992`; the browser already reads it so today
+     (R3-7).
   For new 3.0 runs, not 2.x files: a label outside the rule of §2.2 is refused at load (N-m3), and a currency outside
   the list of §5 refuses the run.
   All other unknown keys in 2.x files stay accepted, with W08.
@@ -769,7 +780,7 @@ except test 4, which now allows the listed differences of §9.
 4. Frozen fixtures of §10: reports identical after the stated removals, except listed differences; rendered review
    unchanged; "exposure not calculated". A 2.x file listing one input shows "incomplete input list" in the command line,
    the report and every screen (R-M9). O-2 (N-B1), in both 3.0 validators: the undated `5db99c6` file gives
-   `BLOCKED_DATA_QUALITY`, exit 3, with the right input named in `failing_inputs` and `INPUT_DATE_UNKNOWN`; the same file
+   `BLOCKED_DATA_QUALITY`, exit 3, with the right input named in `failing_inputs` and `computed_status: UNDATED`; the same file
    with every date declared, the three 2.1.0 fixtures and a file from `main` keep their verdict; the bytes of every
    fixture are unchanged after reading.
 5. 3.0 file without the block: `EXPOSURE_MISSING`. An old reader rejects 3.0.0 (major mismatch). A 2.x file carrying
@@ -854,7 +865,8 @@ except test 4, which now allows the listed differences of §9.
 16. Both validators and the 3.0 schema change in one commit with the shared mutation cases; `frontend/index.html`
     rebuilt and the bundled run checked.
 17. (B3, N-B3) Every 2.2 rejection case of the existing tests, relabelled 3.0.0 and completed with the 3.0 fields, is
-    still rejected by the same rule, or by `INPUT_SET` when the fault is in the list of inputs; a file with several faults
+    still rejected by the same rule, or by `INPUT_SET` when the fault is in the list of inputs, or by `WEIGHT_MISMATCH`
+    when only an exported weight is wrong (O-4, R3-1); a file with several faults
     reports those of its first failing stage. Every case of `tests/test_rules_js_parity.py` that 2.2 rejects has an
     expected list under 3.0.0, the same in both validators. A 3.0.0 file without `liquidityOpening` is rejected.
 18. (L3-1, requirement 4) Reviews that are not cleared: `BLOCKED_DATA_QUALITY`; `REJECTED` with `inputsCleared: true` (a
@@ -867,7 +879,11 @@ except test 4, which now allows the listed differences of §9.
     rejects) on a review that is not cleared: integrity passes, no approval is in force, and a new `DEFER` is recorded.
     One byte added to a signed review gives `CONTENT` and refuses every decision. A truncated run file refuses every
     decision and says that a new run is needed. `APPROVE` is refused in all three. A cleared 3.0 review accepts all
-    four. The test runs on the installed package, outside the repository (R-m5).
+    four. Effect (R3-B1), on a cleared 3.0 review with every line valid and every approval eligible: quorum 1, Pam
+    escalates, Ann approves, Pam defers: no approval in force; the same, then Bob rejects: item rejected; quorum 2, Pam
+    escalates, Ann approves, Pam defers, Bob approves: one approval counted (1 of 2), item not approved; unsigned,
+    `APPROVE` then `REJECT` on the same item: the `REJECT` in force; a signed register whose quorum is reached with no
+    later line: approval in force. The test runs on the installed package, outside the repository (R-m5).
 19. (Owner requirements 1, 5, 6, 9)
     (a) a file whose inputs all have `sha256Verified: true` but whose report has `sourceCheck: NOT_RUN` is never shown
     or reported as "source checked", "source verified" or "decision-ready";
@@ -891,7 +907,8 @@ except test 4, which now allows the listed differences of §9.
     with maximum 30 (accepted when engine and validators are both exact) are among them. Group 8 gives zero
     disagreement on its 10,000 reports.
     **Mutation tests aimed at hidden breaches:** for every case above that is a BREACH, the statuses edited to WATCH, to
-    OK and to "within" (each alone, then together with `current` and `observed` edited to agree with the rounded weight)
+    OK and, for a cap breach only, to "within" (each alone, then together with `current` and `observed` edited to agree
+    with the rounded weight; R3-9)
     are rejected with the expected list (C10, C12, or `WEIGHT_MISMATCH` and `CONCENTRATION_STATUS` as §8 orders them);
     no such mutation is accepted by either validator.
     (b) O-5 and the three results: a 2.x register with an earlier `APPROVE`: integrity `PASS`; eligibility
@@ -903,7 +920,8 @@ except test 4, which now allows the listed differences of §9.
     (c) **No global result hides an ineligible approval:** for a register with at least one `APPROVED_UNDER_2X` or
     `APPROVED_NOT_CLEARED` line, the test fails if the output of `verify`, its final summary line, or any screen showing
     the register's state (Chromium, EN and FR) shows "All passed", "verified", "OK" or an equivalent without, in the same
-    view, the number of ineligible approvals and the line and item of each.
+    view, the number of ineligible approvals and the line and item of each. The `verify` part runs in lot 2, the screen
+    part in lot 4 (R3-9).
 
 ## 12. Status and order of work (M14)
 
@@ -916,20 +934,21 @@ except test 4, which now allows the listed differences of §9.
 | L3-1 to L3-4 | accepted 27 Dec 2026 | written into this document; not implemented |
 | Nine requirements of the owner's directive | given 27 Dec 2026 | written into this document (§13); not implemented |
 | O-1 to O-5 | decided 27 and 28 Dec 2026 (§15) | written into revision 5; not implemented |
+| Findings of L-3R3 | R3-B1 and R3-1 to R3-10 corrected in the last documentation commit of revision 5 (§14.4) | not implemented; a check of that commit by L-3R3, limited to the difference |
 | Findings of L-3R | correction asked by the owner on 27 Dec 2026 | written into revision 4 (§14.2); not implemented |
-| Findings of L-3R2 | corrections N-B1 to N-B3 written into revision 5 (§14.3) | not implemented; revision 5 to be checked by L-3R2 on its exact commit |
+| Findings of L-3R2 | corrections N-B1 to N-B3 written into revision 5 (§14.3) | not implemented; revision 5 checked by L-3R3 (`L3R3-SPEC-CHECK.md`, outside this repository) at `5e9cbd8`: BLOCKED on R3-B1 |
 
 **Implementation sequence (from L-3R2 §8).** Scope: the reprise plan (§4.4, §5) and the decision memo (§5, packages A, B,
 C) only. Synthetic data only. No new feature. Every gate is an explicit answer of the owner; no gate implies the next.
 
 | Step | Content | Depends on | Exit test |
 | --- | --- | --- | --- |
-| 0. Text | This revision: N-B1 to N-B3, O-1 to O-5 as amended by directives C and D, and the L-3R2 points N-M1, N-m1 to N-m10. Documents only | the owner's confirmation and directives C and D of 28 Dec 2026 | a check of the exact final commit by an independent session, on the corrections and their interactions: APPROVABLE |
+| 0. Text | This revision: N-B1 to N-B3, O-1 to O-5 as amended by directives C and D, the L-3R2 points N-M1, N-m1 to N-m10, and the L-3R3 corrections R3-B1, R3-1 to R3-10. Documents only | the owner's confirmation and directives C and D of 28 Dec 2026 | L-3R3 checks the exact final commit, on the corrections and their interactions: APPROVABLE |
 | **Gate G1** | The owner accepts the specification at that commit, and decides on the 2.2 lots (A-E1, A-E1R, A-E1S) | step 0 | written acceptance naming the commit |
-| 1. Validators | Python and browser rules, v3 schema, shared mutation cases, `frontend/index.html` rebuilt, in **one commit**; the Python validator enters the package; C10 and C12 keep the 2.2 comparison until lot 3 | G1 | groups 2, 3, 5, 9, 10, 11, 16, 17; the reader part of 4; 2.2 tests unchanged |
-| 2. Approval gate | One function for every unsigned writer and the replay; integrity, eligibility and effect reported separately (§3.4) | 1 | group 18, unsigned paths, and group 20 (b), (c), on the installed package |
-| 3. Loader, engine, exporter | Date basis, currency list, label rule, exact limit parse, exact total, pointers, block; exact status (O-4) in the engine **and** C10, C12 of both validators in the same commit; exact bytes of inputs saved; file re-read | 1, **and 2** | groups 1, 6, 7, 8 (10,000 reports, 20,000 books), 12, 13, 20 (a); the rest of 4 |
-| 4. Interface and briefing | Approved words, `WITHHELD`, W10, older reviews; existing screens only | 2, 3 | groups 14, 15, 19 in Chromium, EN and FR |
+| 1. Validators | Python and browser rules, v3 schema, shared mutation cases, `frontend/index.html` rebuilt, in **one commit**; the Python validator enters the package; C10 and C12 keep the 2.2 comparison until lot 3 | G1 | groups 2, 3, 5, 9, 10, 11, 16, 17, except the cases of groups 9 and 17 whose list depends on O-4, tested in lot 3 (R3-2); the reader part of 4; 2.2 tests unchanged |
+| 2. Approval gate | One function for every unsigned writer and the replay; integrity, eligibility and effect reported separately (§3.4) | 1 | group 18, unsigned paths, and group 20 (b) and the `verify` part of (c), on the installed package |
+| 3. Loader, engine, exporter | Date basis, currency list, label rule, exact limit parse, exact total, pointers, block; exact status (O-4) in the engine **and** C10, C12 of both validators in the same commit; exact bytes of inputs saved; file re-read | 1, **and 2** | groups 1, 6, 7, 8 (10,000 reports, 20,000 books), 12, 13, 20 (a), and the O-4 cases of groups 9 and 17; the rest of 4 |
+| 4. Interface and briefing | Approved words, `WITHHELD`, W10, older reviews; existing screens only | 2, 3 | groups 14, 15, 19 and the screen part of 20 (c) in Chromium, EN and FR |
 | **Gate G2** | The owner accepts lots 1 to 4 on the final head of PR 7 | an independent read-only check of the code; the five CI jobs green on that head | acceptance record |
 | 5. Integration, first part | PR 6, **then** PR 8, then the UI base. Each merge has its own authorisation | the security conditions of the memo §4: remaining attacks A7 and C4, CodeQL alert 10 and the proposed dismissals decided one by one | full suite and CI on `main` after each merge |
 | 6. Compatibility review, then PR 7 | Bring the integrated base into PR 7 without rewriting history; add the approval gate to `append_signed`, `submit` and the signed replay | 4, 5 | group 18, signed paths, with the Eve, Ann, Pam, Eve register; backup and restore of the exact bytes; Windows round trip; full suite |
@@ -985,7 +1004,7 @@ this document; nothing is implemented); **Resolved, owner-decided**; **Open owne
 | M1 float sum not reproducible | §6.1 | exact sum of shortest round-trip texts of `policy[].marketValue`; `totalMarketValue` its nearest double, by equality, all states; `portfolioTotal` equal to it | group 8: 20,000 seeded books accepted; one ulp changed rejected | Resolved, owner-decided (L3-2, requirement 8) |
 | M2 `NOT_CALCULATED` list incomplete | §4.1 | closed list `LABEL_TOO_LONG`, `TOO_MANY_CLASSES`, `VALUE_TOO_LONG`; other core failures stop the run | group 6: each bound and one past it | Resolved in text |
 | M3 stale file: refused or marked | §3.4 | engine still refuses stale and future-dated files; those codes reached only by outside files | group 1: stale and future upload refused, nothing saved | Resolved in text (keeps today's stricter rule) |
-| M4 history fixtures not makeable | §10 | 2.1.0 from tags; 2.2.0 from a named unreleased commit; 2.0.0 reconstructed; compare without `contract_version`, `file`, `file_sha256` | group 4 | Resolved in text. Departure: expected reports from the A-E1R validators, not `1245955` |
+| M4 history fixtures not makeable | §10 | 2.1.0 from tags; 2.2.0 from a named unreleased commit; 2.0.0 reconstructed; compare without `contract_version`, `file`, `file_sha256` | group 4 | Resolved in text. Departure: expected reports from the 2.2 validators at `21130b4`, not `1245955` (R3-10) |
 | M5 other 2.x verdict changes | §2.1, §9 | listed differences: D2, strict versions, block in 2.x, non-finite numbers, integers too long, a required input of status `VALID` (O-2); missing or null version `UNSUPPORTED_VERSION` | groups 3, 4, 5: one case per difference, before and after | Resolved in text; item 6 added by N-B1 |
 | M6 "closed under 2.2" overstated | §9 | exact scope stated, 2.2.0 server builds before `5db99c6` and `main` included; "date basis not recorded" for every 2.x file, "date not declared" for status VALID; a required input of status `VALID` blocks; no `APPROVE` on any 2.x review; files marked `VERIFIED` by earlier builds cannot be recognised (known limit) | groups 4, 15: the undated `5db99c6` fixture in EN and FR | Resolved, owner-decided (L3-4, O-2); corrected by N-B1 |
 | M7 provenance of settings | §6.2 | one possible place per operand (table); settings have no date basis; DECLARED weaker than FILE | group 13: cap from form and YAML; a cap pointing to a CSV rejected (`POINTER`) | Resolved in text |
@@ -1041,7 +1060,7 @@ this document; nothing is implemented); **Resolved, owner-decided**; **Open owne
 | Finding | Revised section | Normative rule | Acceptance test | Status |
 | --- | --- | --- | --- | --- |
 | N-B1 owner decisions O-1 to O-3 missing; §9 contradicted O-2 | §4.2, §4.4, §5, §6.5, §9, §10, §12 to §15 | O-2: a required 2.x input of status `VALID` gives `BLOCKED_DATA_QUALITY`, exit 3, `INPUT_DATE_UNKNOWN`; O-3: `WITHHELD` is a governance state; O-1: seven phrases approved, "source re-read" limited to the local checks | group 4: the undated `5db99c6` file blocked, the same file dated, the 2.1.0 fixtures and a `main` file unchanged, bytes unchanged; text search finds none of O-1 to O-3 open | Resolved in text (revision 5) |
-| N-B2 integrity and eligibility mixed in the replay | §3.4, §8 | three results: integrity (the register's own rules on every line as written; only its `FAIL` blocks), eligibility (the approval gate on every `APPROVE`), effect (in force and counted iff both); `CONTENT` and an unparsable file need a new run; no global result hides an ineligible approval (directive C) | group 18: Eve, Ann, Pam, Eve register; one byte added to a signed review; truncated file; `APPROVE` refused in all three; group 20 (b), (c) | Resolved in text (revision 5, amended by directive C) |
+| N-B2 integrity and eligibility mixed in the replay | §3.4, §8 | three results: integrity (the register's own rules on every line as written; only its `FAIL` blocks), eligibility (the approval gate on every `APPROVE`), effect (in force and counted only if both hold, then by the register's own rules; R3-B1); `CONTENT` and an unparsable file need a new run; no global result hides an ineligible approval (directive C) | group 18: Eve, Ann, Pam, Eve register; one byte added to a signed review; truncated file; `APPROVE` refused in all three; the effect registers of R3-B1; group 20 (b), (c) | Resolved in text (revision 5, amended by directive C and R3-B1) |
 | N-B3 order of checks contradicted §2.3 and groups 9, 17 | §2.3, §8, §11 | one normative order (directive C); a fault covered by C01–C15 under that rule; stage 4 `INPUT_SET`, `BASIS_NOT_ALLOWED`, C08, then `CLEARANCE_MISMATCH`; stage 5 C01–C15 except C08; stage 8 split into 8a, 8b, 8c | groups 9 and 17: `["C08"]`, `["INPUT_SET"]`, `["C13"]`, `["WEIGHT_MISMATCH"]`, `["CROSS_CHECK"]`, `["EXPOSURE_CLASSES"]`, the same in both validators | Resolved in text (revision 5, amended by directive C) |
 | O-4 exact weight (owner choice) | §2.3, §2.8, §4.4, §7, §8, §12 | named exception to requirement 3: C10 and C12 on the exact weight; thresholds, buffer, cap and the 1e-9 margin unchanged; engine and validators in the same lot; 2.x keeps 2.2; a 2.2 correction is a separate lot not defined here; the one-way breach warning of revision 4 removed | group 20 (a): independent tests below, at and above each threshold and the margin, expected values written by hand; mutations hiding breaches; group 8 | Resolved, owner-decided (28 Dec 2026, directive C) |
 | O-5 earlier approvals (owner choice) | §3.4, §4.4, §8, §9 | kept, never rewritten or re-signed; `APPROVED_UNDER_2X`, not in force, not counted; reads "Approval recorded under contract 2.x — without effect under contract 3.0." / « Approbation enregistrée sous le contrat 2.x — sans effet sous le contrat 3.0. » with the verdict; `verify` does not fail for it alone but counts and names it | group 20 (b), (c) | Resolved, owner-decided (28 Dec 2026, directives C and D) |
@@ -1051,12 +1070,28 @@ this document; nothing is implemented); **Resolved, owner-decided**; **Open owne
 | N-m2 `pandas` parse of long limits | §6.3 | the loader converts CSV limits with a correctly rounded parse of the written text | group 12 (`66.6666666666666667` exported as `float(text)`, operand with a `text`) | Resolved in text (directive C, point 7) |
 | N-m3 label rule | §2.2, §9 | at least 1 code point; no Cc or Cf; no leading or trailing white space from an explicit set; else `TEXT_RULE`; refused at load for new runs | group 9 | Resolved in text (directive C, point 7) |
 | N-m4 2.2 baseline | header, §9, §10, §14.2 | the 2.2 baseline is `21130b4` (A-E1S); R-M10 and R-m6 settled in code | group 4 (expected reports from `21130b4`) | Resolved in text (revision 5) |
-| N-m5 one 2.x large-integer case | §9 | listed difference 7: `9007199254740993` read as `9007199254740992` in both; C07 no longer fires in Python | groups 3, 9 | Resolved in text (directive C, point 7) |
+| N-m5 one 2.x large-integer case | §9 | listed difference 7: a row floor `9007199254740993` against a policy floor `9007199254740992`: C07 no longer fires in Python (R3-7) | groups 3, 9 | Resolved in text (directive C, point 7) |
 | N-m6 three summaries omitted 2.x | §13, §14.1, group 15 | `APPROVE` only on `DATA_QUALITY_CLEARED` and never on a 2.x review | group 15 | Resolved in text (revision 5) |
 | N-m7 46 % example, two vectors, C11 | §2.2, §4.2, §4.4 | 46 % example states buffer 4; shared vectors placed in group 9; C11 removed from the list of rules reading exposure fields | groups 9, 14 | Resolved in text (directive C, point 7) |
 | N-m8 two texts for an incomplete input list | §4.4 | the approved 3.0 phrase is kept; the 2.2 screen text is listed with the existing catalogue texts | group 15 | Resolved in text (revision 5) |
 | N-m9 `completeness` pattern stricter than 2.2 | §2.3 | stated; 2.x files keep the 2.2 reading | groups 4, 9 | Resolved in text (revision 5) |
 | N-m10 a non-zero deviation worded as zero | §4.4 | a non-zero deviation is shown to its first non-zero digit, never as zero | group 15: 0.0000833 pp shown "0.00008 pp" | Resolved in text (directive C, point 7) |
+
+### 14.4 Check L-3R3 of revision 5 (`5e9cbd8`)
+
+| Finding | Revised section | Normative rule | Acceptance test | Status |
+| --- | --- | --- | --- | --- |
+| R3-B1 effect ignored later decisions and the round | §3.4, §14.3 | both results necessary, not sufficient; then the register's own rules: latest unsigned line; a later `DEFER` or `ESCALATE` cancels earlier approvals; `REJECT` closes the round; approved when approvals since the latest proposal reach the quorum | group 18: four registers and the positive case | Resolved in text |
+| R3-1 four definitions could give two code lists | §2.3, §2.8, §8, group 17 | undefined weight not judged by C10, C12; expected values in 8b and 8c from the replay and the fixed places; `WEIGHT_MISMATCH` when only an exported weight is wrong | groups 9, 17 | Resolved in text |
+| R3-2 lot 1 and O-4-dependent cases | §12 | those cases tested in lot 3 | §12 exit tests | Resolved in text |
+| R3-3 "other labels" | §2.2 | the label rule covers only the three asset-class fields named | group 9 | Resolved in text (narrow option) |
+| R3-4 rounding of displayed deviations | §4.4 | half away from zero on the exact value | group 15 | Resolved in text |
+| R3-5 eligibility code for an unreadable or unsupported version | §3.4, §8 | `APPROVED_NOT_CLEARED` on any review that is not 2.x | group 18 | Resolved in text |
+| R3-6 where `INPUT_DATE_UNKNOWN` goes for a 2.x file | §9, group 4 | the report's `failing_inputs` and `computed_status: UNDATED` in its `inputs` list | group 4 | Resolved in text |
+| R3-7 the C07 large-integer case | §9, §14.3 | a row floor `9007199254740993` against a policy floor `9007199254740992` | group 9 | Resolved in text |
+| R3-8 unknown value of `asOfBasis` or `currencyBasis` | §8 | `STRUCTURE`, stage 3 | group 9 | Resolved in text |
+| R3-9 "within" on a minimum breach; screens of group 20 (c) | group 20, §12 | "within" for cap breaches only; screen part in lot 4 | group 20 | Resolved in text |
+| R3-10 stale words | §8, §12, §14.1 | three register codes; L-3R3 named; M4 row names `21130b4` | text check | Resolved in text |
 
 ## 15. Owner points
 
