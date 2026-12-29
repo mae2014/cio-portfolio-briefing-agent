@@ -265,3 +265,18 @@ here), ACCEPTED (owner's decision only).
 - **Waiting for the owner:** the readings and gaps of sections 4 and 5 of the evidence document.
 - **Next action:** independent check of lot 1. Lot 2 has not started and needs an explicit instruction. No merge, tag or
   release.
+
+## Checkpoint: 29 December 2026 - lot 1, directive F
+
+- **Owner, directive F:** the counter-review of `3d5ee07` found lot 1 BLOCKED on one point. The owner kept `3d5ee07`
+  and asked for one corrective commit on top of it. No merge, no lot 2.
+- **Done in that commit** (`docs/CONTRACT-3.0-LOT1-EVIDENCE.md`, sections 1, 3, 4, 5 and 7): point 1 fixed (no exception on a 2.x
+  input file name that is an object or a list); points 3 and 4 applied (canonical market-value text; the values the
+  schema refuses give `STRUCTURE`); points 2 to 4 recorded as amendment A1 of the specification (section 16), the
+  accepted text left visible; point 6 documented, not fixed. IMPLEMENTED and TESTED, not REPRODUCED, not ACCEPTED.
+- **The other lot 1 implementation** (`5e4f600`) is kept as a git bundle outside the repository and on a local branch. It
+  was never pushed. Its cases that fit this version were imported with their hand-written expectations.
+- **Open for the owner** (evidence section 7): a file that starts with a byte order mark (accepted here; the text does not
+  settle it), and W04 on an `UNDATED` input (given here; section 2.3 reads as replacing it). Nothing was changed for
+  either.
+- **Next action:** the owner's review of the corrective commit. Lot 2 needs an explicit instruction.

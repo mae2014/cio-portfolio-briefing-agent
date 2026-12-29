@@ -111,6 +111,11 @@ EXC_STATUS = ("OPEN", "INVESTIGATING", "ACKNOWLEDGED", "RESOLVED", "CLOSED")
 RUN_STATUS = ("DRAFT_CREATED", "VALIDATED_ONLY", "BLOCKED_DATA_QUALITY")
 ALLOC_STATUS = ("OK", "WATCH", "BREACH")
 LIQ_STATUS = ("OK", "CONSTRAINT")
+# Directive F, point 4: values that the schema refuses and no rule C01-C15 covers are STRUCTURE in a 3.0.0 file.
+CATEGORIES = ("Allocation", "Concentration", "Liquidity", "Compliance", "Manager Oversight")
+MATERIALITIES = ("HIGH", "MEDIUM", "LOW")                 # or null
+REVIEW_STATES = ("PROPOSED",)
+INPUT_SCHEMAS = ("VALID", "INVALID")                      # INVALID stays a clearance matter (stage 4), not structure
 
 # ---------- text rules (section 2.2): code points, whole string, ASCII digits, explicit character sets ----------
 # Unicode categories Cc and Cf, written out: the two languages, and two versions of one language, carry different tables.
@@ -459,6 +464,19 @@ def _stage_structure(d: dict) -> list[Error]:
         present = "configSha256" in manifest
         errs.append(_err("UNKNOWN_KEY" if present else "STRUCTURE", "manifest.configSha256",
                          "present if and only if a pointer uses config:"))
+    for i, e in _rows(d, "exceptions"):
+        for key, allowed in (("category", CATEGORIES), ("materiality", MATERIALITIES)):
+            if isinstance(e.get(key), str) and e[key] not in allowed:
+                errs.append(_err("STRUCTURE", f"exceptions[{i}].{key}", "unknown value"))
+        if isinstance(e.get("detected"), str) and not TIMESTAMP.fullmatch(e["detected"]):
+            errs.append(_err("STRUCTURE", f"exceptions[{i}].detected", "not a UTC timestamp of the schema's form"))
+    for i, r in _rows(d, "reviewQueue"):
+        if isinstance(r.get("state"), str) and r["state"] not in REVIEW_STATES:
+            errs.append(_err("STRUCTURE", f"reviewQueue[{i}].state", "a review item is only PROPOSED in a run file"))
+    artifacts = d.get("artifacts")
+    if isinstance(artifacts, dict) and isinstance(artifacts.get("briefingSha256"), str) \
+            and not HEX64.fullmatch(artifacts["briefingSha256"]):
+        errs.append(_err("STRUCTURE", "artifacts.briefingSha256", "not a lower-case SHA-256"))
     for i, row in _rows(d, "policy"):
         _label(row.get("asset"), f"policy[{i}].asset", errs)
     for i, row in _rows(d, "concentration"):
@@ -466,6 +484,8 @@ def _stage_structure(d: dict) -> list[Error]:
     for i, row in _rows(d, "inputs"):
         if isinstance(row.get("asOfBasis"), str) and row["asOfBasis"] not in BASES:
             errs.append(_err("STRUCTURE", f"inputs[{i}].asOfBasis", "unknown value"))
+        if isinstance(row.get("schema"), str) and row["schema"] not in INPUT_SCHEMAS:
+            errs.append(_err("STRUCTURE", f"inputs[{i}].schema", "unknown value"))
         if isinstance(row.get("completeness"), str) and not COMPLETENESS.fullmatch(row["completeness"]):
             errs.append(_err("TEXT_RULE", f"inputs[{i}].completeness", "expected a percentage from 0 to 100"))
     _shape_block(d, errs)
@@ -851,8 +871,10 @@ def _stage_operands(d: dict) -> list[Error]:
             errs.append(_err("POINTER", at, "the two limits are not on the same record"))
         if a["dateBasis"] != weakest:
             errs.append(_err("DATE_BASIS", f"{at}.dateBasis", f"recomputed: {weakest}"))
-        if float(a["marketValue"]["text"]) != p["marketValue"]:
-            errs.append(_err("CROSS_CHECK", f"{at}.marketValue", "the text is not the number of the file"))
+        # Directive F, point 3: the exact canonical writing of the number, not merely a text with the same double; a
+        # hidden decimal (30000000.000000001 for 30000000) would otherwise pass while every amount uses 30,000,000.
+        if a["marketValue"]["text"] != _canonical(_x(p["marketValue"])):
+            errs.append(_err("CROSS_CHECK", f"{at}.marketValue", "the text is not the canonical writing of the number of the file"))
         low, high = a["minimumPct"], a["maximumPct"]
         if "text" in low and "text" in high and _cmp(_dec(low["text"]), _dec(high["text"])) > 0:
             errs.append(_err("LIMIT_ORDER", at, "the exact minimum is above the exact maximum"))
@@ -987,6 +1009,14 @@ def rules_2x():
     return module
 
 
+def _required_listed(d: dict) -> int:
+    """How many of the six required files the input list names, as the browser counts them (requiredListed). The 2.2
+    helper hashes each file name and stops on an object or a list there (directive F, point 1); this one compares."""
+    inputs = d.get("inputs")
+    rows = inputs if isinstance(inputs, list) else []
+    return sum(1 for f in INPUT_KINDS if any(isinstance(i, dict) and i.get("file") == f for i in rows))
+
+
 def _validate_2(d: dict, version: str) -> dict[str, Any]:
     if "economicExposure" in d:
         return _refused(REJECTED, "3", [_err("EXPOSURE_SHAPE", "economicExposure", "no 2.x engine writes this block")], version)
@@ -1005,7 +1035,7 @@ def _validate_2(d: dict, version: str) -> dict[str, Any]:
         state = BLOCKED
         inputs = [{**c, "computed_status": "UNDATED"} if c["file"] in undated else c for c in inputs]
         failing = [i["file"] for i in d["inputs"] if i["file"] in failing or i["file"] in undated]
-    listed = old.required_listed(d)
+    listed = _required_listed(d)
     notes = ["date basis not recorded"] + ([f"incomplete input list: {listed} of 6 required files listed"] if listed < 6 else [])
     policy = d.get("validationPolicy")
     return {**report, **_report(state, version, stage="3" if report["structure_errors"] else "5" if state == REJECTED else None,

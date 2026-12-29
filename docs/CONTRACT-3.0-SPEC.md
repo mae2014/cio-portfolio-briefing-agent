@@ -13,6 +13,12 @@ directives C and D (`ADDENDUM-L3-DECISIONS.md`, last two sections), which take p
 was committed in two steps (`420e66b`, then a second documentation commit for directives C and D). The owner's
 confirmation of those decisions is not acceptance of this specification (gate G1, §12). History is not rewritten.
 
+**Amendment A1 (29 December 2026, owner directive F), §16.** The text above and below is the one the owner accepted at
+gate G1 on 29 December 2026, commit `32b8c01e7977b780bdda3acdbf3f333427d9b677` (SHA-256 of this file then:
+`444c30e751bc349c38f1a63b08f4bd0674b7b14460392209daac465ca4b1c9df`), left as it was. §16 completes §2.5, §3.1, §3.4,
+§4.2, §5, §6.2, §6.3 and §8; where they differ, §16 prevails. Short pointers mark the places a reader would otherwise
+be misled.
+
 Owner standing, marked in the text:
 - **[owner-decided]**: L3-1 to L3-4 (`ADDENDUM-L3-DECISIONS.md`, outside this repository), and the nine requirements of
   the owner's directive of 27 December 2026 (same file, second section);
@@ -574,6 +580,9 @@ Text and number of a limit are the same source only when `float(text) == number`
 languages; otherwise the operand is `NOT_EXACT` (never refused: refusal would break R1). The run-W configuration
 (`45.0` and `45.0000000005`) gives NOT_EXACT.
 
+*Amendment A1 (§16.2): this equality of doubles holds for limits only; a `marketValue` text MUST be the exact canonical
+writing of the number, and a limit text above 100 whose double is 100 is `CROSS_CHECK` (§16.1, reading 1).*
+
 **The loader's number (N-m2).** Under 3.0 the loader converts every limit it reads from a CSV file (`min_pct`, `max_pct`)
 with a correctly rounded parse of the written text (Python `float()` of the trimmed text), never with `pandas`' default
 parser, which can be one unit off beyond 15 significant digits (`66.6666666666666667`). So a written limit that is a
@@ -631,7 +640,7 @@ calls the block or its operands "verified" on the strength of the hash.
 | `UNSUPPORTED_VERSION` | reject | §2.1 |
 | `UNKNOWN_BLOCK` | reject | §2.5: unknown top-level key in 3.0.0 |
 | `UNKNOWN_KEY` | reject | §2.7: unknown key below the top level, outside the exposure block; unknown finding rule |
-| `STRUCTURE` | reject | a required key missing or a wrong type, outside the exposure block; a value outside the enumeration of `asOfBasis` or `currencyBasis` (R3-8) |
+| `STRUCTURE` | reject | a required key missing or a wrong type, outside the exposure block; a value outside the enumeration of `asOfBasis` or `currencyBasis` (R3-8); amendment A1 adds the values of §16.3 |
 | `TEXT_RULE` | reject | a text breaks §2.2 (length, pattern, canonical form) |
 | `INPUT_SET` | reject | §3.1 |
 | `BASIS_NOT_ALLOWED` | reject | §3.2 basis restrictions; `asOf`/`freshness` null rules; `GENERATED` with another `asOf` than `manifest.generated` |
@@ -649,7 +658,7 @@ calls the block or its operands "verified" on the strength of the hash.
 | `EXPOSURE_ABSENT` | reject | a figure UNAVAILABLE although its limit has a `text`, or the reverse; `reason` differs from the operand's |
 | `REFUSAL_UNJUSTIFIED` | reject | §4.2: the lexeme does not give the stated `error` |
 | `LIMIT_ORDER` | reject | §4.2: two limits given as text, minimum above maximum |
-| `CROSS_CHECK` | reject | `Number(text)`, or `Number(lexeme)`, against `policy[].min`, `max`, `marketValue`, `validationPolicy.concentrationCapPct`; a lexeme not of the form of §4.2 |
+| `CROSS_CHECK` | reject | `Number(text)`, or `Number(lexeme)`, against `policy[].min`, `max`, `marketValue`, `validationPolicy.concentrationCapPct`; a lexeme not of the form of §4.2; for `marketValue`, the canonical text of the number (amendment A1, §16.2) |
 | `CURRENCY` | reject | §5 |
 | `POINTER` | reject | §6.2: any place other than the operand's own, a record outside 2 to n + 1, a record used twice, two records for one class's limits |
 | `SOURCE_MISMATCH` | reject | §6.5, file-backed mode of the Python validator only |
@@ -1108,3 +1117,57 @@ precedence. Confirming them is not acceptance of this specification (gate G1).
 | O-5 | An earlier approval is kept, without rewriting or re-signing, without effect under 3.0. Three separate results: cryptographic integrity of the register, financial eligibility of the decision, operational effect and count towards the quorum. Ineligibility is never corruption and never blocks an authorised remediation; real integrity faults still block; no global result hides an ineligible approval. Phrase approved: « Approbation enregistrée sous le contrat 2.x — sans effet sous le contrat 3.0. » / "Approval recorded under contract 2.x — without effect under contract 3.0.", with the review's verdict beside it | 28 Dec 2026 (directives C and D) | §3.4, §4.4, §8, §9, §11 (group 20 (b), (c)) |
 
 CLE-D4 (Capital Liquidity Engine output) stays open and untouched; the engine is gated.
+
+## 16. Amendment A1, 29 December 2026 (owner directive F)
+
+Source: the owner's directive F of 29 December 2026, verbatim in `ADDENDUM-L3-DECISIONS.md` (outside this repository),
+after the counter-review of lot 1 (`3d5ee07`). It completes the text accepted at gate G1 (commit `32b8c01e`, SHA-256
+`444c30e751bc349c38f1a63b08f4bd0674b7b14460392209daac465ca4b1c9df`) and changes nothing else in it. **[owner-decided,
+directive F]**
+
+### 16.1 Seven readings, decided (directive F, point 2)
+The text fixed no code for these situations; lot 1 chose the refusing reading, the same in both validators, and the owner
+accepted the seven (report of lot 1, `docs/CONTRACT-3.0-LOT1-EVIDENCE.md`, §4).
+
+| # | Situation | Code | Completes |
+| --- | --- | --- | --- |
+| 1 | A limit text above 100 whose double is 100 (`100.000000000000001`), given as `text` instead of `INVALID` | `CROSS_CHECK` | §4.2, §6.3 |
+| 2 | `manifest.configSha256` absent with a `config:` pointer; present without one | `STRUCTURE`; `UNKNOWN_KEY` | §2.7, §6.2 |
+| 3 | An omitted lexeme (`lexemeOmitted`) with another cause than `TOO_LONG` | `REFUSAL_UNJUSTIFIED` | §4.2 |
+| 4 | An empty `inputs[]` | `INPUT_SET` | §3.1, §8 |
+| 5 | JSON nested beyond 500 levels, or bytes that are not UTF-8 | `UNREADABLE` | §2.5 |
+| 6 | An undated input whose hash also fails | computed status `UNDATED`; both clearance codes (`INPUT_DATE_UNKNOWN`, `INPUT_HASH_MISMATCH`) | §3.4 |
+| 7 | `reporting.currencyList.published` not of the form `YYYY-MM-DD` | `TEXT_RULE` | §5 |
+
+### 16.2 The market-value text (directive F, point 3; 3.0.0 only)
+In a 3.0.0 file, `economicExposure.assets[].marketValue.text` MUST be the exact canonical writing (§2.2 pattern, no
+exponent, no leading or trailing zero) of the number `policy[].marketValue` of the same class, that number being the
+double the file holds (§2.5) and written as its shortest round-trip decimal (§6.1). Otherwise `CROSS_CHECK` (stage 8b).
+A text that differs only by a decimal the double cannot hold (`30000000.000000001` for `30000000`) is refused, because
+every amount is calculated from the number. A file that writes `30000000.000000001` or `3e7` in `policy[].marketValue`
+holds the double 30,000,000, whose canonical text is `30000000`. Limits keep §6.3. 2.x files are not affected.
+
+### 16.3 Values the schema refuses (directive F, point 4; 3.0.0 only)
+In a 3.0.0 file, these values give `STRUCTURE` (stage 3), as `contract/run_output.v3.schema.json` refuses them. No rule
+C01–C15 covers them (C08 reads the cutoff, `inputs[].asOf`, `manifest.generated` and `runs[].started`; C09 the
+severities and statuses of exceptions, runs and allocations; C13 the manifest and input hashes), so §8's precedence of
+C01–C15 does not apply.
+
+| Field | Allowed |
+| --- | --- |
+| `exceptions[].category` | `Allocation`, `Concentration`, `Liquidity`, `Compliance`, `Manager Oversight` |
+| `exceptions[].materiality` | `HIGH`, `MEDIUM`, `LOW`, or `null` |
+| `exceptions[].detected` | the whole text matches `[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \t\n\r\f\v]*(UTC|Z)` (form only; nothing after `UTC` or `Z`, not even a newline) |
+| `reviewQueue[].state` | `PROPOSED` only: a run file never holds a decided review item |
+| `artifacts.briefingSha256` | 64 lower-case hexadecimal characters, nothing else |
+| `inputs[].schema` | `VALID` or `INVALID`; `INVALID` stays a clearance matter (§3.4, `INPUT_SCHEMA_INVALID`), never `STRUCTURE` |
+
+A value of the wrong JSON type was already `STRUCTURE`. 2.x files keep the 2.2 reading, which accepts these values.
+
+### 16.4 Known 2.x limits (directive F, point 6)
+2.x files are read with the 2.2 rules of `21130b4`, unchanged on both sides (§9). Their Python and browser sides differ
+on a time with seconds above 59 (`C08` in Python, accepted by the browser), a severity named `toString` or `__proto__`
+(`C09` in Python, accepted by the browser), and a boolean in place of a number in an exactly replayed stress path (2.2.0
+files: read as 0 or 1 by Python, `C14` in the browser). These differences stay a documented limit; they are not
+corrected under 3.0. The lot 1 report (`CONTRACT-3.0-LOT1-EVIDENCE.md`, section 5.1) lists them, with two more not named
+in the directive.

@@ -5,6 +5,10 @@
 For each validator, every mutation of the table below removes or weakens one condition. The library of contract/cases/v3
 must then disagree with its expected results (KILLED). The first line of each table is a control: it changes nothing and
 must be SURVIVED, so that a broken test command cannot pass for a detection. Needs node. Changes nothing in the repository.
+
+The cases are those of contract/cases/v3 and the 2.x cases of contract/cases/history/cases_2x.json (directive F). The
+schema mutations (SCHEMA_MUTATIONS) change contract/run_output.v3.schema.json and are killed by the schema tests of
+contract/tests/test_contract_v3.py, which compare it with the shared cases and with both validators' tables.
 """
 
 from __future__ import annotations
@@ -26,6 +30,10 @@ from pathlib import Path
 sys.path[:0] = ["src", "contract/tests"]
 import v3_support as s
 cases = s.shared_cases()
+two_x = json.loads(Path("contract/cases/history/cases_2x.json").read_text(encoding="utf-8"))
+for c in two_x["cases"]:
+    base = json.loads((Path("contract/cases/history") / two_x["bases"][c["base"]]).read_text(encoding="utf-8"))
+    cases["2.x " + c["name"]] = {"text": s.apply(base, c["ops"]), "expect": c["expect"]}
 texts = [c["text"].encode() for c in cases.values()]
 views = s.python_views(texts) if sys.argv[1] == "py" else s.javascript_views(texts, Path(tempfile.mkdtemp()))
 bad = [n for n, v in zip(cases, views) if any(v[k] != x for k, x in cases[n]["expect"].items())]
@@ -103,7 +111,7 @@ MUTATIONS = [
     ("if records[1] != records[2]:", "if False:", "if(records[1] !== records[2])", "if(false)"),
     ("!= list(range(2, n + 2)):", "!= list(range(2, n + 2)) and False:", "if(new Set(records).size !== n || ", "if("),
     ('if a["dateBasis"] != weakest:', "if False:", "if(a.dateBasis !== weakest)", "if(false)"),
-    ('if float(a["marketValue"]["text"]) != p["marketValue"]:', "if False:", "if(Number(a.marketValue.text) !== d.policy[i].marketValue)", "if(false)"),
+    ('if a["marketValue"]["text"] != _canonical(_x(p["marketValue"])):', "if False:", "if(a.marketValue.text !== canonical(exact(d.policy[i].marketValue)))", "if(false)"),
     ('_cmp(_dec(low["text"]), _dec(high["text"])) > 0', "False", "cmp(dec(low.text), dec(high.text)) > 0", "false"),
     ("            if not justified:", "            if False:", "if(!(lexemes.every(", "if(false && !(lexemes.every("),
     ('float(operand["text"]) != number or', "", "Number(o.text) !== number || ", ""),
@@ -119,6 +127,36 @@ MUTATIONS = [
     ('if a["overlap"] is not (', 'if a["overlap"] and a["overlap"] is not (', "if(a.overlap !== overlap)", "if(a.overlap && a.overlap !== overlap)"),
     ("        if errs:\n            return _refused(REJECTED, stage, errs, VERSION)\n    if d", "        if errs and stage != '7':\n            return _refused(REJECTED, stage, errs, VERSION)\n    if d", "for(const [stage, check] of STAGES){ const errs = check(d); if(errs.length)", "for(const [stage, check] of STAGES){ const errs = check(d); if(errs.length && stage !== '7')"),
     ('if "text" not in operand and "lexeme" not in operand', 'if "text" not in operand and "lexeme" in operand', "if(!has(operand, 'text') && !has(operand, 'lexeme'))", "if(!has(operand, 'text') && has(operand, 'lexeme'))"),
+    # directive F, point 1: the 2.2 count stops on an input file name that is an object or a list (Python only)
+    ("listed = _required_listed(d)", "listed = old.required_listed(d)", None, None),
+    # directive F, point 3: the market-value text is the canonical writing of the number, not any text of the same double
+    ('if a["marketValue"]["text"] != _canonical(_x(p["marketValue"])):', 'if float(a["marketValue"]["text"]) != p["marketValue"]:', "if(a.marketValue.text !== canonical(exact(d.policy[i].marketValue)))", "if(Number(a.marketValue.text) !== d.policy[i].marketValue)"),
+    # directive F, point 4: one mutation per refused value
+    ('(("category", CATEGORIES), ("materiality", MATERIALITIES))', '(("materiality", MATERIALITIES),)', "[['category', CATEGORIES], ['materiality', MATERIALITIES]]", "[['materiality', MATERIALITIES]]"),
+    ('(("category", CATEGORIES), ("materiality", MATERIALITIES))', '(("category", CATEGORIES),)', "[['category', CATEGORIES], ['materiality', MATERIALITIES]]", "[['category', CATEGORIES]]"),
+    ('not TIMESTAMP.fullmatch(e["detected"])', "False", "!TIMESTAMP.test(e.detected)", "false"),
+    ('not TIMESTAMP.fullmatch(e["detected"])', 'not TIMESTAMP.match(e["detected"])', None, None),
+    ('r["state"] not in REVIEW_STATES', "False", "!REVIEW_STATES.includes(r.state)", "false"),
+    ('REVIEW_STATES = ("PROPOSED",)', 'REVIEW_STATES = ("PROPOSED", "APPROVED")', "REVIEW_STATES = ['PROPOSED']", "REVIEW_STATES = ['PROPOSED','APPROVED']"),
+    ('and not HEX64.fullmatch(artifacts["briefingSha256"])', "and False", "!SHA256.test(brief)", "false"),
+    ('and not HEX64.fullmatch(artifacts["briefingSha256"])', 'and not HEX64.match(artifacts["briefingSha256"])', None, None),
+    ('row["schema"] not in INPUT_SCHEMAS', "False", "!INPUT_SCHEMAS.includes(r.schema)", "false"),
+    ('INPUT_SCHEMAS = ("VALID", "INVALID")', 'INPUT_SCHEMAS = ("VALID",)', "INPUT_SCHEMAS = ['VALID','INVALID']", "INPUT_SCHEMAS = ['VALID']"),
+    ('CATEGORIES = ("Allocation",', 'CATEGORIES = ("allocation", "Allocation",', "CATEGORIES = ['Allocation',", "CATEGORIES = ['allocation','Allocation',"),
+    ('MATERIALITIES = ("HIGH", "MEDIUM", "LOW")', 'MATERIALITIES = ("HIGH", "MEDIUM", "LOW", "CRITICAL")', "MATERIALITIES = ['HIGH','MEDIUM','LOW']", "MATERIALITIES = ['HIGH','MEDIUM','LOW','CRITICAL']"),
+]
+SCHEMA = "contract/run_output.v3.schema.json"
+SCHEMA_CHECK = ["-m", "pytest", "-q", "-p", "no:cacheprovider", "-x", "contract/tests/test_contract_v3.py", "-k",
+                "schema_is_closed or one_table_in_the_schema"]
+# (schema text, its replacement); the first is a control
+SCHEMA_MUTATIONS = [
+    ('"const": "PROPOSED"', '"const": "PROPOSED"'),
+    ('"const": "PROPOSED"', '"enum": ["PROPOSED", "APPROVED"]'),
+    ('"Compliance",\n              "Manager Oversight"', '"Compliance",\n              "Other",\n              "Manager Oversight"'),
+    ('"materiality": {\n            "enum": [\n              "HIGH",', '"materiality": {\n            "enum": [\n              "CRITICAL",\n              "HIGH",'),
+    ('"^[0-9a-f]{64}(?![\\\\s\\\\S])"', '"^[0-9a-f]{64}$"'),
+    ('(UTC|Z)(?![\\\\s\\\\S])"', '(UTC|Z)$"'),
+    ('"VALID",\n              "INVALID"', '"VALID",\n              "INVALID",\n              "PARTIAL"'),
 ]
 
 
@@ -127,6 +165,8 @@ def jobs():
         yield "py", n, PY, py, py_new
         if js is not None:
             yield "js", n, JS, js, js_new
+    for n, (old, new) in enumerate(SCHEMA_MUTATIONS):
+        yield "schema", n, SCHEMA, old, new
 
 
 def run(job):
@@ -139,8 +179,11 @@ def run(job):
         text = (folder / name).read_text(encoding="utf-8")
         if old not in text:
             return kind, n, "NOT FOUND", old
-        (folder / name).write_text(text.replace(old, new, 1), encoding="utf-8")
-        done = subprocess.run([sys.executable, "-P", "-c", CHECK, kind], cwd=folder, capture_output=True, text=True, env=ENV)
+        (folder / name).write_text(text.replace(old, new, 1) if kind != "schema" else text.replace(old, new), encoding="utf-8")
+        command = [sys.executable, "-P", *SCHEMA_CHECK] if kind == "schema" else [sys.executable, "-P", "-c", CHECK, kind]
+        done = subprocess.run(command, cwd=folder, capture_output=True, text=True, env=ENV)
+        if kind == "schema":
+            return kind, n, "SURVIVED" if done.returncode == 0 else "KILLED", (done.stdout.strip().splitlines() or ["?"])[-1][:110]
         lines = done.stdout.strip().splitlines()
         why = json.loads(lines[-1])[:1] if lines and lines[-1].startswith("[") else ["crash: " + (done.stderr.strip().splitlines() or ["?"])[-1][:110]]
         return kind, n, "SURVIVED" if done.returncode == 0 else "KILLED", (why or [old.strip()[:80]])[0]
@@ -158,7 +201,7 @@ def main() -> int:
             expected = "SURVIVED" if n == 0 else "KILLED"
             bad += result != expected
             print(f"{kind} {n:3} {result:9} {'control' if n == 0 else why}{'' if result == expected else '   <-- NOT EXPECTED'}", flush=True)
-    print(f"{sum(1 for _ in jobs()) - 2} mutations and 2 controls: {'as expected' if not bad else f'{bad} not as expected'}")
+    print(f"{sum(1 for _ in jobs()) - 3} mutations and 3 controls: {'as expected' if not bad else f'{bad} not as expected'}")
     return 1 if bad else 0
 
 

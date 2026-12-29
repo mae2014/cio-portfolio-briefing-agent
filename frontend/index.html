@@ -1375,6 +1375,9 @@ const KEYS_2X = ['contractVersion','reporting','validationPolicy','policy','conc
   'manifest','runs','artifacts','liquidityStress','liquidityOpening','economicExposure'];
 const INPUT_KINDS = {'portfolio.csv':'portfolio','policy.csv':'policy','liquidity.csv':'liquidity','managers.csv':'managers','compliance.csv':'compliance','meta.json':'meta'};
 const BASES = ['FILE','DECLARED','GENERATED','NOT_DECLARED'], CURRENCY_BASES = ['SOURCE_COLUMN','DECLARED'];
+/* directive F, point 4: values the schema refuses and no rule C01-C15 covers are STRUCTURE in a 3.0.0 file */
+const CATEGORIES = ['Allocation','Concentration','Liquidity','Compliance','Manager Oversight'], MATERIALITIES = ['HIGH','MEDIUM','LOW'],
+  REVIEW_STATES = ['PROPOSED'], INPUT_SCHEMAS = ['VALID','INVALID'];   /* INVALID stays a clearance matter (stage 4) */
 const SEVERITIES = ['CRITICAL','HIGH','MEDIUM','LOW'], EXCEPTION_STATUS = ['OPEN','INVESTIGATING','ACKNOWLEDGED','RESOLVED','CLOSED'];
 const RUN_STATES = ['DRAFT_CREATED','VALIDATED_ONLY','BLOCKED_DATA_QUALITY'], BAND_STATUS = ['OK','WATCH','BREACH'], CASH_STATUS = ['OK','CONSTRAINT'];
 
@@ -1559,11 +1562,22 @@ function stageStructure(d){
   if(isText(published) && !DAY.test(published)) errs.push(fault('TEXT_RULE', 'reporting.currencyList.published', 'expected YYYY-MM-DD'));
   if(isObject(manifest) && has(manifest, 'configSha256') !== configPointer(d))
     errs.push(fault(has(manifest, 'configSha256') ? 'UNKNOWN_KEY' : 'STRUCTURE', 'manifest.configSha256', 'present if and only if a pointer uses config:'));
+  objectRows(d, 'exceptions').forEach(([i, e]) => {
+    for(const [key, allowed] of [['category', CATEGORIES], ['materiality', MATERIALITIES]])
+      if(isText(own(e, key)) && !allowed.includes(e[key])) errs.push(fault('STRUCTURE', `exceptions[${i}].${key}`, 'unknown value'));
+    if(isText(own(e, 'detected')) && !TIMESTAMP.test(e.detected)) errs.push(fault('STRUCTURE', `exceptions[${i}].detected`, "not a UTC timestamp of the schema's form"));
+  });
+  objectRows(d, 'reviewQueue').forEach(([i, r]) => {
+    if(isText(own(r, 'state')) && !REVIEW_STATES.includes(r.state)) errs.push(fault('STRUCTURE', `reviewQueue[${i}].state`, 'a review item is only PROPOSED in a run file'));
+  });
+  const brief = own(own(d, 'artifacts'), 'briefingSha256');
+  if(isText(brief) && !SHA256.test(brief)) errs.push(fault('STRUCTURE', 'artifacts.briefingSha256', 'not a lower-case SHA-256'));
   objectRows(d, 'policy').forEach(([i, r]) => label(own(r, 'asset'), `policy[${i}].asset`, errs));
   objectRows(d, 'concentration').forEach(([i, r]) => label(own(r, 'holder'), `concentration[${i}].holder`, errs));
   objectRows(d, 'inputs').forEach(([i, r]) => {
     const b = own(r, 'asOfBasis'), c = own(r, 'completeness');
     if(isText(b) && !BASES.includes(b)) errs.push(fault('STRUCTURE', `inputs[${i}].asOfBasis`, 'unknown value'));
+    if(isText(own(r, 'schema')) && !INPUT_SCHEMAS.includes(r.schema)) errs.push(fault('STRUCTURE', `inputs[${i}].schema`, 'unknown value'));
     if(isText(c) && !COMPLETENESS.test(c)) errs.push(fault('TEXT_RULE', `inputs[${i}].completeness`, 'expected a percentage from 0 to 100'));
   });
   shapeBlock(d, errs);
@@ -1785,7 +1799,8 @@ function stageOperands(d){
     used['portfolio.csv'].push(records[0]); used['policy.csv'].push(records[1]);
     if(records[1] !== records[2]) errs.push(fault('POINTER', at, 'the two limits are not on the same record'));
     if(a.dateBasis !== weakest) errs.push(fault('DATE_BASIS', `${at}.dateBasis`, `recomputed: ${weakest}`));
-    if(Number(a.marketValue.text) !== d.policy[i].marketValue) errs.push(fault('CROSS_CHECK', `${at}.marketValue`, 'the text is not the number of the file'));
+    /* directive F, point 3: the exact canonical writing of the number, not merely a text with the same double */
+    if(a.marketValue.text !== canonical(exact(d.policy[i].marketValue))) errs.push(fault('CROSS_CHECK', `${at}.marketValue`, 'the text is not the canonical writing of the number of the file'));
     if(has(low, 'text') && has(high, 'text') && cmp(dec(low.text), dec(high.text)) > 0) errs.push(fault('LIMIT_ORDER', at, 'the exact minimum is above the exact maximum'));
     if(low.error === 'LIMIT_ORDER' || high.error === 'LIMIT_ORDER'){
       const lexemes = [low, high].map(o => o.error === 'LIMIT_ORDER' && has(o, 'lexeme') ? o.lexeme : null);
@@ -1896,7 +1911,7 @@ function evaluateBytes(bytes){
   let text; try{ text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }catch(_){ return refused(UNREADABLE, '1', [fault('UNREADABLE', '$', 'not UTF-8')]); }
   return evaluateText(text);
 }
-return { VERSION, SHAPE3, FACTS, FACTS_COMMON, FACTS_OPENING, CURRENCIES, LABEL_FAULT, evaluateText, evaluateBytes, undated2 };
+return { VERSION, SHAPE3, FACTS, FACTS_COMMON, FACTS_OPENING, CURRENCIES, LABEL_FAULT, CATEGORIES, MATERIALITIES, REVIEW_STATES, INPUT_SCHEMAS, evaluateText, evaluateBytes, undated2 };
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = CONTRACT3;
 

@@ -345,3 +345,77 @@ def test_exit_codes_age_limit_and_report(tmp_path, capsys):
     assert run("5 no block: economicExposure absent")[0] == 1
     assert run("3 reading: a truncated file")[0] == 2 and v3.main([str(tmp_path / "absent.json")]) == 2
     assert not re.search(r"source.verified|decision.ready", out, re.I)
+
+
+# ---------- directive F (29 December 2026), points 3 and 4 ----------
+def schema_node(*path):
+    node = SCHEMA
+    for step in path:
+        node = node[step]
+    return node
+
+
+@needs_node
+def test_directive_f_values_are_one_table_in_the_schema_and_both_validators(tmp_path):
+    """Point 4: the schema, the Python validator and the browser accept exactly the same values of the six fields."""
+    import subprocess
+    item = lambda key: schema_node("properties", key, "items", "properties")  # noqa: E731
+    assert item("exceptions")["category"]["enum"] == list(v3.CATEGORIES)
+    assert item("exceptions")["materiality"]["enum"] == [*v3.MATERIALITIES, None]
+    assert item("reviewQueue")["state"]["const"] == "PROPOSED" and v3.REVIEW_STATES == ("PROPOSED",)
+    assert item("inputs")["schema"]["enum"] == list(v3.INPUT_SCHEMAS)
+    code = "const r = require(process.argv[1]); process.stdout.write(JSON.stringify([r.CATEGORIES, r.MATERIALITIES, r.REVIEW_STATES, r.INPUT_SCHEMAS]))"
+    got = json.loads(subprocess.run([NODE, "-e", code, str(support.RULES_JS)], capture_output=True, text=True, check=True).stdout)
+    assert got == [list(v3.CATEGORIES), list(v3.MATERIALITIES), list(v3.REVIEW_STATES), list(v3.INPUT_SCHEMAS)]
+    # The two patterns, value by value: Python's re (as jsonschema uses it), ECMA-262 (Node) and the validator's own test.
+    detected = item("exceptions")["detected"]["pattern"]
+    sha = schema_node("properties", "artifacts", "properties", "briefingSha256", "pattern")
+    times = ["2026-11-25 10:07 UTC", "2026-11-25T10:07Z", "2026-11-25 10:07:75 UTC", "2026-11-25 10:07\tUTC", "2026-11-25",
+             "2026-11-25 10:07 utc", "2026-11-25 10:07 UTC\n", "\n2026-11-25 10:07 UTC", "2026-11-25 10:07 UTC ", "x2026-11-25 10:07 UTC"]
+    hexes = ["a" * 64, "A" * 64, "a" * 63, "a" * 65, "a" * 64 + "\n", "g" * 64]
+    expected_times = [True, True, True, True, False, False, False, False, False, False]
+    expected_hexes = [True, False, False, False, False, False]
+    assert [bool(re.search(detected, t)) for t in times] == expected_times
+    assert [bool(re.search(sha, h)) for h in hexes] == expected_hexes
+    assert [bool(v3.TIMESTAMP.fullmatch(t)) for t in times] == expected_times
+    assert [bool(v3.HEX64.fullmatch(h)) for h in hexes] == expected_hexes
+    code = ("const [p, q, a, b] = JSON.parse(require('fs').readFileSync(0, 'utf8')); "
+            "process.stdout.write(JSON.stringify([a.map(t => new RegExp(p, 'u').test(t)), b.map(h => new RegExp(q, 'u').test(h))]))")
+    ecma = json.loads(subprocess.run([NODE, "-e", code], input=json.dumps([detected, sha, times, hexes]), capture_output=True,
+                                     text=True, check=True).stdout)
+    assert ecma == [expected_times, expected_hexes]
+
+
+def coherent_book(value: float, text: str | None = None) -> dict:
+    """Two classes: cash of 90,000 and one class of ``value``, large enough for the cash weight to stay below the
+    0.0000005-point bound. The total is the nearest double of the exact sum (decimal module, not the validators)."""
+    from decimal import Decimal
+    d = many_classes(2)
+    for i, current in enumerate((0.0, 100.0)):
+        d["policy"][i].update(current=current, target=current, marketValue=[90_000.0, value][i], status="WATCH",
+                              concentrationStatus=["OK", "BREACH"][i])
+        d["concentration"][i].update(observed=current, status=["within", "breach"][i])
+    d["liquidityOpening"]["cash"] = d["liquidity"][0]["projectedCash"] = 90_000.0
+    d["reporting"]["totalMarketValue"] = float(Decimal("90000") + Decimal(repr(value)))
+    d["economicExposure"] = support.block_of(d)
+    if text is not None:
+        d["economicExposure"]["assets"][1]["marketValue"]["text"] = text
+    return d
+
+
+@needs_node
+def test_correct_large_and_fractional_market_values_pass_and_hidden_decimals_do_not(tmp_path):
+    """Point 3: the market-value text is the exact canonical writing of the number of the file, else CROSS_CHECK."""
+    correct = [25000000000000.125, 98765432109876.5, 4503599627370495.5, 1e20, 1.2345678901234568e20, 9007199254740993.0]
+    texts = ["25000000000000.125", "98765432109876.5", "4503599627370495.5", "100000000000000000000",
+             "123456789012345680000", "9007199254740992"]
+    assert [support.text_of(v) for v in correct] == texts                 # written by hand above, checked by the decimal module
+    hidden = [("25000000000000.1250000001", 25000000000000.125),          # a decimal the double cannot hold, in the text
+              ("100000000000000000000.1", 1e20),
+              ("9007199254740993", 9007199254740993.0),                   # the integer the file wrote, not the double it is
+              ("25000000000000", 25000000000000.125),                     # the text hides the number's decimal
+              ("98765432109876", 98765432109876.5)]
+    files = [coherent_book(v) for v in correct] + [coherent_book(v, t) for t, v in hidden]
+    views = both([raw(d) for d in files], tmp_path)
+    assert [(v["state"], v["codes"]) for v in views[:len(correct)]] == [("DATA_QUALITY_CLEARED", [])] * len(correct)
+    assert [(v["state"], v["stage"], v["codes"]) for v in views[len(correct):]] == [("REJECTED", "8b", ["CROSS_CHECK"])] * len(hidden)

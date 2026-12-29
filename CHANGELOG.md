@@ -27,6 +27,14 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   They also read 2.x files by their own, unchanged rules, except the differences listed in the specification: strict
   versions, `NaN` refused, a required input never dated blocks the review. `make run` and `make validate` use it. The
   engine still writes 2.2.0, and the page checks a 3.0.0 file without displaying it.
+- Contract 3.0.0, lot 1, corrective commit under owner directive F (29 December 2026), on top of `3d5ee07`:
+  - the 3.0 reader no longer raises on a 2.x input whose file name is an object or a list; both sides give `STRUCTURE`;
+  - in a 3.0.0 file, a market-value text must be the exact canonical writing of the number (`CROSS_CHECK`);
+  - in a 3.0.0 file, the values the schema refuses in exceptions, review items, the briefing hash and the input schema
+    give `STRUCTURE`, the same in the schema, Python and the browser;
+  - the specification gets a dated amendment A1 (section 16); the accepted text is left visible;
+  - 243 more shared cases, a wider mutation check, and the known 2.x differences documented, not fixed.
+  IMPLEMENTED and TESTED; not ACCEPTED.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
   decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive
