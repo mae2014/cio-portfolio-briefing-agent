@@ -41,6 +41,18 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   mark is accepted and two are refused, in every version; W04 is still emitted when an undated 3.0.0 input declares a
   status other than `UNDATED`, without changing the verdict; 2.x files keep the 2.2 rules (no W04 on a `VALID` input
   made undated by O-2). No validator changed: 8 shared 3.0.0 cases and 5 2.x cases pin this behaviour on both sides.
+- Contract 3.0.0, lot 2, approval gate (spec section 3.4, owner directive G):
+  - `APPROVE` is recorded only on a saved review that the installed 3.0 validator clears as a 3.0.0 file, never on a
+    2.x review. Otherwise it is refused with `REVIEW_NOT_CLEARED` and nothing is written. One function
+    (`cio_agent.approval.gate`) is called by every unsigned writer under the register's lock, just before writing.
+  - `DEFER`, `REJECT` and `ESCALATE` stay open, except on a run file that cannot be parsed (`RUN_FILE_UNREADABLE`,
+    proposed code).
+  - `cio-control verify`, start-up, `backup`, `restore`, `/api/integrity` and the decisions route report integrity,
+    eligibility (`APPROVED_NOT_CLEARED`, `APPROVED_UNDER_2X`) and effect separately. They name every approval without
+    effect and end with their count. `verify` fails on an integrity failure or on `APPROVED_NOT_CLEARED`.
+  - Because the engine writes 2.2.0 until lot 3, no approval can be recorded from the page until lots 3 and 4 (as
+    the spec says). Page tests use REJECT until lot 4.
+  IMPLEMENTED and TESTED; not ACCEPTED.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
   decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive

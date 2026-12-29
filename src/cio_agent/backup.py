@@ -199,7 +199,8 @@ def restore(archive: Path, workspace: Path, force: bool = False, now: datetime |
         if kept is not None and not any(kept.iterdir()):
             kept.rmdir()
             kept = None
-        return {"workspace": workspace, "files": len(entries), "reviews": state["reviews"], "keptAside": kept}
+        return {"workspace": workspace, "files": len(entries), "reviews": state["reviews"], "keptAside": kept,
+                "ineligible": state["ineligible"]}
     finally:
         if temp.exists():
             shutil.rmtree(temp, ignore_errors=True)

@@ -13,6 +13,8 @@ from declared_dates import declared
 
 from cio_agent.server import CSV_FILES, MAX_DECISION_BYTES, RequestError, make_server, run_engine, save_review
 
+CLEARED_RUN = Path(__file__).resolve().parents[1] / "contract" / "cases" / "approval" / "cleared-3.0.0.json"
+
 SAMPLE = Path(__file__).resolve().parents[1] / "data" / "sample"
 SETTINGS = {
     "institution": "Test Office", "reporting_period_start": "2026-11-09", "reporting_period_end": "2026-11-13",
@@ -45,7 +47,23 @@ def review(tmp_path):
     srv.server_close()
 
 
-def test_empty_then_recorded_then_corrected(review):
+@pytest.fixture()
+def cleared(tmp_path):
+    """Contract 3.0, lot 2: a saved cleared 3.0.0 review (the engine writes 2.2.0 until lot 3, where APPROVE is refused).
+    Same shape as ``review``: port, route, folder, {"run": run}, None."""
+    run = json.loads(CLEARED_RUN.read_text(encoding="utf-8"))
+    folder = tmp_path / "ws" / "reviews" / run["reporting"]["runId"]
+    folder.mkdir(parents=True)
+    (folder / "run_output.json").write_bytes(CLEARED_RUN.read_bytes())
+    srv = make_server(0, tmp_path / "ws")
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv.server_address[1], f"/api/reviews/{folder.name}/decisions", folder, {"run": run}, None
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_empty_then_recorded_then_corrected(cleared):
+    review = cleared
     port, path, folder, run, _ = review
     status, body = call(port, "GET", path)
     total = len(run["run"]["reviewQueue"])
@@ -67,8 +85,12 @@ def test_engine_output_is_never_modified(review):
 
     before = digest()
     assert {"run_output.json", "briefing.md"} <= set(before)
-    for d in ("APPROVE", "REJECT", "DEFER", "ESCALATE"):
+    # Lot 2: the engine writes 2.2.0 until lot 3, so APPROVE is refused here (REVIEW_NOT_CLEARED). Lot 3: APPROVE on a
+    # cleared engine review must give 201 again (hand-over note).
+    for d in ("REJECT", "DEFER", "ESCALATE"):
         assert call(port, "POST", path, {**OK, "decision": d, "comment": "x"})[0] == 201
+    status, body = call(port, "POST", path, {**OK, "decision": "APPROVE", "comment": "x"})
+    assert (status, body["code"]) == (409, "REVIEW_NOT_CLEARED")
     assert digest() == before
 
 
@@ -87,8 +109,8 @@ def test_foreign_requests_are_refused(review, method, headers):
     assert not (folder / "decisions.jsonl").exists()
 
 
-def test_same_origin_is_accepted(review):
-    port, path, *_ = review
+def test_same_origin_is_accepted(cleared):
+    port, path, *_ = cleared
     assert call(port, "POST", path, OK, {"Origin": f"http://127.0.0.1:{port}"})[0] == 201
 
 
@@ -114,8 +136,8 @@ def test_content_type_is_required(review):
     assert call(review[0], "POST", review[1], OK, {"Content-Type": "text/plain"})[0] == 415
 
 
-def test_alteration_is_reported_and_blocks_recording(review):
-    port, path, folder, _, _ = review
+def test_alteration_is_reported_and_blocks_recording(cleared):
+    port, path, folder, _, _ = cleared
     for item in ("RE-01", "RE-02"):
         assert call(port, "POST", path, {**OK, "item": item})[0] == 201
     log = folder / "decisions.jsonl"
@@ -128,8 +150,8 @@ def test_alteration_is_reported_and_blocks_recording(review):
     assert log.read_bytes() == altered
 
 
-def test_expected_head_detects_truncation(review):
-    port, path, folder, _, _ = review
+def test_expected_head_detects_truncation(cleared):
+    port, path, folder, _, _ = cleared
     call(port, "POST", path, OK)
     head = call(port, "POST", path, OK)[1]["chain"]["head"]
     log = folder / "decisions.jsonl"
@@ -148,10 +170,10 @@ def test_no_edit_or_delete_method(review, method):
 
 
 @pytest.mark.parametrize("journal", ["controls", "analyst_calls"])
-def test_a_corrupted_journal_the_decision_would_anchor_answers_409_and_records_nothing(review, journal):
+def test_a_corrupted_journal_the_decision_would_anchor_answers_409_and_records_nothing(cleared, journal):
     """AUD-020: JournalError (a ChainError, not a ValueError) reaches its own 409 handler through the real API, and the
     decision register is left byte for byte as it was."""
-    port, path, folder, _, _ = review
+    port, path, folder, _, _ = cleared
     assert call(port, "POST", path, OK)[0] == 201
     register = (folder / "decisions.jsonl").read_bytes()
     target = folder / "controls.jsonl" if journal == "controls" else folder.parent.parent / "analyst_calls.jsonl"
@@ -162,3 +184,13 @@ def test_a_corrupted_journal_the_decision_would_anchor_answers_409_and_records_n
     assert (folder / "decisions.jsonl").read_bytes() == register
     status, body = call(port, "GET", path)
     assert status == 200 and len(body["decisions"]) == 1 and body["chain"]["ok"]
+
+
+def test_defer_then_approve_on_a_cleared_review_supersedes_and_is_in_force(cleared):
+    """Lot 2 condition (b): the DEFER -> APPROVE correction, at API level, while no page test can approve (lot 4)."""
+    port, path, *_ = cleared
+    assert call(port, "POST", path, {**OK, "decision": "DEFER", "comment": "Wait"})[0] == 201
+    status, body = call(port, "POST", path, OK)
+    assert status == 201 and body["record"]["supersedes"] == 1 and body["current"] == {"RE-01": 2}
+    assert body["effect"]["inForce"]["RE-01"] == {"line": 2, "decision": "APPROVE"} and body["effect"]["approved"] == ["RE-01"]
+    assert body["eligibility"]["ineligible"] == []

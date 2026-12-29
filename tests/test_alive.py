@@ -238,8 +238,9 @@ def test_a_refused_run_ends_the_drawing_and_says_why(empty, monkeypatch):
 
 def record(page):
     page.click('[data-dec-toggle="RE-01"]')
-    page.select_option("[data-dec-form='RE-01'] [name=decision]", "APPROVE")
+    page.select_option("[data-dec-form='RE-01'] [name=decision]", "REJECT")  # lot 2: REJECT until lot 4 (no 3.0.0 review on the page); back to APPROVE in lot 4
     page.fill("[data-dec-form='RE-01'] [name=author]", "Ada")
+    page.fill("[data-dec-form='RE-01'] [name=comment]", "Synthetic comment")
     page.click("[data-dec-form='RE-01'] [type=submit]")
     page.wait_for_selector("[data-dec-seq]")
 
@@ -376,8 +377,9 @@ def test_recording_keeps_the_frame_still_and_shows_the_block(start):  # noqa: F8
     item = page.evaluate("DB.reviewQueue[0].id")
     page.evaluate("id => document.querySelector(`[data-dec-toggle='${id}']`).click()", item)
     form = f"[data-dec-form='{item}']"
-    page.select_option(f"{form} [name=decision]", "APPROVE")
+    page.select_option(f"{form} [name=decision]", "REJECT")  # lot 2: REJECT until lot 4 (no 3.0.0 review on the page); back to APPROVE in lot 4
     page.fill(f"{form} [name=author]", "Chair")
+    page.fill(f"{form} [name=comment]", "Synthetic comment")
     page.click(f"{form} [type=submit]")
     page.wait_for_selector("[data-dec-seq='1']")
     page.wait_for_timeout(1500)

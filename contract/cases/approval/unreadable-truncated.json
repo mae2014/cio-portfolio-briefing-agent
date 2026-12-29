@@ -1,0 +1,420 @@
+{
+ "contractVersion": "3.0.0",
+ "reporting": {
+  "institution": "Illustrative Investment Office (synthetic)",
+  "period": "2026-11-09 to 2026-11-13",
+  "asOf": "2026-11-13",
+  "cutoff": "2026-11-13 14:00 UTC",
+  "cutoffLocal": "2026-11-13T17:00:00+03:00",
+  "committeeDate": "2026-11-17",
+  "currency": "USD",
+  "engineVersion": "cio-portfolio-briefing-agent v0.2.1",
+  "runId": "20261125T100719Z-3e10da74a686",
+  "datasetId": "DEMO-WEEK-2026-11-13",
+  "datasetType": "synthetic_demo",
+  "policyVersion": "DEMO-IPS-001",
+  "sourceVerifiedClaim": false,
+  "totalMarketValue": 120000000.0,
+  "currencyBasis": "DECLARED",
+  "currencyList": {
+   "published": "2026-09-17",
+   "amendment": "180"
+  }
+ },
+ "validationPolicy": {
+  "freshnessMaxH": 168,
+  "freshnessSource": "config monitoring.max_valuation_age_days",
+  "allocationWatchBufferPp": 1.0,
+  "liquidityFloor": 5000000.0,
+  "concentrationCapPct": 45.0,
+  "engineChecks": [
+   "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
+   "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
+   "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
+   "Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)",
+   "CSV: required columns present, files not empty, typed Pydantic row models",
+   "Numbers finite; market values, policy weights and flows non-negative",
+   "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",
+   "Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100",
+   "Valuation dates not future-dated and not older than max_valuation_age_days",
+   "Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"
+  ]
+ },
+ "policy": [
+  {
+   "asset": "Private Equity",
+   "target": 20.0,
+   "current": 25.0,
+   "min": 10.0,
+   "max": 22.0,
+   "drift": 5.0,
+   "status": "BREACH",
+   "concentrationStatus": "OK",
+   "marketValue": 30000000.0
+  },
+  {
+   "asset": "Fixed Income",
+   "target": 25.0,
+   "current": 20.0,
+   "min": 20.0,
+   "max": 30.0,
+   "drift": -5.0,
+   "status": "WATCH",
+   "concentrationStatus": "OK",
+   "marketValue": 24000000.0
+  },
+  {
+   "asset": "Public Equity",
+   "target": 40.0,
+   "current": 40.0,
+   "min": 35.0,
+   "max": 45.0,
+   "drift": 0.0,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 48000000.0
+  },
+  {
+   "asset": "Real Assets",
+   "target": 10.0,
+   "current": 10.0,
+   "min": 5.0,
+   "max": 15.0,
+   "drift": 0.0,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 12000000.0
+  },
+  {
+   "asset": "Cash",
+   "target": 5.0,
+   "current": 5.0,
+   "min": 3.0,
+   "max": 10.0,
+   "drift": 0.0,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 6000000.0
+  }
+ ],
+ "concentration": [
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 25.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Private Equity"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 20.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Fixed Income"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 40.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Public Equity"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 10.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Real Assets"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 5.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Cash"
+  }
+ ],
+ "liquidity": [
+  {
+   "period": "2026-11-17",
+   "inflows": 200000.0,
+   "outflows": 4000000.0,
+   "netFlow": -3800000.0,
+   "projectedCash": 2200000.0,
+   "floor": 5000000.0,
+   "status": "CONSTRAINT",
+   "note": "Expected capital call"
+  },
+  {
+   "period": "2026-12-01",
+   "inflows": 1000000.0,
+   "outflows": 500000.0,
+   "netFlow": 500000.0,
+   "projectedCash": 2700000.0,
+   "floor": 5000000.0,
+   "status": "CONSTRAINT",
+   "note": "Projected distribution and fees"
+  }
+ ],
+ "liquidityOpening": {
+  "asOf": "2026-11-13",
+  "cash": 6000000.0,
+  "floor": 5000000.0,
+  "status": "OK",
+  "shortfall": 0.0,
+  "assetClass": "Cash"
+ },
+ "liquidityStress": [
+  {
+   "name": "Capital calls +50%",
+   "description": "Every expected outflow is 50% larger than forecast.",
+   "outflowMultiplier": 1.5,
+   "inflowHaircutPct": 0.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 200000.0,
+     "outflows": 6000000.0,
+     "netFlow": -5800000.0,
+     "projectedCash": 200000.0,
+     "status": "CONSTRAINT"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 1000000.0,
+     "outflows": 750000.0,
+     "netFlow": 250000.0,
+     "projectedCash": 450000.0,
+     "status": "CONSTRAINT"
+    }
+   ],
+   "lowestCash": 200000.0,
+   "lowestPeriod": "2026-11-17",
+   "firstBreach": "2026-11-17",
+   "fundingGap": 4800000.0
+  },
+  {
+   "name": "Distributions withheld",
+   "description": "No expected inflow arrives within the horizon.",
+   "outflowMultiplier": 1.0,
+   "inflowHaircutPct": 100.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 0.0,
+     "outflows": 4000000.0,
+     "netFlow": -4000000.0,
+     "projectedCash": 2000000.0,
+     "status": "CONSTRAINT"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 0.0,
+     "outflows": 500000.0,
+     "netFlow": -500000.0,
+     "projectedCash": 1500000.0,
+     "status": "CONSTRAINT"
+    }
+   ],
+   "lowestCash": 1500000.0,
+   "lowestPeriod": "2026-12-01",
+   "firstBreach": "2026-11-17",
+   "fundingGap": 3500000.0
+  },
+  {
+   "name": "Combined",
+   "description": "Both shocks at once.",
+   "outflowMultiplier": 1.5,
+   "inflowHaircutPct": 100.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 0.0,
+     "outflows": 6000000.0,
+     "netFlow": -6000000.0,
+     "projectedCash": 0.0,
+     "status": "CONSTRAINT"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 0.0,
+     "outflows": 750000.0,
+     "netFlow": -750000.0,
+     "projectedCash": -750000.0,
+     "status": "CONSTRAINT"
+    }
+   ],
+   "lowestCash": -750000.0,
+   "lowestPeriod": "2026-12-01",
+   "firstBreach": "2026-11-17",
+   "fundingGap": 5750000.0
+  }
+ ],
+ "exceptions": [
+  {
+   "id": "ALLOC-PRIVATE-EQUITY",
+   "title": "Private Equity allocation outside permitted range",
+   "category": "Allocation",
+   "severity": null,
+   "materiality": null,
+   "owner": "Investment Committee",
+   "rule": "allocation_band",
+   "ruleRef": "BREACH: current weight outside [min_pct, max_pct] (docs/data-contract.md)",
+   "observed": "25.00%",
+   "permitted": "10.00% – 22.00%",
+   "deviation": "3.00 pp above max 22.00% · +5.00 pp vs target 20.00%",
+   "source": "portfolio.csv / policy.csv",
+   "risk": "25.00% against 10.00–22.00% range",
+   "action": "Assess options. The system does not authorise any trade.",
+   "timeline": {
+    "detected": "2026-11-25 10:07 UTC",
+    "reviewDue": "2026-11-17"
+   },
+   "facts": {
+    "evaluated_by": "cio_agent.rules.allocations",
+    "input_rows": "asset_class = Private Equity",
+    "weight_pct": 25.0,
+    "min_pct": 10.0,
+    "max_pct": 22.0,
+    "target_pct": 20.0,
+    "drift_pp": 5.0,
+    "run": "20261125T100719Z-3e10da74a686"
+   },
+   "status": "OPEN",
+   "detected": "2026-11-25 10:07 UTC",
+   "trail": [
+    {
+     "state": "DETECTED",
+     "ts": "2026-11-25 10:07 UTC",
+     "note": "Evaluated by cio_agent.rules.allocations in run 20261125T100719Z-3e10da74a686."
+    }
+   ]
+  },
+  {
+   "id": "LIQ-2026-11-17",
+   "title": "Projected cash below floor on 2026-11-17",
+   "category": "Liquidity",
+   "severity": null,
+   "materiality": null,
+   "owner": "Treasury / CIO",
+   "rule": "liquidity_floor",
+   "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+   "observed": "2,200,000 USD",
+   "permitted": "≥ 5,000,000 USD",
+   "deviation": "-2,800,000 USD vs floor",
+   "source": "liquidity.csv / portfolio.csv",
+   "risk": "Projected cash 2,200,000 USD below floor 5,000,000 USD",
+   "action": "Validate forecast and develop funding options; no movement instructed",
+   "timeline": {
+    "detected": "2026-11-25 10:07 UTC",
+    "reviewDue": "2026-11-17"
+   },
+   "facts": {
+    "evaluated_by": "cio_agent.rules.liquidity_outlook",
+    "input_rows": "period = 2026-11-17",
+    "projected_cash": 2200000.0,
+    "floor": 5000000.0,
+    "net_flow": -3800000.0,
+    "run": "20261125T100719Z-3e10da74a686"
+   },
+   "status": "OPEN",
+   "detected": "2026-11-25 10:07 UTC",
+   "trail": [
+    {
+     "state": "DETECTED",
+     "ts": "2026-11-25 10:07 UTC",
+     "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T100719Z-3e10da74a686."
+    }
+   ]
+  },
+  {
+   "id": "LIQ-2026-12-01",
+   "title": "Projected cash below floor on 2026-12-01",
+   "category": "Liquidity",
+   "severity": null,
+   "materiality": null,
+   "owner": "Treasury / CIO",
+   "rule": "liquidity_floor",
+   "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+   "observed": "2,700,000 USD",
+   "permitted": "≥ 5,000,000 USD",
+   "deviation": "-2,300,000 USD vs floor",
+   "source": "liquidity.csv / portfolio.csv",
+   "risk": "Projected cash 2,700,000 USD below floor 5,000,000 USD",
+   "action": null,
+   "timeline": {
+    "detected": "2026-11-25 10:07 UTC",
+    "reviewDue": null
+   },
+   "facts": {
+    "evaluated_by": "cio_agent.rules.liquidity_outlook",
+    "input_rows": "period = 2026-12-01",
+    "projected_cash": 2700000.0,
+    "floor": 5000000.0,
+    "net_flow": 500000.0,
+    "run": "20261125T100719Z-3e10da74a686"
+   },
+   "status": "OPEN",
+   "detected": "2026-11-25 10:07 UTC",
+   "trail": [
+    {
+     "state": "DETECTED",
+     "ts": "2026-11-25 10:07 UTC",
+     "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261125T100719Z-3e10da74a686."
+    }
+   ]
+  },
+  {
+   "id": "CMP-002",
+   "title": "Unreconciled fee invoice",
+   "category": "Compliance",
+   "severity": "HIGH",
+   "materiality": "HIGH",
+   "owner": "Finance",
+   "rule": "compliance_register",
+   "ruleRef": "Source register entry invoice-002 (Fees)",
+   "observed": "Review pending",
+   "permitted": "Invoice approved before payment",
+   "deviation": "—",
+   "source": "compliance.csv",
+   "risk": "Unreconciled fee invoice",
+   "action": "Review and assign remediation; no automatic waiver",
+   "timeline": {
+    "detected": "2026-11-25 10:07 UTC",
+    "reviewDue": "2026-11-17"
+   },
+   "facts": {
+    "evaluated_by": "cio_agent.rules.open_exceptions",
+    "input_rows": "exception_id = CMP-002",
+    "category": "Fees",
+    "source_ref": "invoice-002",
+    "materiality_provided": "High",
+    "run": "20261125T100719Z-3e10da74a686"
+   },
+   "status": "OPEN",
+   "detected": "2026-11-25 10:07 UTC",
+   "trail": [
+    {
+     "state": "DETECTED",
+     "ts": "2026-11-25 10:07 UTC",
+     "note": "Evaluated by cio_agent.rules.open_exceptions in run 20261125T100719Z-3e10da74a686."
+    }
+   ]
+  },
+  {
+   "id": "CMP-001",
+   "title": "Delayed manager reporting",
+   "category": "Compliance",
+   "severity": "MEDIUM",
+   "materiality": "MEDIUM",
+   "owner": "Compliance",
+   "rule": "compliance_register",
+   "ruleRef": "Source register entry m

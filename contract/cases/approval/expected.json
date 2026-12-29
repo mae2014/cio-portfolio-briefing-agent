@@ -1,0 +1,50 @@
+{
+ "cleared-3.0.0.json": {
+  "state": "DATA_QUALITY_CLEARED",
+  "codes": []
+ },
+ "blocked-3.0.0.json": {
+  "state": "BLOCKED_DATA_QUALITY",
+  "codes": []
+ },
+ "rejected-c07-3.0.0.json": {
+  "state": "REJECTED",
+  "codes": [
+   "C07"
+  ]
+ },
+ "rejected-input-set-3.0.0.json": {
+  "state": "REJECTED",
+  "codes": [
+   "INPUT_SET"
+  ]
+ },
+ "unreadable-truncated.json": {
+  "state": "UNREADABLE",
+  "codes": [
+   "UNREADABLE"
+  ]
+ },
+ "unreadable-nan.json": {
+  "state": "UNREADABLE",
+  "codes": [
+   "UNREADABLE"
+  ]
+ },
+ "unsupported-2.3.0.json": {
+  "state": "REJECTED",
+  "codes": [
+   "UNSUPPORTED_VERSION"
+  ]
+ },
+ "rejected-2.2.0.json": {
+  "state": "REJECTED",
+  "codes": [
+   "C09"
+  ]
+ },
+ "cleared-2.2.0.json": {
+  "state": "DATA_QUALITY_CLEARED",
+  "codes": []
+ }
+}

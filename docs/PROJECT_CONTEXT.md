@@ -288,4 +288,11 @@ here), ACCEPTED (owner's decision only).
   refused; W04 still emitted on an undated 3.0.0 input that declares a status other than `UNDATED`. For 2.x files, no
   W04 on a `VALID` input made undated by O-2, as today (the coordinating session's reading, not owner-decided). No
   validator changed; shared cases pin both. Lots 2 and 3 are authorised, in two commits; no merge, tag, release or lot 4.
-- **Next action:** lot 2 (approval gate), then lot 3.
+- **Lot 2, approval gate (spec section 3.4):** `cio_agent.approval`, called by every unsigned writer under the
+  register's lock; the three results (integrity, eligibility, effect) are reported by `verify`, start-up, `backup`,
+  `restore`, `/api/integrity` and the decisions route. IMPLEMENTED and TESTED, not ACCEPTED. Proposed codes for the
+  owner: `RUN_FILE_UNREADABLE`, `VERDICT_NOT_COMPUTED`. Known limit until lot 4: the page still shows an old APPROVE on
+  a 2.x review as "in force". Hand-over: `test_engine_output_is_never_modified` returns to APPROVE 201 in lot 3; six
+  page tests return to APPROVE in lot 4.
+- **Next action:** lot 3 (loader, engine, exporter; option A for the page: 3.0.0 refused on every path, bundle frozen
+  at 2.2.0 until lot 4).

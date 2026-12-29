@@ -100,8 +100,9 @@ def test_main_screens_show_no_technical_identifier(start, route):
 def test_every_finding_every_decision_panel_the_analyst_the_guide_and_the_search_are_plain(start):
     page = start()
     page.click('[data-dec-toggle="RE-01"]')
-    page.select_option("[data-dec-form='RE-01'] [name=decision]", "APPROVE")
+    page.select_option("[data-dec-form='RE-01'] [name=decision]", "REJECT")  # lot 2: REJECT until lot 4 (no 3.0.0 review on the page); back to APPROVE in lot 4
     page.fill("[data-dec-form='RE-01'] [name=author]", "Ada")
+    page.fill("[data-dec-form='RE-01'] [name=comment]", "Synthetic comment")
     page.click("[data-dec-form='RE-01'] [type=submit]")
     page.wait_for_selector("[data-dec-seq='1']")
     page.wait_for_timeout(200)
@@ -213,8 +214,9 @@ def test_how_it_works_is_in_the_help_menu(start):
 def test_fingerprint_of_the_decision_register_is_in_details(start):
     page = start()
     page.click('[data-dec-toggle="RE-01"]')
-    page.select_option("[data-dec-form='RE-01'] [name=decision]", "APPROVE")
+    page.select_option("[data-dec-form='RE-01'] [name=decision]", "REJECT")  # lot 2: REJECT until lot 4 (no 3.0.0 review on the page); back to APPROVE in lot 4
     page.fill("[data-dec-form='RE-01'] [name=author]", "Ada")
+    page.fill("[data-dec-form='RE-01'] [name=comment]", "Synthetic comment")
     page.click("[data-dec-form='RE-01'] [type=submit]")
     page.wait_for_selector("[data-dec-seq='1']")
     page.click("#details-btn")

@@ -37,10 +37,20 @@ import yaml
 
 from . import __version__, errorlog
 from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
+from .approval import register_state
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
-from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
+from .decisions import (
+    ChainError,
+    DecisionError,
+    JournalError,
+    ReviewNotCleared,
+    RunFileUnreadable,
+    append_decision,
+    parse_request,
+    verify_chain,
+)
 from .formats import LANGUAGES
 from .integrity import check_workspace
 from .loader import WRITTEN_NUMBER, InputError, exact_money
@@ -363,8 +373,11 @@ def review_items(workspace: Path, run_id: str) -> tuple[Path, list[str]] | None:
 def decisions_body(folder: Path, items: list[str], expected_head: str | None = None) -> dict:
     state = verify_chain(folder, set(items), expected_head)
     current = {r["item"]: r["seq"] for r in state["records"]} if state["ok"] else {}
+    three = register_state(folder, state)     # spec 3.4: eligibility and effect, beside the register's own state
     return {"ok": True, "decisions": state["records"], "current": current, "decided": len(current), "total": len(items),
-            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state)}
+            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state),
+            "eligibility": {"verdict": three["verdict"], "version": three["version"], "ineligible": three["ineligible"]},
+            "effect": {"inForce": three["in_force"], "approved": three["approved"]}}
 
 
 def analyst_body(workspace: Path, provider: Provider | None) -> dict:
@@ -507,6 +520,8 @@ class Handler(BaseHTTPRequestHandler):
             status, body = HTTPStatus.CREATED, {**decisions_body(folder, items), "record": record}
         except DecisionError as exc:
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
+        except (ReviewNotCleared, RunFileUnreadable) as exc:
+            status, body = HTTPStatus.CONFLICT, {"ok": False, "code": exc.code, "error": str(exc)}
         except (ValueError, RecursionError):
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Not valid JSON"}
         except JournalError as exc:
@@ -646,9 +661,15 @@ def review_name(review: dict | None) -> str:
     return " · ".join(x for x in (review.get("institution"), review.get("period")) if x) + f" ({review['id']})" if review.get("institution") else review["id"]
 
 
+UNDER_2X = "Approval recorded under contract 2.x — without effect under contract 3.0."   # approved wording, spec section 3.4
+
+
 def print_integrity(state: dict, out=None) -> None:
     out = out or sys.stdout
-    if state["ok"]:
+    ineligible = state.get("ineligible", [])
+    if state["ok"] and ineligible:   # integrity alone; never "Verified" while an approval has no effect (spec 3.4, 20 (c))
+        print(f"Integrity: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
+    elif state["ok"]:
         print(f"Verified: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
     else:
         print(f"VERIFICATION FAILED: {len(state['problems'])} journal(s) altered. The other reviews can be read as usual.", file=out)
@@ -661,6 +682,19 @@ def print_integrity(state: dict, out=None) -> None:
             print(f"Receipt {r['review']['id']}={r['fingerprint']}: matches the register after entry {r['entry']} ({since}).", file=out)
         else:
             print(f"Receipt {r['review']['id']}={r['fingerprint']}: DOES NOT MATCH. {r['error']}", file=out)
+    print_ineligible(ineligible, out)
+
+
+def print_ineligible(ineligible: list[dict], out=None) -> None:
+    """Each approval without effect (line, item, code, verdict), then their count as the last line (spec section 3.4)."""
+    out = out or sys.stdout
+    if ineligible:
+        for i in ineligible:
+            why = f" {UNDER_2X} ({i['verdict']})" if i["code"] == "APPROVED_UNDER_2X" else f" ({i['verdict']})"
+            print(f"  - {review_name(i['review'])}: decisions.jsonl, line {i['line']}, item {i['item']}: {i['code']}.{why}", file=out)
+        counts = {c: sum(i["code"] == c for i in ineligible) for c in ("APPROVED_NOT_CLEARED", "APPROVED_UNDER_2X")}
+        print(f"Approvals without effect: {len(ineligible)} ({counts['APPROVED_NOT_CLEARED']} APPROVED_NOT_CLEARED, "
+              f"{counts['APPROVED_UNDER_2X']} APPROVED_UNDER_2X), listed above.", file=out)
 
 
 def _serve(args) -> int:
@@ -726,7 +760,7 @@ def main(argv: list[str] | None = None) -> int:
         state = check_workspace(args.workspace, expect)
         print(f"Workspace: {Path(args.workspace).resolve()}")
         print_integrity(state)
-        return 0 if state["ok"] else 1
+        return 0 if state.get("verify_ok", state["ok"]) else 1
     try:
         if args.command == "backup":
             state = check_workspace(args.workspace)
@@ -737,6 +771,7 @@ def main(argv: list[str] | None = None) -> int:
                 print_integrity(state, sys.stderr)
                 print("This archive keeps the workspace as it is; it will be refused at restore until the altered journal is dealt with.", file=sys.stderr)
                 return 1
+            print_ineligible(state["ineligible"])
             return 0
         result = restore(args.archive, args.workspace, force=args.force, expect=expect)
     except BackupError as exc:
@@ -746,6 +781,7 @@ def main(argv: list[str] | None = None) -> int:
           + (f", {len(expect)} receipt(s) matched." if expect else "."))
     if result["keptAside"]:
         print(f"The previous workspace is kept, unchanged, in {result['keptAside']}")
+    print_ineligible(result["ineligible"])
     return 0
 
 

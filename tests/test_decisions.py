@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -19,6 +21,13 @@ from cio_agent.decisions import (
 )
 
 ITEMS = {"RE-01", "RE-02"}
+CLEARED = Path(__file__).resolve().parents[1] / "contract" / "cases" / "approval" / "cleared-3.0.0.json"
+
+
+def cleared(folder):
+    """Contract 3.0, lot 2: the register is bound to a saved review; a cleared 3.0.0 one accepts all four decisions."""
+    shutil.copyfile(CLEARED, folder / "run_output.json")
+    return folder
 
 
 def add(folder, item="RE-01", decision="APPROVE", author="A. Chair", comment=""):
@@ -32,6 +41,7 @@ def lines(folder):
 
 @pytest.fixture()
 def three(tmp_path):
+    cleared(tmp_path)
     add(tmp_path)
     add(tmp_path, "RE-02", "DEFER", comment="Élément à revoir\nla semaine prochaine")
     add(tmp_path, "RE-01", "REJECT", comment="Corrected")
@@ -140,6 +150,7 @@ def test_symbolic_link_is_refused(tmp_path):
 
 
 def test_concurrent_decisions_keep_one_valid_chain(tmp_path):
+    cleared(tmp_path)
     threads = [threading.Thread(target=add, args=(tmp_path,)) for _ in range(20)]
     [t.start() for t in threads]
     [t.join() for t in threads]

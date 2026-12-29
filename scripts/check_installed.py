@@ -206,10 +206,106 @@ def main():
                 assert json.loads(raw)["integrity"]["ok"]
 
                 print("RESTART AND INTEGRITY: PASS")
+
+                # Contract 3.0, lot 2 (spec 3.4, group 18): the approval gate of the installed package.
+                status, raw = request(port, "POST", route, {"item": item["id"], "decision": "APPROVE",
+                                                            "author": "Synthetic Evaluator", "comment": ""})
+                assert status == 409 and json.loads(raw)["code"] == "REVIEW_NOT_CLEARED", raw
+                assert hashlib.sha256(run_file.read_bytes()).hexdigest() == digest
+                status, raw = request(port, "GET", route)
+                assert json.loads(raw)["decided"] == 1
+
+            check_approval_gate(root)
         finally:
             os.chdir(original)
 
     print("INSTALLED PRODUCT ACCEPTANCE: PASS")
+
+
+CASES = Path(__file__).resolve().parents[1] / "contract" / "cases" / "approval"
+GATE_RUN_ID = "20261229T000000Z-0000000000a1"
+
+
+def check_approval_gate(root):
+    """Group 18 and the verify part of group 20 (c), with the installed package only (synthetic run files)."""
+    import contextlib
+    import io
+    import shutil
+
+    from cio_agent import decisions, ledger
+    from cio_agent.integrity import check_workspace
+
+    not_cleared = ["blocked-3.0.0.json", "rejected-c07-3.0.0.json", "rejected-input-set-3.0.0.json",
+                   "unreadable-nan.json", "unreadable-truncated.json", "unsupported-2.3.0.json",
+                   "rejected-2.2.0.json", "cleared-2.2.0.json"]
+    items = {"RE-01", "RE-02", "RE-03", "RE-04"}
+
+    def ask(decision, item="RE-01"):
+        return decisions.parse_request({"item": item, "decision": decision, "author": "Synthetic Evaluator",
+                                        "comment": "" if decision == "APPROVE" else "Synthetic remediation"}, items)
+
+    def fresh(name):
+        workspace = root / ("gate-" + name)
+        folder = workspace / "reviews" / GATE_RUN_ID
+        folder.mkdir(parents=True)
+        shutil.copyfile(CASES / name, folder / "run_output.json")
+        return workspace, folder
+
+    def verify(workspace):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = server.main(["verify", "--workspace", str(workspace)])
+        return code, out.getvalue()
+
+    for name in not_cleared:
+        workspace, folder = fresh(name)
+        try:
+            decisions.append_decision(folder, ask("APPROVE"), items)
+            raise AssertionError(f"APPROVE accepted on {name}")
+        except decisions.ReviewNotCleared as exc:
+            assert exc.code == "REVIEW_NOT_CLEARED"
+        with running(workspace) as port:
+            status, raw = request(port, "POST", f"/api/reviews/{GATE_RUN_ID}/decisions",
+                                  {"item": "RE-01", "decision": "APPROVE", "author": "Synthetic Evaluator", "comment": ""})
+        assert status == 409, (name, raw)
+        assert not (folder / decisions.FILENAME).exists(), name
+        if name.startswith("unreadable"):
+            try:
+                decisions.append_decision(folder, ask("DEFER"), items)
+                raise AssertionError(f"DEFER accepted on {name}")
+            except decisions.RunFileUnreadable:
+                pass
+        else:
+            for decision in ("DEFER", "REJECT", "ESCALATE"):
+                decisions.append_decision(folder, ask(decision), items)
+
+    workspace, folder = fresh("cleared-3.0.0.json")
+    for decision in ("APPROVE", "DEFER", "REJECT", "ESCALATE"):
+        decisions.append_decision(folder, ask(decision), items)
+    print("APPROVAL GATE (GROUP 18): PASS")
+
+    for name, code, exit_code in (("cleared-2.2.0.json", "APPROVED_UNDER_2X", 0), ("blocked-3.0.0.json", "APPROVED_NOT_CLEARED", 1)):
+        workspace, folder = fresh_named(root, name)
+
+        def build(earlier, folder=folder):
+            return {**ask("APPROVE"), "authorStatus": "SELF_DECLARED", "recordedAt": "2026-12-29T10:00:00+00:00",
+                    "supersedes": None, "anchors": decisions.anchors(folder)}
+        ledger.append(folder / decisions.FILENAME, build, decisions._check(items))
+        state = check_workspace(workspace)
+        assert state["ok"] and [i["code"] for i in state["ineligible"]] == [code], state
+        result, out = verify(workspace)
+        assert result == exit_code and f"line 1, item RE-01: {code}" in out and "Verified" not in out, out
+        assert "Approvals without effect: 1" in out.strip().splitlines()[-1], out
+    print("VERIFY NAMES EVERY APPROVAL WITHOUT EFFECT: PASS")
+
+
+def fresh_named(root, name):
+    import shutil
+    workspace = root / ("verify-" + name)
+    folder = workspace / "reviews" / GATE_RUN_ID
+    folder.mkdir(parents=True)
+    shutil.copyfile(CASES / name, folder / "run_output.json")
+    return workspace, folder
 
 
 if __name__ == "__main__":
