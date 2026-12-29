@@ -33,7 +33,9 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   - in a 3.0.0 file, the values the schema refuses in exceptions, review items, the briefing hash and the input schema
     give `STRUCTURE`, the same in the schema, Python and the browser;
   - the specification gets a dated amendment A1 (section 16); the accepted text is left visible;
-  - 243 more shared cases, a wider mutation check, and the known 2.x differences documented, not fixed.
+  - 243 more shared cases, a wider mutation check, and the known 2.x differences documented, not fixed. The stress
+    scenario gap of 2.0.0 and 2.1.0 files (a missing `inflows`, `outflows` or `netFlow`) is left to a small separate
+    lot before G4.
   IMPLEMENTED and TESTED; not ACCEPTED.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's

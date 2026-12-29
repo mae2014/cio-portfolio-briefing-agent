@@ -1171,3 +1171,7 @@ on a time with seconds above 59 (`C08` in Python, accepted by the browser), a se
 files: read as 0 or 1 by Python, `C14` in the browser). These differences stay a documented limit; they are not
 corrected under 3.0. The lot 1 report (`CONTRACT-3.0-LOT1-EVIDENCE.md`, section 5.1) lists them, with two more not named
 in the directive.
+
+**[owner-decided, 29 December 2026]** One of those two is a gap in the stress scenarios of 2.0.0 and 2.1.0 files: when
+`inflows`, `outflows` or `netFlow` is missing from `liquidityStress[].path[]`, Python gives `C14` and the browser accepts
+the file. 2.2.0 and 3.0.0 files are not affected. It is corrected in a small separate lot, before G4.

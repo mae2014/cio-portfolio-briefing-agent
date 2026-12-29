@@ -182,6 +182,10 @@ def test_documented_2x_differences_between_the_two_sides(tmp_path):
                                            ("REJECTED", ["C14"]), ("DATA_QUALITY_CLEARED", [])),
         "stress net flow missing (2.1.0)": (in_version("2.1.0", lambda d: first_path(d).pop("netFlow")),
                                             ("REJECTED", ["C14"]), ("DATA_QUALITY_CLEARED", [])),
+        "stress outflow missing (2.0.0)": (in_version("2.0.0", lambda d: first_path(d).pop("outflows")),
+                                           ("REJECTED", ["C14"]), ("DATA_QUALITY_CLEARED", [])),
+        "stress net flow missing (2.0.0)": (in_version("2.0.0", lambda d: first_path(d).pop("netFlow")),
+                                            ("REJECTED", ["C14"]), ("DATA_QUALITY_CLEARED", [])),
         "cutoff ending in a newline (2.2.0)": (in_version("2.2.0", lambda d: d["reporting"].update(cutoff=d["reporting"]["cutoff"] + "\n")),
                                                ("DATA_QUALITY_CLEARED", []), ("REJECTED", ["C08"])),
     }
@@ -189,6 +193,18 @@ def test_documented_2x_differences_between_the_two_sides(tmp_path):
     python, browser = python_views(texts), javascript_views(texts, tmp_path)
     for (name, (_, py, js)), p, b in zip(cases.items(), python, browser):
         assert ((p["state"], p["codes"]), (b["state"], b["codes"])) == (py, js), name
+
+
+@needs_node
+@pytest.mark.parametrize("figure", ["inflows", "outflows", "netFlow"])
+def test_the_stress_scenario_gap_leaves_2_2_and_3_0_files_alone(tmp_path, figure):
+    """Owner, 29 December 2026: the gap above affects 2.0.0 and 2.1.0 only. A figure missing from a stress path gives the
+    same verdict on both sides in 2.2.0 (C14) and in 3.0.0 (STRUCTURE). Its correction is a separate lot, before G4."""
+    three = json.loads((CASES / "findings.json").read_text(encoding="utf-8"))
+    three["liquidityStress"][0]["path"][0].pop(figure)
+    texts = [in_version("2.2.0", lambda d: d["liquidityStress"][0]["path"][0].pop(figure)), json.dumps(three).encode()]
+    views = both(texts, tmp_path)
+    assert [(v["state"], v["codes"]) for v in views] == [("REJECTED", ["C14"]), ("REJECTED", ["STRUCTURE"])]
 
 
 TWO_X = json.loads((HISTORY / "cases_2x.json").read_text(encoding="utf-8"))

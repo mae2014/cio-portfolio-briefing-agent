@@ -279,4 +279,8 @@ here), ACCEPTED (owner's decision only).
 - **Open for the owner** (evidence section 7): a file that starts with a byte order mark (accepted here; the text does not
   settle it), and W04 on an `UNDATED` input (given here; section 2.3 reads as replacing it). Nothing was changed for
   either.
+- **Owner, 29 December 2026:** the stress scenario gap affects 2.0.0 and 2.1.0 files when `inflows`, `outflows` or
+  `netFlow` is missing from `path[]`; 2.2.0 and 3.0.0 are not affected. Its correction is a small separate lot, before
+  G4. The owner will accept amendment A1 in writing after the counter-review. Nothing is pushed without the owner's
+  agreement.
 - **Next action:** the owner's review of the corrective commit. Lot 2 needs an explicit instruction.

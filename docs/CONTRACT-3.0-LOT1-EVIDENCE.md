@@ -130,12 +130,18 @@ pins each one and fails if one disappears.
 | A time with seconds above 59 (`14:00:75`) | 2.0.0 to 2.2.0 | `C08` | accepted | yes |
 | An exception severity named `toString` or `__proto__` | 2.0.0 to 2.2.0 | `C09` | accepted | yes |
 | `false` in place of a 0 figure of a stress path | 2.2.0 (exact replay) | read as 0, accepted | `C14` | yes |
-| A stress path figure (`inflows`, `outflows`, `netFlow`) missing, or not a number that the browser's arithmetic turns into `NaN` (a word) or into the expected value (`"200000.0"`) | 2.0.0 and 2.1.0 (tolerance path) | `C14` | accepted | no |
+| A stress scenario figure (`inflows`, `outflows` or `netFlow`) missing from `path[]` | 2.0.0 and 2.1.0 only | `C14` | accepted | no |
 | A time ending in a newline (`"…UTC\n"`) | 2.0.0 to 2.2.0 | accepted (`$` before a final newline) | `C08` | no |
 
-In 2.2.0 a missing or text stress figure gives `C14` on both sides. In 2.0.0 and 2.1.0, `false` in place of a non-zero
-figure gives `C14` on both sides. The last two rows came from question (a) and from the directive F fuzz; they are listed
-here as the directive asks for the others, without a fix.
+**Stress scenario gap, owner's decision (29 December 2026).** It affects 2.0.0 and 2.1.0 files, when `inflows`,
+`outflows` or `netFlow` is missing from `path[]`. 2.2.0 and 3.0.0 files are not affected: a missing figure gives `C14`
+on both sides in 2.2.0 and `STRUCTURE` on both sides in 3.0.0. Its correction will be a small separate lot, before G4.
+The same 2.0.0 and 2.1.0 path also differs when the figure is present but is a text that the browser's arithmetic turns
+into `NaN` (a word) or into the expected value (`"200000.0"`); the test pins one such case, and the separate lot covers
+it with the rest.
+
+In 2.0.0 and 2.1.0, `false` in place of a non-zero figure gives `C14` on both sides. The last two rows came from question
+(a) and from the directive F fuzz; they are listed here as the directive asks for the others, without a fix.
 
 ### 5.2 Still open
 1. **ISO list.** SIX's site is not reachable from the build machine: the codes come from a verbatim public snapshot and
@@ -151,10 +157,9 @@ blocked (O-2). No catalogue text was added.
 ## 7. Three questions asked with directive F (answered; nothing changed for them)
 
 **(a) A 2.1.0 stress path without `inflows`.** Python gives REJECTED `C14`, the browser accepts the file. It exists at
-`21130b4`, because the 2.2 rules are unchanged since then. It affects 2.0.0 files that hold `liquidityStress` and 2.1.0
-files, on the tolerance path, and also covers `outflows` and `netFlow`, missing or not a number. In 2.2.0 the exact path
-gives `C14` on both sides. A text that reads as another number (`"1"`) gives `C14` on both sides. Section 5.1 lists it
-as not named in directive F.
+`21130b4`, because the 2.2 rules are unchanged since then. It affects 2.0.0 and 2.1.0 files when `inflows`, `outflows`
+or `netFlow` is missing from `path[]`; 2.2.0 and 3.0.0 files are not affected. Section 5.1 records it as not named in
+directive F, and the owner's decision: a small separate lot before G4.
 
 **(b) A file that starts with a byte order mark.** The specification does not settle it. Section 2.5 says both
 validators refuse "non-standard JSON" as `UNREADABLE`, and names non-finite numbers, overlong integers, deep nesting
