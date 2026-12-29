@@ -19,6 +19,10 @@ gate G1 on 29 December 2026, commit `32b8c01e7977b780bdda3acdbf3f333427d9b677` (
 §4.2, §5, §6.2, §6.3 and §8; where they differ, §16 prevails. Short pointers mark the places a reader would otherwise
 be misled.
 
+**Amendment A2 (29 December 2026, owner directive G), §17.** It records the acceptance of lot 1 and of A1, and two
+readings: one leading byte order mark is accepted, and W04 is still emitted on an undated input declared otherwise. It
+changes no rule.
+
 Owner standing, marked in the text:
 - **[owner-decided]**: L3-1 to L3-4 (`ADDENDUM-L3-DECISIONS.md`, outside this repository), and the nine requirements of
   the owner's directive of 27 December 2026 (same file, second section);
@@ -1175,3 +1179,41 @@ in the directive.
 **[owner-decided, 29 December 2026]** One of those two is a gap in the stress scenarios of 2.0.0 and 2.1.0 files: when
 `inflows`, `outflows` or `netFlow` is missing from `liquidityStress[].path[]`, Python gives `C14` and the browser accepts
 the file. 2.2.0 and 3.0.0 files are not affected. It is corrected in a small separate lot, before G4.
+
+## 17. Amendment A2, 29 December 2026 (owner directive G)
+
+Source: the owner's directive G of 29 December 2026, verbatim in `ADDENDUM-L3-DECISIONS.md` (outside this repository).
+It records two readings the owner decided, and the acceptance of lot 1 and of amendment A1. It changes no rule of the
+validators: both already behave as written here, and the shared cases named below pin it. Sections 1 to 16 are left as
+they are.
+
+### 17.1 Acceptance recorded
+
+**[owner-decided, directive G]** Lot 1 is ACCEPTED at commit `a8adf6de5f708e456c161adcb67c42fd5686c052`. Amendment A1
+(section 16) is accepted as it stood in this file at that commit, SHA-256
+`29fc3dff00baf1bc79eb81fecc96ec7281726211f34fe82a5b03471aa8fad1d4`. The last paragraph of section 16.4 (the stress
+scenario gap of 2.0.0 and 2.1.0 files, marked owner-decided on 29 December 2026) was added later, in `ba1a460`. It is
+the owner's decision of that day, but it is not part of the text that directive G accepts as A1.
+
+### 17.2 Byte order mark
+
+**[owner-decided, directive G]** A single byte order mark (U+FEFF, the bytes EF BB BF) at the start of a file is
+accepted, in every version: the file is read as if the mark were absent. Two marks are refused as `UNREADABLE`.
+Section 2.5's "non-standard JSON" does not include one leading mark. This settles question (b) of the lot 1 report.
+Pinned by the shared cases "A2 readings: one leading BOM is accepted" and "A2 readings: two leading BOMs are refused"
+(3.0.0), and `a2-2.2-one-leading-bom-accepted`, `a2-2.2-two-leading-boms-refused` and `a2-2.2-o2-undated-with-one-bom`
+(2.x files), in both validators.
+
+### 17.3 W04 on an undated input
+
+**[owner-decided, directive G]** In a 3.0.0 file, W04 ("declared status differs from computed") is still emitted when
+an input whose computed status is `UNDATED` declares any other status, `VALID` and `VERIFIED` included. An input that
+declares `UNDATED` gets no W04. W04 is a warning: it never changes the verdict, which stays `BLOCKED_DATA_QUALITY` with
+`INPUT_DATE_UNKNOWN`. This is the reading of section 2.3 that applies, and it settles question (c) of the lot 1 report.
+Pinned by the shared cases "A2 readings: undated input declared …" (`VALID`, `VERIFIED`, `INVALID`, `STALE`, `PARTIAL`,
+`UNDATED`), in both validators.
+
+**[coordinating session's reading, reported to the owner; not owner-decided]** In a 2.x file, the 2.2 rules apply
+unchanged (section 9). An input declared `VALID` that O-2 makes undated gets no W04, on both sides, as today. The file is
+already `BLOCKED_DATA_QUALITY`, with that input named in `failing_inputs` and shown as "date not declared". Pinned by
+`a2-2.2-o2-undated-valid-inputs-no-w04` and `a2-2.1-o2-undated-valid-inputs-no-w04`.

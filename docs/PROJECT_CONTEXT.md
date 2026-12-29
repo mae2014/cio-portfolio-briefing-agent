@@ -283,4 +283,9 @@ here), ACCEPTED (owner's decision only).
   `netFlow` is missing from `path[]`; 2.2.0 and 3.0.0 are not affected. Its correction is a small separate lot, before
   G4. The owner will accept amendment A1 in writing after the counter-review. Nothing is pushed without the owner's
   agreement.
-- **Next action:** the owner's review of the corrective commit. Lot 2 needs an explicit instruction.
+- **Owner, directive G (29 December 2026):** lot 1 ACCEPTED at `a8adf6de`, amendment A1 accepted at SHA-256
+  `29fc3dff…fad1d4`. Amendment A2 (spec section 17) records the two readings: one leading byte order mark accepted, two
+  refused; W04 still emitted on an undated 3.0.0 input that declares a status other than `UNDATED`. For 2.x files, no
+  W04 on a `VALID` input made undated by O-2, as today (the coordinating session's reading, not owner-decided). No
+  validator changed; shared cases pin both. Lots 2 and 3 are authorised, in two commits; no merge, tag, release or lot 4.
+- **Next action:** lot 2 (approval gate), then lot 3.

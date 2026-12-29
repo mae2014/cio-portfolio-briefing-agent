@@ -36,7 +36,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   - 243 more shared cases, a wider mutation check, and the known 2.x differences documented, not fixed. The stress
     scenario gap of 2.0.0 and 2.1.0 files (a missing `inflows`, `outflows` or `netFlow`) is left to a small separate
     lot before G4.
-  IMPLEMENTED and TESTED; not ACCEPTED.
+  ACCEPTED by the owner at `a8adf6de` (directive G).
+- Contract 3.0.0 specification, amendment A2 (owner directive G, 29 December 2026; section 17): one leading byte order
+  mark is accepted and two are refused, in every version; W04 is still emitted when an undated 3.0.0 input declares a
+  status other than `UNDATED`, without changing the verdict; 2.x files keep the 2.2 rules (no W04 on a `VALID` input
+  made undated by O-2). No validator changed: 8 shared 3.0.0 cases and 5 2.x cases pin this behaviour on both sides.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
   decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive

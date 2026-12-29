@@ -147,6 +147,9 @@ In 2.0.0 and 2.1.0, `false` in place of a non-zero figure gives `C14` on both si
 1. **ISO list.** SIX's site is not reachable from the build machine: the codes come from a verbatim public snapshot and
    were compared with a second one. Amendment 180 is the latest shown by SIX on 29 December 2026; the list file itself
    states only its date.
+2. **Free-text declared status (remark, open; not changed).** In a 3.0.0 file the declared `status` of an input is a
+   free string (the schema has no enumeration). A status such as `"X"` is accepted, with W04 when the computed status
+   differs. Nothing was changed. The coordinating session will raise it with the owner.
 
 ## 6. The page
 
@@ -166,7 +169,8 @@ validators refuse "non-standard JSON" as `UNREADABLE`, and names non-finite numb
 (reading 5) and bytes that are not UTF-8. It never names a byte order mark. RFC 8259, section 8.1, says a writer MUST
 NOT add one and a reader MAY ignore it. So refusing it and accepting it both fit the text. Here, both validators accept
 one leading mark (`utf-8-sig` in Python, `TextDecoder` in the browser) and refuse two. The other implementation refused
-it as `UNREADABLE`. The case was not imported. A decision would settle it.
+it as `UNREADABLE`. The case was not imported. A decision would settle it. **Settled by amendment A2 (§17.2 of the specification):** one
+leading mark accepted, two refused.
 
 **(c) W04 on a 3.0.0 input whose status is `UNDATED`.** Section 2.3 says a 3.0.0 file obeys every 2.2 rule "except
 those this document replaces: C08 and W03 for `asOf: null`, W04 for the `UNDATED` status (section 3.4)". Section 3.4
@@ -175,4 +179,5 @@ status differs from computed", no longer applies to an `UNDATED` entry. This ver
 declared status is not `UNDATED`: an input with `asOf: null` declared `VERIFIED` gets W04 ("declared VERIFIED, computed
 UNDATED") as well as `INPUT_DATE_UNKNOWN`. An entry declared `UNDATED` gets no W04. The other implementation gave no
 W04 for an `UNDATED` entry, which follows section 2.3 more closely. Directive F does not name it, so nothing was changed. Two cases of the other
-library differ only by this warning and were not imported. A decision would settle it.
+library differ only by this warning and were not imported. A decision would settle it. **Settled by amendment A2 (§17.3
+of the specification):** W04 stays emitted; no code changed.

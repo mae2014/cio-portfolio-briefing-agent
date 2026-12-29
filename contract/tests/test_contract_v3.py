@@ -313,9 +313,10 @@ def test_the_schema_is_closed_and_agrees_with_the_shared_cases():
         codes = set(case["expect"]["codes"])
         if "UNREADABLE" in codes:
             continue
-        valid = validator.is_valid(json.loads(case["text"]))
+        document = json.loads(case["text"].removeprefix("\ufeff"))   # A2: one leading BOM is read as the readers read it
+        valid = validator.is_valid(document)
         if not codes:
-            assert valid, (name, [e.message for e in validator.iter_errors(json.loads(case["text"]))][:2])
+            assert valid, (name, [e.message for e in validator.iter_errors(document)][:2])
         if codes & structural and "configSha256" not in name and "configuration" not in name:
             assert not valid, name
 

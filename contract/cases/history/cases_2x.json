@@ -1,6 +1,6 @@
 {
  "about": ["2.x files from the case library of 5e4f600 (lot 1, first version), read by the 3.0 reader: the 2.2 rules of", "21130b4 with the differences of spec section 9. Expected results written by hand in 5e4f600; same operations", "as contract/cases/v3/cases.json. Imported under directive F; the two stress-path cases are documented limits instead."],
- "bases": {"E": "../../examples/valid_with_findings.json"},
+ "bases": {"E": "../../examples/valid_with_findings.json", "U": "server-5db99c6-undated.json"},
  "cases": [
   {"name": "g2-selector-array-in-2.2", "base": "E", "ops": [["set", "validationPolicy/freshnessAppliesTo", ["meta"]]], "expect": {"state": "REJECTED", "codes": ["FRESHNESS_SELECTOR_INVALID"], "warnings": []}},
   {"name": "g3-unreadable-nan-in-2.2", "base": "E", "ops": [["set", "reporting/totalMarketValue", NaN]], "expect": {"state": "UNREADABLE", "codes": ["UNREADABLE"], "warnings": []}},
@@ -12,6 +12,11 @@
   {"name": "g5-2.2-stress-path-inflows-false", "base": "E", "ops": [["set", "liquidityStress/0/path/0/inflows", false]], "expect": {"state": "REJECTED", "codes": ["C14"], "warnings": []}},
   {"name": "g5-2.1-stress-path-netFlow-true", "base": "E", "ops": [["del", "liquidityOpening"], ["set", "contractVersion", "2.1.0"], ["set", "liquidityStress/0/path/0/netFlow", true]], "expect": {"state": "REJECTED", "codes": ["C14"], "warnings": ["W07"]}},
   {"name": "g5-2.2-exceptions-a-number", "base": "E", "ops": [["set", "exceptions", 1.5]], "expect": {"state": "REJECTED", "codes": ["STRUCTURE"], "warnings": []}},
-  {"name": "g5-2.2-input-file-an-object", "base": "E", "ops": [["set", "inputs/0/file", {}]], "expect": {"state": "REJECTED", "codes": ["STRUCTURE"], "warnings": []}}
+  {"name": "g5-2.2-input-file-an-object", "base": "E", "ops": [["set", "inputs/0/file", {}]], "expect": {"state": "REJECTED", "codes": ["STRUCTURE"], "warnings": []}},
+  {"name": "a2-2.2-o2-undated-valid-inputs-no-w04", "base": "U", "ops": [], "expect": {"state": "BLOCKED_DATA_QUALITY", "codes": [], "warnings": [], "failing": ["policy.csv", "liquidity.csv", "managers.csv", "compliance.csv"], "computed": ["VERIFIED", "UNDATED", "UNDATED", "UNDATED", "UNDATED", "VERIFIED"]}},
+  {"name": "a2-2.1-o2-undated-valid-inputs-no-w04", "base": "U", "ops": [["set", "contractVersion", "2.1.0"]], "expect": {"state": "BLOCKED_DATA_QUALITY", "codes": [], "warnings": [], "failing": ["policy.csv", "liquidity.csv", "managers.csv", "compliance.csv"], "computed": ["VERIFIED", "UNDATED", "UNDATED", "UNDATED", "UNDATED", "VERIFIED"]}},
+  {"name": "a2-2.2-one-leading-bom-accepted", "base": "E", "ops": [["raw", "{\"contractVersion\"", "\ufeff{\"contractVersion\""]], "expect": {"state": "DATA_QUALITY_CLEARED", "codes": [], "warnings": []}},
+  {"name": "a2-2.2-two-leading-boms-refused", "base": "E", "ops": [["raw", "{\"contractVersion\"", "\ufeff\ufeff{\"contractVersion\""]], "expect": {"state": "UNREADABLE", "codes": ["UNREADABLE"], "warnings": []}},
+  {"name": "a2-2.2-o2-undated-with-one-bom", "base": "U", "ops": [["raw", "{\"contractVersion\"", "\ufeff{\"contractVersion\""]], "expect": {"state": "BLOCKED_DATA_QUALITY", "codes": [], "warnings": [], "failing": ["policy.csv", "liquidity.csv", "managers.csv", "compliance.csv"]}}
  ]
 }
