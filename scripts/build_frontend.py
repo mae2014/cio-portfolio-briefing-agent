@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -32,7 +31,7 @@ def font_faces() -> str:
         for family, name, weights in FONTS)
 
 
-PARTS = ("i18n.js", "contract_rules.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
+PARTS = ("i18n.js", "contract_rules.js", "contract_v3.js", "systemmap.js", "guide.js", "setup.js", "decisions.js", "analyst.js", "art.js",
          "liqchart.js", "details.js", "motion.js", "panel.js", "integrity.js", "app.js")
 
 
@@ -65,10 +64,10 @@ def assemble(data: dict, fonts: str, demo: dict | None = None) -> str:
 
 
 def load_validator():
-    spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "contract" / "validate_contract.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    """The validator of every contract version (2.x files by their own rules): cio_agent.contract_v3."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from cio_agent import contract_v3
+    return contract_v3
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -111,7 +111,8 @@ function copyText(txt, what){
 let V = null;
 function validate(){
   const checks = checkInputs(DB);                       /* contract_rules.js, same as validate_contract.check_inputs */
-  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed));
+  const undated = CONTRACT3.undated2(DB);               /* O-2: declared VALID means that no date was ever established */
+  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed) || undated.includes(c.file));
   const failingFiles = failing.map(c=>c.file);
   const state = failing.length ? 'BLOCKED_DATA_QUALITY' : SOURCE.kind==='bundled' ? 'BUNDLED_SAMPLE' : 'IMPORTED_UNVERIFIED';
   V = { checks, failing, failingFiles, state, mismatches: checks.filter(c=>c.mismatch), ageMismatches: checks.filter(c=>c.ageMismatch) };
@@ -128,7 +129,8 @@ const failText = c => c.ageIssue ? AGE_ISSUE[c.ageIssue]?.() ?? c.ageIssue
   : c.hashed==='FAIL' ? tr('ui.not_the_file_that_was_declared')
   : c.schema==='FAIL' ? tr('ui.not_in_the_expected_format')
   : c.computed==='STALE' ? tr('ui.age_old_at_the_cutoff_limit_limit', {age:fmtH(c.ageH), limit:fmtH(DB.validationPolicy.freshnessMaxH)})
-  : c.computed==='PARTIAL' ? tr('ui.x_complete', {x:FMT.one(c.pct)}) : tr('ui.check_failed');
+  : c.computed==='PARTIAL' ? tr('ui.x_complete', {x:FMT.one(c.pct)})
+  : c.declared==='VALID' ? tr('ui.date_not_declared') : tr('ui.check_failed');
 const VSTATE_TEXT = {
   BLOCKED_DATA_QUALITY: () => trn('ui.1_file_failed_its_checks_n_files_failed_th', V.failing.length),
   BUNDLED_SAMPLE:       () => tr('ui.engine_run_on_the_synthetic_sample_embedde'),
@@ -145,9 +147,16 @@ async function loadFile(file){
   if(!file) return;
   if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:tr('ui.larger_than_5_mb')}]); return; }
   const buf = await file.arrayBuffer();
-  let data;
-  try{ data = JSON.parse(new TextDecoder().decode(buf)); }
-  catch(err){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
+  /* contract_v3.js reads every version. 2.x files then follow their own rules below, whose messages are kept. */
+  const verdict = CONTRACT3.evaluateBytes(new Uint8Array(buf));
+  if(verdict.state==='UNREADABLE'){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
+  if(verdict.file_version===null || verdict.file_version===CONTRACT3.VERSION || verdict.codes.includes('EXPOSURE_SHAPE')){
+    /* A 3.0.0 file is checked, never displayed: its screens come with lot 4 (specification, section 12). */
+    const rows = verdict.errors.map(e=>({p:e.path ? `${e.code} · ${e.path}` : e.code, m:e.message}));
+    showErrors(file.name, rows.length ? rows : [{p:'contractVersion', m:`3.0.0: ${verdict.state}. Checked by the 3.0 rules; this version does not display 3.0 reviews yet.`}]);
+    return;
+  }
+  const data = JSON.parse(new TextDecoder().decode(buf));
   const errs = checkSchema(data);
   if(errs.length){ showErrors(file.name, errs); return; }
   const prevDB = DB, prevSource = SOURCE; DB = data; SOURCE = {kind:'imported'};

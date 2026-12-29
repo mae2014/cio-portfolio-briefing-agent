@@ -22,6 +22,11 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   (2.2.0). The setup screen says the date is required.
 
 ### Added
+- Contract 3.0.0, lot 1 (`docs/CONTRACT-3.0-LOT1-EVIDENCE.md`): a closed schema, a Python validator shipped in the
+  installed package (`python -m cio_agent.contract_v3 FILE`) and its twin in the page, with one library of shared cases.
+  They also read 2.x files by their own, unchanged rules, except the differences listed in the specification: strict
+  versions, `NaN` refused, a required input never dated blocks the review. `make run` and `make validate` use it. The
+  engine still writes 2.2.0, and the page checks a 3.0.0 file without displaying it.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
   decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive

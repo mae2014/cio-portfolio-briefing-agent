@@ -31,10 +31,10 @@ check-data:         ## validate inputs only, no briefing
 
 run:                ## engine run + export + contract validation (exit 3 if data quality blocks verification)
 	cio-briefing --config $(CONFIG) --data-dir $(DATA) --output $(OUT)/briefing.md --run-output $(OUT)/run_output.json
-	$(PY) contract/validate_contract.py $(OUT)/run_output.json --report $(OUT)/validation_report.json
+	$(PY) -m cio_agent.contract_v3 $(OUT)/run_output.json --report $(OUT)/validation_report.json
 
 validate:           ## re-validate an existing export
-	$(PY) contract/validate_contract.py $(OUT)/run_output.json --report $(OUT)/validation_report.json
+	$(PY) -m cio_agent.contract_v3 $(OUT)/run_output.json --report $(OUT)/validation_report.json
 
 frontend: run       ## rebuild frontend/index.html around a fresh engine run
 	$(PY) scripts/build_frontend.py --run-output $(OUT)/run_output.json

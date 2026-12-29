@@ -1,0 +1,620 @@
+{
+ "contractVersion": "3.0.0",
+ "reporting": {
+  "institution": "Illustrative Investment Office (synthetic)",
+  "period": "2026-11-09 to 2026-11-13",
+  "asOf": "2026-11-13",
+  "cutoff": "2026-11-13 14:00 UTC",
+  "cutoffLocal": "2026-11-13T17:00:00+03:00",
+  "committeeDate": "2026-11-17",
+  "currency": "USD",
+  "engineVersion": "cio-portfolio-briefing-agent v0.2.1",
+  "runId": "20261125T100719Z-07f1401e927f",
+  "datasetId": "DEMO-WEEK-2026-11-13",
+  "datasetType": "synthetic_demo",
+  "policyVersion": "DEMO-IPS-001",
+  "sourceVerifiedClaim": false,
+  "totalMarketValue": 100000000.0,
+  "currencyBasis": "DECLARED",
+  "currencyList": {
+   "published": "2026-09-17",
+   "amendment": "180"
+  }
+ },
+ "validationPolicy": {
+  "freshnessMaxH": 168,
+  "freshnessSource": "config monitoring.max_valuation_age_days",
+  "allocationWatchBufferPp": 1.0,
+  "liquidityFloor": 5000000.0,
+  "concentrationCapPct": 45.0,
+  "engineChecks": [
+   "Configuration: required fields, timezone-aware cutoff, trading_enabled must be false",
+   "Manifest: exactly the six input files, SHA-256 of each file matches its declaration",
+   "Manifest: every as_of is timezone-aware, not after cutoff, not older than max_valuation_age_days",
+   "Manifest and meta.json: classification and dataset_type consistent (SYNTHETIC/synthetic_demo by default; CONFIDENTIAL/client_unverified only when local client processing is explicitly enabled)",
+   "CSV: required columns present, files not empty, typed Pydantic row models",
+   "Numbers finite; market values, policy weights and flows non-negative",
+   "Portfolio and policy asset classes match one-to-one, no duplicates; cash class present",
+   "Policy: 0 <= min <= target <= max <= 100 and targets sum to exactly 100",
+   "Valuation dates not future-dated and not older than max_valuation_age_days",
+   "Liquidity periods unique and not before cutoff; manager names and compliance IDs unique"
+  ]
+ },
+ "policy": [
+  {
+   "asset": "Public Equity",
+   "target": 45.0,
+   "current": 46.0,
+   "min": 30.0,
+   "max": 50.0,
+   "drift": 1.0,
+   "status": "OK",
+   "concentrationStatus": "BREACH",
+   "marketValue": 46000000.0
+  },
+  {
+   "asset": "Fixed Income",
+   "target": 30.0,
+   "current": 30.0,
+   "min": 20.0,
+   "max": 40.0,
+   "drift": 0.0,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 30000000.0
+  },
+  {
+   "asset": "Cash",
+   "target": 6.0,
+   "current": 6.0,
+   "min": 3.0,
+   "max": 10.0,
+   "drift": 0.0,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 6000000.0
+  },
+  {
+   "asset": "Legacy Holdings",
+   "target": 0.0,
+   "current": 0.04,
+   "min": 0.0,
+   "max": 1e-300,
+   "drift": 0.04,
+   "status": "BREACH",
+   "concentrationStatus": "OK",
+   "marketValue": 40000.0
+  },
+  {
+   "asset": "Credit",
+   "target": 19.0,
+   "current": 17.96,
+   "min": 10.0,
+   "max": 25.0,
+   "drift": -1.04,
+   "status": "OK",
+   "concentrationStatus": "OK",
+   "marketValue": 17960000.0
+  }
+ ],
+ "concentration": [
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 46.0,
+   "limitPct": 45.0,
+   "status": "breach",
+   "holder": "Public Equity"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 30.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Fixed Income"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 6.0,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Cash"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 0.04,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Legacy Holdings"
+  },
+  {
+   "limit": "Asset-class concentration cap",
+   "rule": "concentration_cap",
+   "observed": 17.96,
+   "limitPct": 45.0,
+   "status": "within",
+   "holder": "Credit"
+  }
+ ],
+ "liquidity": [
+  {
+   "period": "2026-11-17",
+   "inflows": 200000.0,
+   "outflows": 100000.0,
+   "netFlow": 100000.0,
+   "projectedCash": 6100000.0,
+   "floor": 5000000.0,
+   "status": "OK",
+   "note": "Expected distribution"
+  },
+  {
+   "period": "2026-12-01",
+   "inflows": 1000000.0,
+   "outflows": 500000.0,
+   "netFlow": 500000.0,
+   "projectedCash": 6600000.0,
+   "floor": 5000000.0,
+   "status": "OK",
+   "note": "Projected distribution and fees"
+  }
+ ],
+ "liquidityOpening": {
+  "asOf": "2026-11-13",
+  "cash": 6000000.0,
+  "floor": 5000000.0,
+  "status": "OK",
+  "shortfall": 0.0,
+  "assetClass": "Cash"
+ },
+ "liquidityStress": [
+  {
+   "name": "Capital calls +50%",
+   "description": "Every expected outflow is 50% larger than forecast.",
+   "outflowMultiplier": 1.5,
+   "inflowHaircutPct": 0.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 200000.0,
+     "outflows": 150000.0,
+     "netFlow": 50000.0,
+     "projectedCash": 6050000.0,
+     "status": "OK"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 1000000.0,
+     "outflows": 750000.0,
+     "netFlow": 250000.0,
+     "projectedCash": 6300000.0,
+     "status": "OK"
+    }
+   ],
+   "lowestCash": 6000000.0,
+   "lowestPeriod": "2026-11-13",
+   "firstBreach": null,
+   "fundingGap": 0.0
+  },
+  {
+   "name": "Distributions withheld",
+   "description": "No expected inflow arrives within the horizon.",
+   "outflowMultiplier": 1.0,
+   "inflowHaircutPct": 100.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 0.0,
+     "outflows": 100000.0,
+     "netFlow": -100000.0,
+     "projectedCash": 5900000.0,
+     "status": "OK"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 0.0,
+     "outflows": 500000.0,
+     "netFlow": -500000.0,
+     "projectedCash": 5400000.0,
+     "status": "OK"
+    }
+   ],
+   "lowestCash": 5400000.0,
+   "lowestPeriod": "2026-12-01",
+   "firstBreach": null,
+   "fundingGap": 0.0
+  },
+  {
+   "name": "Combined",
+   "description": "Both shocks at once.",
+   "outflowMultiplier": 1.5,
+   "inflowHaircutPct": 100.0,
+   "startingCash": 6000000.0,
+   "path": [
+    {
+     "period": "2026-11-17",
+     "inflows": 0.0,
+     "outflows": 150000.0,
+     "netFlow": -150000.0,
+     "projectedCash": 5850000.0,
+     "status": "OK"
+    },
+    {
+     "period": "2026-12-01",
+     "inflows": 0.0,
+     "outflows": 750000.0,
+     "netFlow": -750000.0,
+     "projectedCash": 5100000.0,
+     "status": "OK"
+    }
+   ],
+   "lowestCash": 5100000.0,
+   "lowestPeriod": "2026-12-01",
+   "firstBreach": null,
+   "fundingGap": 0.0
+  }
+ ],
+ "exceptions": [],
+ "reviewQueue": [],
+ "inputs": [
+  {
+   "file": "portfolio.csv",
+   "kind": "portfolio",
+   "source": "synthetic sample portfolio export",
+   "owner": "Demo Investment Operations",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "9bf4ab35049082d57799095adb51e2677c098da1f486b4b510687a6101073be9",
+   "sha256Verified": true,
+   "asOfBasis": "FILE"
+  },
+  {
+   "file": "policy.csv",
+   "kind": "policy",
+   "source": "synthetic example investment policy statement",
+   "owner": "Demo Investment Committee",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "b0b9218179bf072045287cf14d98c73e8ab651e94eb70d1ddf3b61d6bdd2f3f5",
+   "sha256Verified": true,
+   "asOfBasis": "DECLARED"
+  },
+  {
+   "file": "liquidity.csv",
+   "kind": "liquidity",
+   "source": "synthetic treasury forecast",
+   "owner": "Demo Treasury",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "3a3b9a086ab819ee1db7c0779cb76244cd440fe63530ada4305fd27da17033ce",
+   "sha256Verified": true,
+   "asOfBasis": "DECLARED"
+  },
+  {
+   "file": "managers.csv",
+   "kind": "managers",
+   "source": "synthetic manager monitoring list",
+   "owner": "Demo Investment Team",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "8483a2b28320395fb707c3ef1a6f8c31dee634ed1aa1c949efdee244a0eb5e10",
+   "sha256Verified": true,
+   "asOfBasis": "DECLARED"
+  },
+  {
+   "file": "compliance.csv",
+   "kind": "compliance",
+   "source": "synthetic compliance exception register",
+   "owner": "Demo Compliance",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "ba55699af040032cf22ade042f3ef34ec8970df6a07aa0e133571f2a8ea90e0e",
+   "sha256Verified": true,
+   "asOfBasis": "DECLARED"
+  },
+  {
+   "file": "meta.json",
+   "kind": "meta",
+   "source": "synthetic sample dataset metadata",
+   "owner": "Demo Investment Operations",
+   "asOf": "2026-11-13 14:00 UTC",
+   "freshness": "0h",
+   "classification": "SYNTHETIC",
+   "schema": "VALID",
+   "status": "VERIFIED",
+   "sha256": "6607db8cb5ee7f33db236f34e9f7274e572ba6241ffb0773266f1e3d90f43720",
+   "sha256Verified": true,
+   "asOfBasis": "DECLARED"
+  }
+ ],
+ "manifest": {
+  "fullHash": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
+  "inputsHashed": 6,
+  "verified": 6,
+  "generated": "2026-11-25 10:07 UTC",
+  "datasetId": "DEMO-WEEK-2026-11-13"
+ },
+ "runs": [
+  {
+   "id": "20261125T100719Z-07f1401e927f",
+   "status": "DRAFT_CREATED",
+   "engine": "v0.2.1",
+   "findings": 0,
+   "approval": "DRAFT_UNAPPROVED",
+   "briefingHash": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
+   "manifest": "5d3cc9fa5a218c75b6a400739b586b9721115e79112917e8c8609c322df40275",
+   "artifact": "briefing.md",
+   "started": "2026-11-25 10:07 UTC",
+   "errors": 0,
+   "period": "2026-11-09 to 2026-11-13",
+   "dataset": "DEMO-WEEK-2026-11-13",
+   "reviewItems": 0
+  }
+ ],
+ "artifacts": {
+  "briefing": "briefing.md",
+  "briefingSha256": "bb6ca2aba6aedd4c32593e00304320ccde82638d9c9958222f177591b2a4d92c",
+  "audit": "audit/20261125T100719Z-07f1401e927f.json"
+ },
+ "inputsCleared": true,
+ "inputsClearanceCodes": [],
+ "economicExposure": {
+  "status": "CALCULATED",
+  "method": "evi-exposure/1",
+  "measure": "CAPITAL_EXPOSURE",
+  "additive": false,
+  "currency": "USD",
+  "portfolioTotal": {
+   "state": "AVAILABLE",
+   "amount": "100000000"
+  },
+  "concentrationPct": {
+   "text": "45",
+   "pointer": {
+    "setting": "settings:max_asset_class_concentration_pct"
+   }
+  },
+  "assets": [
+   {
+    "asset": "Public Equity",
+    "marketValue": {
+     "text": "46000000",
+     "pointer": {
+      "inputFile": "portfolio.csv",
+      "record": 3,
+      "column": "market_value"
+     }
+    },
+    "minimumPct": {
+     "text": "30",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 2,
+      "column": "min_pct"
+     }
+    },
+    "maximumPct": {
+     "text": "50",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 2,
+      "column": "max_pct"
+     }
+    },
+    "upper": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "50000000"
+    },
+    "lower": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "30000000"
+    },
+    "concentration": {
+     "state": "AVAILABLE",
+     "amount": "1000000",
+     "limitAmount": "45000000"
+    },
+    "overlap": false,
+    "dateBasis": "DECLARED"
+   },
+   {
+    "asset": "Fixed Income",
+    "marketValue": {
+     "text": "30000000",
+     "pointer": {
+      "inputFile": "portfolio.csv",
+      "record": 5,
+      "column": "market_value"
+     }
+    },
+    "minimumPct": {
+     "text": "20",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 3,
+      "column": "min_pct"
+     }
+    },
+    "maximumPct": {
+     "text": "40",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 3,
+      "column": "max_pct"
+     }
+    },
+    "upper": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "40000000"
+    },
+    "lower": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "20000000"
+    },
+    "concentration": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "45000000"
+    },
+    "overlap": false,
+    "dateBasis": "DECLARED"
+   },
+   {
+    "asset": "Cash",
+    "marketValue": {
+     "text": "6000000",
+     "pointer": {
+      "inputFile": "portfolio.csv",
+      "record": 2,
+      "column": "market_value"
+     }
+    },
+    "minimumPct": {
+     "text": "3",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 4,
+      "column": "min_pct"
+     }
+    },
+    "maximumPct": {
+     "text": "10",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 4,
+      "column": "max_pct"
+     }
+    },
+    "upper": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "10000000"
+    },
+    "lower": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "3000000"
+    },
+    "concentration": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "45000000"
+    },
+    "overlap": false,
+    "dateBasis": "DECLARED"
+   },
+   {
+    "asset": "Legacy Holdings",
+    "marketValue": {
+     "text": "40000",
+     "pointer": {
+      "inputFile": "portfolio.csv",
+      "record": 4,
+      "column": "market_value"
+     }
+    },
+    "minimumPct": {
+     "text": "0",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 5,
+      "column": "min_pct"
+     }
+    },
+    "maximumPct": {
+     "reason": "INVALID",
+     "error": "TOO_LONG",
+     "lexeme": "1e-300",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 5,
+      "column": "max_pct"
+     }
+    },
+    "upper": {
+     "state": "UNAVAILABLE",
+     "reason": "INVALID"
+    },
+    "lower": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "0"
+    },
+    "concentration": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "45000000"
+    },
+    "overlap": null,
+    "dateBasis": "DECLARED"
+   },
+   {
+    "asset": "Credit",
+    "marketValue": {
+     "text": "17960000",
+     "pointer": {
+      "inputFile": "portfolio.csv",
+      "record": 6,
+      "column": "market_value"
+     }
+    },
+    "minimumPct": {
+     "text": "10",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 6,
+      "column": "min_pct"
+     }
+    },
+    "maximumPct": {
+     "text": "25",
+     "pointer": {
+      "inputFile": "policy.csv",
+      "record": 6,
+      "column": "max_pct"
+     }
+    },
+    "upper": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "25000000"
+    },
+    "lower": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "10000000"
+    },
+    "concentration": {
+     "state": "AVAILABLE",
+     "amount": "0",
+     "limitAmount": "45000000"
+    },
+    "overlap": false,
+    "dateBasis": "DECLARED"
+   }
+  ]
+ }
+}

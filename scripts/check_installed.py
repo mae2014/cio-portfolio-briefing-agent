@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import cio_agent
-from cio_agent import analyst, control, server
+from cio_agent import analyst, contract_v3, control, server
 from cio_agent.resources import SOURCE_CHECKOUT
 
 SETTINGS = {
@@ -146,6 +146,17 @@ def main():
                 digest = hashlib.sha256(
                     run_file.read_bytes()
                 ).hexdigest()
+
+                # Contract 3.0, lot 1: the validator is part of the installed product and reads the saved bytes.
+                verdict = contract_v3.validate_bytes(run_file.read_bytes())
+                assert verdict["state"] == "DATA_QUALITY_CLEARED", verdict
+                assert verdict["file_version"] == "2.2.0"
+                relabelled = contract_v3.validate({**run, "contractVersion": "3.0.0"})
+                assert relabelled["state"] == "REJECTED", relabelled
+                assert "EXPOSURE_MISSING" in relabelled["codes"]
+                assert contract_v3.main([str(run_file)]) == 0
+
+                print("INSTALLED CONTRACT VALIDATOR: PASS")
 
                 item = next(
                     r for r in run["reviewQueue"]

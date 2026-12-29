@@ -246,3 +246,22 @@ here), ACCEPTED (owner's decision only).
   N-m3, N-m5, N-m7 and N-m10 settled in the text; N-M2 left as a note with its reason.
 - Status: PROPOSED. Next: an independent check of the exact final commit, then the owner's final acceptance. No 3.0
   code, merge, tag or release.
+
+## Checkpoint: 29 December 2026 - gate G1 accepted, contract 3.0.0 lot 1
+
+- **Gate G1, owner, 29 December 2026:** the specification is accepted at `32b8c01e7977b780bdda3acdbf3f333427d9b677`; lots 2.2
+  A-E1, A-E1R and A-E1S are accepted as a working base for the Professional Evaluation Release, with their documented
+  limits. Not a merge authorisation, not permission to use confidential client data.
+- **Lot 1** (`docs/CONTRACT-3.0-LOT1-EVIDENCE.md`): v3 schema, `cio_agent.contract_v3`, `frontend/src/contract_v3.js`, shared
+  cases in `contract/cases`, validator in the installed package. IMPLEMENTED and TESTED, not REPRODUCED, not ACCEPTED.
+  The 2.2 validators are unchanged; the engine still writes 2.2.0; C10 and C12 keep the 2.2 comparison until lot 3.
+- **Owner decisions given with G1, for later lots:**
+  - Lot 2: only 2.0.0, 2.1.0 and 2.2.0 are recognised as supported historical versions.
+  - Lot 4: a display is never rounded in a way that hides a breach.
+  - Lot 6: test the quorum rules that apply to signatures, and the refusal of unsigned approvals once the signed register
+    is active.
+  - Security, before G3: deal with approvals disputed after a key compromise. A compromised approval must never help to
+    reach a valid quorum. Document the limits of the proof of time.
+- **Waiting for the owner:** the readings and gaps of sections 4 and 5 of the evidence document.
+- **Next action:** independent check of lot 1. Lot 2 has not started and needs an explicit instruction. No merge, tag or
+  release.
