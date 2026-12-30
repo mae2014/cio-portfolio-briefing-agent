@@ -6,6 +6,7 @@ import re
 import threading
 import time
 
+import lot3_page
 import pytest
 from analyst_helpers import ROOT, FakeProvider, save
 from declared_dates import UNDATED_FILES
@@ -199,7 +200,7 @@ def test_files_fall_into_their_slots(empty):
     assert page.locator(".su-art .fall").count() == 0                                # typing does not replay it
 
 
-def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch):
+def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch, tmp_path):
     real = server_module.run_engine
 
     def late(*a, **k):
@@ -209,6 +210,7 @@ def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch):
     page = empty()
     add_files(page, dated=True)
     page.locator(".su-file.ok").nth(4).wait_for()
+    before = lot3_page.held(page)
     page.click("#su-run")
     page.wait_for_selector("svg.run-art")
     text = page.inner_text(".run-box")
@@ -218,7 +220,9 @@ def test_run_drawing_shows_files_crossing_the_layers(empty, monkeypatch):
     assert page.evaluate("document.querySelectorAll('svg.run-art .run-file').length") == 5
     r = page.locator(".run-box").bounding_box()
     assert 0 <= r["y"] < 900
-    page.wait_for_selector("#prep", timeout=20000)
+    # Lot 3 (option A): the run is 3.0.0, saved and not displayed; the drawing ends as it did when the review appeared.
+    # Was: page.wait_for_selector("#prep", timeout=20000) (RESTORE_IN_LOT_4).
+    lot3_page.run_not_shown(page, tmp_path, [], before)
     assert page.locator("svg.run-art").count() == 0
 
 
@@ -319,24 +323,33 @@ def test_figures_never_change_during_the_whole_arrival(start):  # noqa: F811
     assert page.evaluate("window.__t.size") == 1
 
 
-def test_reduced_motion_stops_everything(empty, start, monkeypatch):  # noqa: F811
+def test_reduced_motion_stops_everything(start, monkeypatch, tmp_path):  # noqa: F811
     real = server_module.run_engine
 
     def late(*a, **k):
         time.sleep(1)
         return real(*a, **k)
     monkeypatch.setattr(server_module, "run_engine", late)
-    page = empty(reduced_motion="reduce")
-    add_files(page, dated=True)
-    page.locator(".su-file.ok").nth(4).wait_for()
-    assert page.evaluate("document.getAnimations().length") == 0
-    page.click("#su-run")
-    page.wait_for_selector(".run-box")
-    assert page.evaluate("document.getAnimations().length") == 0
-    page.wait_for_selector("#prep", timeout=20000)
+    # Lot 3: the saved 2.2 review is opened first; opened after the run, it would no longer be the latest review (the
+    # 3.0.0 run is), and the page would stay on setup. Same two checks, in the other order, the run started from the
+    # same reduced-motion page by "New review" (it started from an empty workspace before).
     page2 = start(reduced_motion="reduce")
     record(page2)
     assert page2.evaluate("document.getAnimations().length") == 0
+    page = page2                                           # the same reduced-motion page, its review open
+    page.click("[data-su-new]")
+    page.wait_for_selector(".su")
+    add_files(page, dated=True)
+    page.locator(".su-file.ok").nth(4).wait_for()
+    assert page.evaluate("document.getAnimations().length") == 0
+    listed, before = page.evaluate(lot3_page.IDS), lot3_page.held(page)
+    page.click("#su-run")
+    page.wait_for_selector(".run-box")
+    assert page.evaluate("document.getAnimations().length") == 0
+    # Lot 3 (option A): was page.wait_for_selector("#prep", timeout=20000) (RESTORE_IN_LOT_4); the 3.0.0 run is saved
+    # and not displayed, and nothing moves on the setup screen that says so.
+    lot3_page.run_not_shown(page, tmp_path, listed, before)
+    assert page.evaluate("document.getAnimations().length") == 0
 
 
 # ---------- 7. films ----------
@@ -412,3 +425,11 @@ def test_alert_text_stays_readable_on_its_colour():
     back = colour("accent")
     for name in ("on-accent", "on-accent-2"):
         assert (lum(colour(name)) + .05) / (lum(back) + .05) >= 4.5
+
+
+# Lot 3, option A: the original assertions that cannot run while the page does not display 3.0.0 reviews. Lot 4 must
+# restore each, quoted as it was at f7b9615 (the seven lot 2 REJECT tests are listed in docs/PROJECT_CONTEXT.md).
+RESTORE_IN_LOT_4 = {
+    "test_run_drawing_shows_files_crossing_the_layers": ['page.wait_for_selector("#prep", timeout=20000)'],
+    "test_reduced_motion_stops_everything": ['page.wait_for_selector("#prep", timeout=20000)'],
+}

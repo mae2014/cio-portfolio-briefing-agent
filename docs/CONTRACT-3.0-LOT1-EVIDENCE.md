@@ -140,6 +140,13 @@ The same 2.0.0 and 2.1.0 path also differs when the figure is present but is a t
 into `NaN` (a word) or into the expected value (`"200000.0"`); the test pins one such case, and the separate lot covers
 it with the rest.
 
+**W04 on an undated 2.x input, owner's decision (30 December 2026; specification §18.2).** Not a difference between
+the two sides: Python and the browser agree. It is a difference between 2.x and 3.0.0 files, listed here with the other
+2.x entries as the owner asked. In a 2.x file an input declared `VALID` that O-2 makes undated gets no W04, on both
+sides, as at `21130b4`; a 3.0.0 file gives W04 there (§17.3). The owner's words: « La lecture W04 pour les fichiers 2.x
+(§17.3) devient ma décision. » Nothing changes: the file is already `BLOCKED_DATA_QUALITY`, with that input in `failing_inputs`, so the verdict
+is right. Pinned by `a2-2.2-o2-undated-valid-inputs-no-w04` and `a2-2.1-o2-undated-valid-inputs-no-w04`.
+
 In 2.0.0 and 2.1.0, `false` in place of a non-zero figure gives `C14` on both sides. The last two rows came from question
 (a) and from the directive F fuzz; they are listed here as the directive asks for the others, without a fix.
 

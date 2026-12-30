@@ -61,66 +61,129 @@ def inputs_of(body):
     return {i["file"]: i for i in body["run"]["inputs"]}
 
 
+def approve_and_defer(folder: Path) -> tuple[int, dict, int]:
+    """APPROVE then DEFER on a saved review, through the local application's HTTP route (lot 2's gate)."""
+    import http.client
+    import threading
+
+    from cio_agent.server import make_server
+    srv = make_server(0, folder.parents[1])
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        item = json.loads((folder / "run_output.json").read_text(encoding="utf-8"))["reviewQueue"][0]["id"]
+        out = []
+        for decision in ("APPROVE", "DEFER"):
+            conn = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=30)
+            body = {"item": item, "decision": decision, "author": "Synthetic Evaluator", "comment": "Evidence pending"}
+            conn.request("POST", f"/api/reviews/{folder.name}/decisions", json.dumps(body),
+                         {"Content-Type": "application/json", "Host": f"127.0.0.1:{srv.server_address[1]}"})
+            r = conn.getresponse()
+            out.append((r.status, json.loads(r.read())))
+        return out[0][0], out[0][1], out[1][0]
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def withheld_and_named(body: dict, undated: list[str]) -> None:
+    """Contract 3.0 (section 3.4, M3): an undated input no longer stops the run; the review is written, marked, its
+    exposure withheld, and the undated files named."""
+    from cio_agent import contract_v3
+    run = body["run"]
+    got = inputs_of(body)
+    for name in undated:
+        assert (got[name]["asOf"], got[name]["asOfBasis"], got[name]["freshness"], got[name]["status"]) == \
+            (None, "NOT_DECLARED", None, "UNDATED")
+    assert (run["inputsCleared"], run["inputsClearanceCodes"]) == (False, ["INPUT_DATE_UNKNOWN"])
+    assert run["economicExposure"]["status"] == "WITHHELD" and set(run["economicExposure"]) == {
+        "status", "method", "measure", "additive", "currency", "codes"}          # no operand, no amount
+    report = contract_v3.validate(run)
+    assert (report["state"], report["codes"], report["failing_inputs"]) == ("BLOCKED_DATA_QUALITY", [], undated)
+
+
 def test_undeclared_files_are_not_presented_as_recent():
-    # C-1 (owner decision, 22 Dec 2026): under contract 2.2 an undated file stops the run; it is never exported as
-    # received at the cutoff (it was exported VALID with "date not declared" before this decision).
+    # Contract 3.0 (section 3.4, M3) replaces C-1: the undated files are exported UNDATED, with no date, and the review
+    # is marked BLOCKED_DATA_QUALITY; they are never exported as received at the cutoff.
     status, body = run({"source_dates": {}})
-    assert status == 422 and body["state"] == "BLOCKED_DATA_QUALITY" and "run" not in body
-    assert "policy.csv: date not declared: this review cannot be cleared" in body["error"]
+    assert status == 200
+    withheld_and_named(body, ["policy.csv", "liquidity.csv", "managers.csv", "compliance.csv"])
     status, body = run()
     assert status == 200
     got, policy = inputs_of(body), body["run"]["validationPolicy"]
     for name in ("policy.csv", "liquidity.csv", "managers.csv", "compliance.csv"):
         assert got[name]["status"] == "VERIFIED" and "date declared by the user" in got[name]["source"]
     assert got["portfolio.csv"]["status"] == "VERIFIED" and "valuation_asof" in got["portfolio.csv"]["source"]
-    assert policy["freshnessAppliesTo"] == "all"   # contract 2.2 reads nothing else (see the specification, section 11)
+    assert "freshnessAppliesTo" not in policy       # contract 3.0 has no such field (section 3.3)
 
 
 @pytest.mark.parametrize("missing", UNDATED_FILES)
-def test_each_undated_file_stops_the_run_by_name(missing, tmp_path):
-    """C-1: one undated required input is enough; nothing is saved."""
+def test_each_undated_file_is_named_and_its_review_marked(missing, tmp_path):
+    """One undated required input is enough: the review is saved, marked and its exposure withheld; it cannot be
+    approved, and a DEFER can still be recorded."""
     dates = {k: v for k, v in declared("2026-11-13").items() if k != missing}
     status, body = run_engine({**SETTINGS, "source_dates": dates}, files(), tmp_path / "ws")
-    assert status == 422 and body["state"] == "BLOCKED_DATA_QUALITY"
-    assert f"{missing}: date not declared: this review cannot be cleared" in body["error"]
-    assert not list((tmp_path / "ws").rglob("run_output.json"))
+    assert status == 200 and body["savedTo"]
+    withheld_and_named(body, [missing])
+    approve, answer, defer = approve_and_defer(Path(body["savedTo"]))
+    assert (approve, answer["code"], defer) == (409, "REVIEW_NOT_CLEARED", 201)
 
 
-def test_a_blank_declared_date_stops_the_run():
-    status, body = run({"source_dates": {**declared("2026-11-13"), "managers.csv": ""}})
-    assert status == 422 and "managers.csv: date not declared" in body["error"]
+def test_a_blank_declared_date_leaves_the_file_undated(tmp_path):
+    status, body = run_engine({**SETTINGS, "source_dates": {**declared("2026-11-13"), "managers.csv": ""}}, files(),
+                              tmp_path / "ws")
+    assert status == 200
+    withheld_and_named(body, ["managers.csv"])
+    approve, answer, defer = approve_and_defer(Path(body["savedTo"]))
+    assert (approve, answer["code"], defer) == (409, "REVIEW_NOT_CLEARED", 201)
 
 
-def test_an_undated_manifest_stops_the_command_line_run(tmp_path, capsys):
-    """C-1 also holds outside the local application: a manifest entry marked NOT_DECLARED is refused by the engine."""
+def test_an_undated_manifest_entry_gives_a_marked_review_on_the_command_line(tmp_path, capsys):
+    """Outside the local application too: a manifest entry NOT_DECLARED, without as_of, is exported undated and the
+    3.0 validator gives BLOCKED_DATA_QUALITY (exit 3). The same entry still holding an as_of is refused by the loader."""
+    from cio_agent import contract_v3
     from cio_agent.cli import main as engine
     data = copy_sample(tmp_path)
     manifest = json.loads((data / "data_manifest.json").read_text(encoding="utf-8"))
     manifest["files"]["liquidity.csv"]["as_of_basis"] = "NOT_DECLARED"
     (data / "data_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     out = tmp_path / "out"
-    code = engine(["--config", str(CONFIG), "--data-dir", str(data), "--output", str(out / "briefing.md"),
-                   "--run-output", str(out / "run_output.json")])
-    assert code != 0 and not (out / "run_output.json").exists()
-    assert "liquidity.csv: date not declared: this review cannot be cleared" in capsys.readouterr().err
+    args = ["--config", str(CONFIG), "--data-dir", str(data), "--output", str(out / "briefing.md"),
+            "--run-output", str(out / "run_output.json")]
+    assert engine(args) != 0 and not (out / "run_output.json").exists()      # as_of kept: an invented date, refused
+    assert "as_of is absent if and only if as_of_basis is NOT_DECLARED" in capsys.readouterr().err
+    del manifest["files"]["liquidity.csv"]["as_of"]
+    (data / "data_manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    assert engine(args) == 0
+    run_file = json.loads((out / "run_output.json").read_text(encoding="utf-8"))
+    entry = next(i for i in run_file["inputs"] if i["file"] == "liquidity.csv")
+    assert (entry["asOf"], entry["status"]) == (None, "UNDATED")
+    assert contract_v3.main([str(out / "run_output.json")]) == 3
 
 
-def test_the_exporter_refuses_an_undated_record(tmp_path, monkeypatch):
-    """Defence in depth: should an undated record ever reach the exporter, it raises instead of dating it at receipt."""
+def test_the_exporter_writes_an_undated_record_without_a_date(tmp_path, monkeypatch):
+    """Should an undated record reach the exporter, it is written UNDATED with no date, and no other field of that input
+    carries a date made up for it (never the cutoff, never the time of receipt)."""
+    import re
+
     from cio_agent import export
     from cio_agent.cli import main as engine
     real = export.validate_manifest
 
-    def undated(data_dir, settings):
-        manifest = real(data_dir, settings)
-        manifest.files["policy.csv"] = manifest.files["policy.csv"].model_copy(update={"as_of_basis": "NOT_DECLARED"})
+    def undated(data_dir, settings, **kw):
+        manifest = real(data_dir, settings, **kw)
+        manifest.files["policy.csv"] = manifest.files["policy.csv"].model_copy(update={"as_of_basis": "NOT_DECLARED",
+                                                                                       "as_of": None})
         return manifest
     monkeypatch.setattr(export, "validate_manifest", undated)
     out = tmp_path / "out"
-    with pytest.raises(ValueError, match="policy.csv: date not declared: this review cannot be cleared"):
-        engine(["--config", str(CONFIG), "--data-dir", str(copy_sample(tmp_path)), "--output", str(out / "briefing.md"),
-                "--run-output", str(out / "run_output.json")])
-    assert not (out / "run_output.json").exists()
+    assert engine(["--config", str(CONFIG), "--data-dir", str(copy_sample(tmp_path)), "--output", str(out / "briefing.md"),
+                   "--run-output", str(out / "run_output.json")]) == 0
+    run_file = json.loads((out / "run_output.json").read_text(encoding="utf-8"))
+    entry = next(i for i in run_file["inputs"] if i["file"] == "policy.csv")
+    assert (entry["asOf"], entry["asOfBasis"], entry["freshness"], entry["status"]) == (None, "NOT_DECLARED", None, "UNDATED")
+    date = re.compile(r"\d{4}-\d{2}-\d{2}")
+    assert not [k for k, v in entry.items() if isinstance(v, str) and date.search(v)]
+    assert run_file["inputsClearanceCodes"] == ["INPUT_DATE_UNKNOWN"]
 
 
 def test_portfolio_is_dated_by_its_oldest_valuation():
@@ -155,12 +218,24 @@ def test_a_blank_date_stays_undeclared():
     assert source_dates({"source_dates": {"policy.csv": ""}}, datetime.fromisoformat(CUTOFF)) == {}
 
 
-def test_the_contract_validators_clear_the_dated_files():   # undated files no longer reach them (C-1)
+def test_the_contract_validators_clear_the_dated_files():
+    from cio_agent import contract_v3
+    result = contract_v3.validate(run()[1]["run"])          # lot 3: the engine writes 3.0.0
+    checks = {c["file"]: c for c in result["inputs"]}
+    assert (result["state"], result["codes"], result["warning_codes"]) == ("DATA_QUALITY_CLEARED", [], [])
+    assert checks["policy.csv"]["computed_status"] == "VERIFIED" and checks["portfolio.csv"]["computed_status"] == "VERIFIED"
+    assert all(c["freshness_status"] in ("PASS", "EXEMPT") for c in checks.values())
+    assert checks["meta.json"]["freshness_status"] == "EXEMPT"      # written by the local application (GENERATED)
+
+
+def test_the_2_2_validators_clear_the_dated_2_2_0_files():   # undated files no longer reach them (C-1)
+    """As before lot 3, on the 2.2.0 output of the engine at f7b9615 for the same files (frozen, not a release)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "contract" / "validate_contract.py")
     contract = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(contract)
-    result = contract.validate(run()[1]["run"])
+    frozen = json.loads((ROOT / "contract" / "cases" / "history" / "evi001d-dated-2.2.0.json").read_text(encoding="utf-8"))
+    result = contract.validate(frozen)
     checks = {c["file"]: c for c in result["inputs"]}
     assert result["state"] == "DATA_QUALITY_CLEARED" and not any(c["status_mismatch"] for c in checks.values())
     assert checks["policy.csv"]["computed_status"] == "VERIFIED" and checks["portfolio.csv"]["computed_status"] == "VERIFIED"

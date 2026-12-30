@@ -14,9 +14,9 @@ there, in contract/run_output.v3.schema.json and in contract/cases/v3, in the sa
 Standard library only. Imports nothing from the engine's calculation, loading or export modules. Every amount is an exact
 decimal held as an integer and a power of ten; no float takes part in the exposure replay.
 
-Lot 1 limits, by the accepted order of work (section 12): C10 and C12 keep the 2.2 comparison on the exported weight until
-lot 3; the source files are not re-read (sourceCheck is always NOT_RUN, SOURCE_MISMATCH comes with lot 3); nothing in the
-engine writes a 3.0.0 file yet. A passing result proves neither who wrote the file nor that its sources are true.
+C10 and C12 judge the exact weight of each class (O-4, lot 3), as the engine does. The source files are re-read only when
+a data folder is given (--data, section 6.5); otherwise sourceCheck is NOT_RUN. A passing result proves neither who wrote
+the file nor that its sources are true.
 """
 
 from __future__ import annotations
@@ -610,12 +610,23 @@ def total_of(d: dict) -> Dec:
     return total
 
 
-def _band(p: dict, buffer: float) -> str:
-    """2.2 comparison on the exported weight, kept until lot 3 (O-4)."""
-    w, lo, hi = p["current"], p["min"], p["max"]
-    if w < lo - 1e-9 or w > hi + 1e-9:
+MARGIN: Dec = (1, -9)   # the engine's comparison margin, 1e-9 percentage point (section 2.8, O-4)
+
+
+def _above(p: dict, total: Dec, threshold: Dec) -> int:
+    """The sign of (exact weight of the class - threshold), exactly: 100 x value against threshold x total (O-4)."""
+    return _cmp(_mul((100, 0), _x(p["marketValue"])), _mul(threshold, total))
+
+
+def _band(p: dict, buffer: float, total: Dec) -> str:
+    """The allocation status on the exact weight (section 2.8, O-4): the limits and the buffer are the decimals of their
+    shortest texts, the margin is 1e-9 point exactly; thresholds, buffer and margin are those of 2.2."""
+    lo, hi, buf = _x(p["min"]), _x(p["max"]), _x(buffer)
+    if _above(p, total, _sub(lo, MARGIN)) < 0 or _above(p, total, _add(hi, MARGIN)) > 0:
         return "BREACH"
-    return "WATCH" if w <= lo + buffer + 1e-9 or w >= hi - buffer - 1e-9 else "OK"
+    if _above(p, total, _add(_add(lo, buf), MARGIN)) <= 0 or _above(p, total, _sub(_sub(hi, buf), MARGIN)) >= 0:
+        return "WATCH"
+    return "OK"
 
 
 def _liquidity(d: dict, err) -> None:
@@ -735,20 +746,25 @@ def _stage_rules(d: dict) -> list[Error]:
     # C01, EXPOSURE_TOTAL or WEIGHT_MISMATCH reports that fault, and the comparison is not made here.
     names = [p["asset"] for p in policy]
     twice = set(_dupes(names))
-    weighed = {n for n in names if n not in twice} if total_of(d)[0] else set()
-    buffer = d["validationPolicy"]["allocationWatchBufferPp"]
+    # Under O-4 the weight is exact: a duplicate class enters the total twice, and a total of zero or beyond a double is no
+    # usable total (EXPOSURE_TOTAL), so in each case every weight is undefined.
+    usable = total_of(d)[0] != 0 and not math.isinf(_double(total_of(d)))
+    weighed = set(names) if usable and not twice else set()
+    buffer, total = d["validationPolicy"]["allocationWatchBufferPp"], total_of(d)
+    by_class = {p["asset"]: p for p in policy}
     for i, p in enumerate(policy):
         if not (0 <= p["min"] <= p["target"] <= p["max"] <= 100 and 0 <= p["current"] <= 100):
             err("C05", f"policy[{i}]", "limits not in order, or a weight outside 0 to 100")
         if p["status"] not in ALLOC_STATUS:
             err("C09", f"policy[{i}].status", "unknown value")
-        if p["status"] not in ALLOC_STATUS or (p["asset"] in weighed and p["status"] != _band(p, buffer)):
+        if p["status"] not in ALLOC_STATUS or (p["asset"] in weighed and p["status"] != _band(p, buffer, total)):
             err("C12", f"policy[{i}].status", "contradicts the band and the watch buffer")
         if abs(p["current"] - p["target"] - p["drift"]) > 1e-6:
             err("C12", f"policy[{i}].drift", "not current minus target")
     for i, c in enumerate(d["concentration"]):
         if c["status"] not in ("within", "breach") or (
-                c["holder"] in weighed and (c["observed"] > c["limitPct"] + 1e-9) != (c["status"] == "breach")):
+                c["holder"] in weighed and
+                (_above(by_class[c["holder"]], total, _add(_x(c["limitPct"]), MARGIN)) > 0) != (c["status"] == "breach")):
             err("C10", f"concentration[{i}].status", "contradicts the weight and the cap")
     m = d["manifest"]
     hashes = [("manifest.fullHash", m["fullHash"])] + [(f"inputs[{i}].sha256", r["sha256"]) for i, r in enumerate(d["inputs"])]
@@ -980,7 +996,82 @@ def _refused(state: str, stage: str, errs: list[Error], file_version: Any = None
     return _report(state, file_version, stage=stage, errors=errs, codes=sorted({e["code"] for e in errs}))
 
 
-def _validate_3(d: dict) -> dict[str, Any]:
+# ---------- stage 9: the source files, re-read (section 6.5; Python only, when a data folder is given) ----------
+PLAIN = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+
+
+def _records(raw: bytes) -> tuple[list[str], list[list[str]]] | None:
+    """Header and data records as the engine's loader counts them: header = record 1; empty and white-space-only lines
+    are not counted; every cell trimmed. None when the bytes are not UTF-8 CSV."""
+    import csv
+    import io
+    try:
+        rows = [r for r in csv.reader(io.StringIO(raw.decode("utf-8"), newline=""))
+                if r and not (len(r) == 1 and not r[0].strip())]
+    except (UnicodeDecodeError, csv.Error):
+        return None
+    return (rows[0], [[c.strip() for c in r] for r in rows[1:]]) if rows else None
+
+
+def _cell(table: tuple[list[str], list[list[str]]], record: int, column: str) -> str | None:
+    header, rows = table
+    if column not in header or not 2 <= record <= len(rows) + 1:
+        return None
+    row = rows[record - 2]
+    at = header.index(column)
+    return row[at] if at < len(row) else None
+
+
+def _same_operand(cell: str | None, operand: dict, amount: bool) -> bool:
+    """The cell, read with the loader's rule for its kind (an amount in plain decimals, a limit as written), agrees with
+    the operand. A NOT_EXACT limit has no text to compare; its record and asset name are still checked."""
+    if cell is None:
+        return False
+    if "text" in operand:
+        form = PLAIN if amount else WRITTEN
+        return bool(form.fullmatch(cell)) and _canonical(_dec(cell)) == operand["text"]
+    if operand.get("reason") == "INVALID":
+        return cell == operand["lexeme"] if "lexeme" in operand else len(cell) > MAX_OPERAND
+    return True
+
+
+def source_check(d: dict, folder: Path) -> str:
+    """MATCH, or MISMATCH, or NOT_RUN for a block without operands whose files are present with their hashes (6.5)."""
+    try:
+        present = {r["file"]: (folder / r["file"]).read_bytes() for r in d["inputs"]}
+    except OSError:
+        return "MISMATCH"
+    if len(present) != len(INPUT_KINDS) or any(hashlib.sha256(present[r["file"]]).hexdigest() != r["sha256"] for r in d["inputs"]):
+        return "MISMATCH"
+    block = d["economicExposure"]
+    if block["status"] != "CALCULATED":
+        return "NOT_RUN"
+    tables = {name: _records(present[name]) for name in ("portfolio.csv", "policy.csv")}
+    if None in tables.values() or any(len(t[1]) != len(block["assets"]) for t in tables.values()):
+        return "MISMATCH"          # a data record left without a pointer, or a file that cannot be read
+    for a in block["assets"]:
+        for key, amount in (("marketValue", True), ("minimumPct", False), ("maximumPct", False)):
+            pointer = a[key]["pointer"]
+            table = tables[pointer["inputFile"]]
+            if _cell(table, pointer["record"], "asset_class") != a["asset"]:
+                return "MISMATCH"
+            if not _same_operand(_cell(table, pointer["record"], pointer["column"]), a[key], amount):
+                return "MISMATCH"
+    return "MATCH"
+
+
+def _validate_3(d: dict, folder: Path | None = None) -> dict[str, Any]:
+    report = _validate_3_file(d)
+    if folder is None or report["state"] not in (BLOCKED, CLEARED):
+        return report
+    checked = source_check(d, folder)
+    if checked == "MISMATCH":
+        return {**_refused(REJECTED, "9", [_err("SOURCE_MISMATCH", "inputs", "the data folder does not hold the files, hashes "
+                                                 "and cells this file points to")], VERSION), "sourceCheck": "MISMATCH"}
+    return {**report, "sourceCheck": checked}
+
+
+def _validate_3_file(d: dict) -> dict[str, Any]:
     for stage, check in STAGES:
         errs = check(d)
         if errs:
@@ -1045,17 +1136,18 @@ def _validate_2(d: dict, version: str) -> dict[str, Any]:
                                 notes=notes, undated_inputs=undated, required_files_listed=listed)}
 
 
-def validate_bytes(raw: bytes) -> dict[str, Any]:
-    """The verdict on the bytes of a saved run file. Never raises on a file, whatever it holds."""
+def validate_bytes(raw: bytes, data: Path | None = None) -> dict[str, Any]:
+    """The verdict on the bytes of a saved run file. Never raises on a file, whatever it holds. ``data``: the review's
+    data folder, to re-read its source files (3.0.0 only; section 6.5)."""
     try:
-        data = read(raw)
+        doc = read(raw)
     except Unreadable as exc:
         return _refused(UNREADABLE, "1", [_err("UNREADABLE", "$", str(exc))])
-    version = data.get("contractVersion") if isinstance(data, dict) else None
+    version = doc.get("contractVersion") if isinstance(doc, dict) else None
     if version == VERSION:
-        return _validate_3(data)
+        return _validate_3(doc, data)
     if isinstance(version, str) and version in VERSIONS_2X:
-        return _validate_2(data, version)
+        return _validate_2(doc, version)
     return _refused(REJECTED, "2", [_err("UNSUPPORTED_VERSION", "contractVersion", "supported: 2.0.0, 2.1.0, 2.2.0, 3.0.0")])
 
 
@@ -1073,19 +1165,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("run_output", type=Path)
     ap.add_argument("--report", type=Path, help="write the validation report as JSON")
     ap.add_argument("--inspect", action="store_true", help="exit 0 for BLOCKED_DATA_QUALITY (loadable for inspection only)")
+    ap.add_argument("--data", type=Path, help="the review's data folder: re-read its six files (sourceCheck, 3.0.0 only)")
     args = ap.parse_args(argv)
     try:
         raw = args.run_output.read_bytes()
     except OSError as exc:
         print(f"UNREADABLE             {args.run_output}: {exc}", file=sys.stderr)
         return 2
-    report = {**validate_bytes(raw), "file": str(args.run_output), "file_sha256": hashlib.sha256(raw).hexdigest()}
+    report = {**validate_bytes(raw, args.data), "file": str(args.run_output), "file_sha256": hashlib.sha256(raw).hexdigest()}
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     _show(f"{report['state']:<22} {args.run_output}")
     if report["file_version"] is not None:
-        _show(f"  contract   {report['file_version']}, age limit {report.get('freshness_max_h', 'not read')} h, sourceCheck NOT_RUN")
+        _show(f"  contract   {report['file_version']}, age limit {report.get('freshness_max_h', 'not read')} h, sourceCheck {report['sourceCheck']}")
     for note in report.get("notes", []):
         _show(f"  note       {note}")
     for name in report.get("undated_inputs", []):

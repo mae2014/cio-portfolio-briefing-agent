@@ -126,7 +126,12 @@ def test_successful_review_is_saved_listed_and_reopened(server):
     body = json.loads(raw)
     folder = Path(body["savedTo"])
     assert (folder / "run_output.json").exists() and (folder / "briefing.md").exists()
-    assert sorted(p.name for p in (folder / "inputs").iterdir()) == sorted(CSV_FILES)
+    # Lot 3: the five files, meta.json and data_manifest.json are kept as the exact bytes the engine read (section 6.5)
+    assert sorted(p.name for p in (folder / "inputs").iterdir()) == sorted([*CSV_FILES, "meta.json", "data_manifest.json"])
+    sent = files()
+    assert all((folder / "inputs" / name).read_bytes() == sent[name].encode("utf-8") for name in CSV_FILES)
+    from cio_agent import contract_v3
+    assert contract_v3.validate_bytes((folder / "run_output.json").read_bytes(), folder / "inputs")["sourceCheck"] == "MATCH"
     status, raw = request(server, "GET", "/api/reviews")
     reviews = json.loads(raw)["reviews"]
     assert len(reviews) == 1 and reviews[0]["institution"] == "Test Office"

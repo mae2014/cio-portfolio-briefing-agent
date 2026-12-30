@@ -13,7 +13,9 @@ from .loader import InputError, load_inputs
 from .rules import collect_exceptions
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, generated_meta: bool = False) -> int:
+    """``generated_meta``: the local server's in-process statement that it wrote meta.json (contract 3.0, section 3.2).
+    Deliberately not a command-line option: a user-supplied meta.json is DECLARED or NOT_DECLARED."""
     parser = argparse.ArgumentParser(description="Validate weekly inputs and generate a CIO briefing (no transactions).")
     parser.add_argument("--config", type=Path, required=True, help="YAML configuration file")
     parser.add_argument("--data-dir", type=Path, required=True, help="Directory containing input CSV/JSON files")
@@ -29,7 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.run_output is not None and args.run_output.exists():
         args.run_output.unlink()  # never leave a previous run's export behind a failed run
     try:
-        inputs = load_inputs(args.config, args.data_dir, allow_client_data=args.allow_client_data)
+        inputs = load_inputs(args.config, args.data_dir, allow_client_data=args.allow_client_data,
+                             generated_meta=generated_meta)
         if args.check_only:
             write_audit(audit_dir, status="VALIDATED_ONLY", config_path=args.config, data_dir=args.data_dir, briefing=None, exceptions=[])
             print("Inputs validated; source values remain unverified.")

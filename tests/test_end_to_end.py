@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+from cio_agent import contract_v3 as v3
 from cio_agent.briefing import decision_items
 from cio_agent.cli import main
 from cio_agent.loader import load_inputs
@@ -46,10 +47,11 @@ def completed(tmp_path):
 
 def test_export_passes_the_contract_and_is_cleared(completed):
     out, export, _ = completed
-    report = contract.validate(export)
+    # Lot 3: the engine writes 3.0.0, read by the 3.0 validator (the 2.2 validator keeps 2.x files: history tests)
+    report = v3.validate(export)
     assert report["state"] == "DATA_QUALITY_CLEARED", report
-    assert [c["id"] for c in report["invariants"] if c["violations"]] == []
-    assert contract.main([str(out / "run_output.json"), "--report", str(out / "validation_report.json")]) == 0
+    assert (report["file_version"], report["codes"], report["warning_codes"]) == ("3.0.0", [], [])
+    assert v3.main([str(out / "run_output.json"), "--report", str(out / "validation_report.json")]) == 0
     assert json.loads((out / "validation_report.json").read_text())["state"] == "DATA_QUALITY_CLEARED"
 
 
@@ -133,4 +135,4 @@ def test_run_history_includes_blocked_runs(tmp_path):
     export = json.loads((out / "run_output.json").read_text())
     assert [r["status"] for r in export["runs"]] == ["DRAFT_CREATED", "BLOCKED_DATA_QUALITY"]
     assert "SHA-256 mismatch" in export["runs"][1]["errorDetail"]
-    assert contract.validate(export)["state"] == "DATA_QUALITY_CLEARED"
+    assert v3.validate(export)["state"] == "DATA_QUALITY_CLEARED"     # lot 3: the 3.0 validator, as above

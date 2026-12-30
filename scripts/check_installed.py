@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import http.client
 import importlib.metadata
+import io
 import json
 import os
+import shutil
 import tempfile
 import threading
 from contextlib import contextmanager
@@ -24,8 +27,8 @@ SETTINGS = {
     "committee_date": "2027-01-04",
     "currency": "USD",
     "liquidity_floor": 10000000,
-    # C-1: under contract 2.2 an undated required input stops the run, so each file other than portfolio.csv
-    # (dated by its valuation_asof) declares the date at which it was accurate.
+    # Each file other than portfolio.csv (dated by its valuation_asof) declares the date at which it was accurate: an
+    # undated one would give a marked review that cannot be cleared (contract 3.0, section 3.4).
     "source_dates": {name: "2026-12-31" for name in ("policy.csv", "liquidity.csv", "managers.csv", "compliance.csv")},
 }
 
@@ -147,14 +150,26 @@ def main():
                     run_file.read_bytes()
                 ).hexdigest()
 
-                # Contract 3.0, lot 1: the validator is part of the installed product and reads the saved bytes.
-                verdict = contract_v3.validate_bytes(run_file.read_bytes())
+                # Contract 3.0: the validator is part of the installed product and reads the saved bytes. Lot 3: the
+                # engine writes 3.0.0, and its saved inputs are re-read (section 6.5).
+                verdict = contract_v3.validate_bytes(run_file.read_bytes(), folder / "inputs")
                 assert verdict["state"] == "DATA_QUALITY_CLEARED", verdict
-                assert verdict["file_version"] == "2.2.0"
-                relabelled = contract_v3.validate({**run, "contractVersion": "3.0.0"})
-                assert relabelled["state"] == "REJECTED", relabelled
-                assert "EXPOSURE_MISSING" in relabelled["codes"]
-                assert contract_v3.main([str(run_file)]) == 0
+                assert (verdict["file_version"], verdict["sourceCheck"]) == ("3.0.0", "MATCH"), verdict
+                with contextlib.redirect_stdout(io.StringIO()):
+                    assert contract_v3.main([str(run_file), "--data", str(folder / "inputs")]) == 0
+                # A changed byte in one saved input: SOURCE_MISMATCH (copied first: the saved review stays intact).
+                altered = root / "altered-inputs"
+                shutil.copytree(folder / "inputs", altered)
+                policy = (altered / "policy.csv").read_bytes()
+                (altered / "policy.csv").write_bytes(policy[:-2] + bytes([policy[-2] ^ 1]) + policy[-1:])
+                mismatch = contract_v3.validate_bytes(run_file.read_bytes(), altered)
+                assert (mismatch["state"], mismatch["stage"], mismatch["codes"], mismatch["sourceCheck"]) == \
+                    ("REJECTED", "9", ["SOURCE_MISMATCH"], "MISMATCH"), mismatch
+                # Lot 1's check, kept on a 2.2 file (no longer the engine's): relabelled 3.0.0, it is rejected at stage 3.
+                cleared_22 = json.loads((CASES / "cleared-2.2.0.json").read_text(encoding="utf-8"))
+                relabelled = contract_v3.validate({**cleared_22, "contractVersion": "3.0.0"})
+                assert (relabelled["state"], relabelled["stage"], relabelled["codes"]) == (
+                    "REJECTED", "3", ["EXPOSURE_MISSING", "FRESHNESS_SELECTOR_INVALID", "STRUCTURE"]), relabelled
 
                 print("INSTALLED CONTRACT VALIDATOR: PASS")
 
@@ -207,13 +222,19 @@ def main():
 
                 print("RESTART AND INTEGRITY: PASS")
 
-                # Contract 3.0, lot 2 (spec 3.4, group 18): the approval gate of the installed package.
+                # Contract 3.0, lot 2 (spec 3.4, group 18): the approval gate of the installed package. Lot 3: the
+                # engine's review is a cleared 3.0.0 one, so APPROVE is recorded (it was refused while it wrote 2.2.0).
                 status, raw = request(port, "POST", route, {"item": item["id"], "decision": "APPROVE",
                                                             "author": "Synthetic Evaluator", "comment": ""})
-                assert status == 409 and json.loads(raw)["code"] == "REVIEW_NOT_CLEARED", raw
+                assert status == 201, raw
                 assert hashlib.sha256(run_file.read_bytes()).hexdigest() == digest
                 status, raw = request(port, "GET", route)
-                assert json.loads(raw)["decided"] == 1
+                body = json.loads(raw)
+                # "decided" counts items with a current decision: DEFER then APPROVE on one item is one item decided,
+                # two records, the current one APPROVE.
+                assert (body["decided"], len(body["decisions"])) == (1, 2), body
+                current = next(r for r in body["decisions"] if r["seq"] == body["current"][item["id"]])
+                assert current["decision"] == "APPROVE", current
 
             check_approval_gate(root)
         finally:

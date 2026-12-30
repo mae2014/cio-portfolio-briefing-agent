@@ -4,7 +4,7 @@
    contract/run_output.v3.schema.json and in contract/cases/v3, in the same commit (spec, group 16).
    3.0.0 files: the check table of section 8; all codes of the first failing stage, sorted, no later stage.
    2.0.0, 2.1.0, 2.2.0 files: their own rules, unchanged (contract_rules.js), with the listed differences of section 9.
-   C10 and C12 keep the 2.2 comparison on the exported weight until lot 3. Sources are never re-read in a browser.
+   C10 and C12 judge the exact weight of each class (O-4, lot 3), as the engine does. Sources are never re-read in a browser.
    ============================================================ */
 const CONTRACT3 = (() => {
 const old = typeof module !== 'undefined' && module.exports ? require('./contract_rules.js')
@@ -334,10 +334,13 @@ function stageInputs(d){
 /* ---------- stage 5: the 2.2 rules, C01 to C15 except C08 ---------- */
 const twiceIn = values => { const seen = new Set(), out = new Set(); values.forEach(v => seen.has(v) ? out.add(v) : seen.add(v)); return out; };
 const totalOf = d => d.policy.reduce((t, p) => add(t, exact(p.marketValue)), { m: 0n, e: 0 });
-function band(p, buffer){                                   /* 2.2 comparison on the exported weight, kept until lot 3 (O-4) */
-  const w = p.current, lo = p.min, hi = p.max;
-  if(w < lo - 1e-9 || w > hi + 1e-9) return 'BREACH';
-  return w <= lo + buffer + 1e-9 || w >= hi - buffer - 1e-9 ? 'WATCH' : 'OK';
+const MARGIN = { m: 1n, e: -9 };                             /* the engine's margin, 1e-9 percentage point (section 2.8, O-4) */
+/* The sign of (exact weight of the class - threshold), exactly: 100 x value against threshold x total (O-4). */
+const above = (p, total, threshold) => cmp(mul({ m: 100n, e: 0 }, exact(p.marketValue)), mul(threshold, total));
+function band(p, buffer, total){                            /* the allocation status on the exact weight (O-4) */
+  const lo = exact(p.min), hi = exact(p.max), buf = exact(buffer);
+  if(above(p, total, sub(lo, MARGIN)) < 0 || above(p, total, add(hi, MARGIN)) > 0) return 'BREACH';
+  return above(p, total, add(add(lo, buf), MARGIN)) <= 0 || above(p, total, sub(sub(hi, buf), MARGIN)) >= 0 ? 'WATCH' : 'OK';
 }
 function liquidityRules(d, err){
   const rows = d.liquidity, floor = d.validationPolicy.liquidityFloor;
@@ -407,17 +410,20 @@ function stageRules(d){
   if(Math.abs(policy.reduce((t, p) => t + p.target, 0) - 100) > tolerance) err('C11', 'policy', 'targets do not sum to 100%');
   /* A weight is undefined for a book of zero, a duplicate class or a holder that is not a class (section 2.8, R3-1): C01,
      EXPOSURE_TOTAL or WEIGHT_MISMATCH reports that fault, and the comparison is not made here. */
-  const names = policy.map(p => p.asset), twice = twiceIn(names), weighed = new Set(totalOf(d).m ? names.filter(n => !twice.has(n)) : []);
-  const buffer = d.validationPolicy.allocationWatchBufferPp;
+  const names = policy.map(p => p.asset), twice = twiceIn(names), usable = totalOf(d).m !== 0n && Number.isFinite(toDouble(totalOf(d)));
+  /* Under O-4 the weight is exact: a duplicate enters the total twice, and a total of zero or beyond a double is no usable
+     total (EXPOSURE_TOTAL), so in each case every weight is undefined. */
+  const weighed = new Set(usable && !twice.size ? names : []);
+  const buffer = d.validationPolicy.allocationWatchBufferPp, total = totalOf(d), byClass = new Map(policy.map(p => [p.asset, p]));
   policy.forEach((p, i) => {
     if(!(0 <= p.min && p.min <= p.target && p.target <= p.max && p.max <= 100 && 0 <= p.current && p.current <= 100)) err('C05', `policy[${i}]`, 'limits not in order, or a weight outside 0 to 100');
     const listed = BAND_STATUS.includes(p.status);
     if(!listed) err('C09', `policy[${i}].status`, 'unknown value');
-    if(!listed || (weighed.has(p.asset) && p.status !== band(p, buffer))) err('C12', `policy[${i}].status`, 'contradicts the band and the watch buffer');
+    if(!listed || (weighed.has(p.asset) && p.status !== band(p, buffer, total))) err('C12', `policy[${i}].status`, 'contradicts the band and the watch buffer');
     if(Math.abs(p.current - p.target - p.drift) > 1e-6) err('C12', `policy[${i}].drift`, 'not current minus target');
   });
   d.concentration.forEach((c, i) => {
-    if(!['within','breach'].includes(c.status) || (weighed.has(c.holder) && (c.observed > c.limitPct + 1e-9) !== (c.status === 'breach'))) err('C10', `concentration[${i}].status`, 'contradicts the weight and the cap');
+    if(!['within','breach'].includes(c.status) || (weighed.has(c.holder) && (above(byClass.get(c.holder), total, add(exact(c.limitPct), MARGIN)) > 0) !== (c.status === 'breach'))) err('C10', `concentration[${i}].status`, 'contradicts the weight and the cap');
   });
   const m = d.manifest, hashes = [['manifest.fullHash', m.fullHash], ...d.inputs.map((r, i) => [`inputs[${i}].sha256`, r.sha256]), ...(has(m, 'configSha256') ? [['manifest.configSha256', m.configSha256]] : [])];
   hashes.forEach(([at, v]) => { if(!SHA256.test(v)) err('C13', at, 'not a SHA-256'); });
@@ -602,6 +608,7 @@ function evaluateBytes(bytes){
   let text; try{ text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }catch(_){ return refused(UNREADABLE, '1', [fault('UNREADABLE', '$', 'not UTF-8')]); }
   return evaluateText(text);
 }
-return { VERSION, SHAPE3, FACTS, FACTS_COMMON, FACTS_OPENING, CURRENCIES, LABEL_FAULT, CATEGORIES, MATERIALITIES, REVIEW_STATES, INPUT_SCHEMAS, evaluateText, evaluateBytes, undated2 };
+return { VERSION, SHAPE3, FACTS, FACTS_COMMON, FACTS_OPENING, CURRENCIES, LABEL_FAULT, CATEGORIES, MATERIALITIES, REVIEW_STATES, INPUT_SCHEMAS, evaluateText, evaluateBytes, undated2,
+  totalOf, toDouble, canonical };   // the last three for the group 8 test of the exact total (section 6.1)
 })();
 if(typeof module !== 'undefined' && module.exports) module.exports = CONTRACT3;

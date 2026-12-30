@@ -23,6 +23,10 @@ be misled.
 readings: one leading byte order mark is accepted, and W04 is still emitted on an undated input declared otherwise. It
 changes no rule.
 
+**Amendment A3 (30 December 2026, owner decision), §18.** It records the acceptance of this text with A2 (SHA-256
+`557042fc408a14998dfeefbb834fb648d94906574af947dde6b8dc5ae0061bae`), makes the 2.x reading of §17.3 the owner's, and
+adds the two register codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED` (§18.3). It changes no validator rule.
+
 Owner standing, marked in the text:
 - **[owner-decided]**: L3-1 to L3-4 (`ADDENDUM-L3-DECISIONS.md`, outside this repository), and the nine requirements of
   the owner's directive of 27 December 2026 (same file, second section);
@@ -1217,3 +1221,35 @@ Pinned by the shared cases "A2 readings: undated input declared …" (`VALID`, `
 unchanged (section 9). An input declared `VALID` that O-2 makes undated gets no W04, on both sides, as today. The file is
 already `BLOCKED_DATA_QUALITY`, with that input named in `failing_inputs` and shown as "date not declared". Pinned by
 `a2-2.2-o2-undated-valid-inputs-no-w04` and `a2-2.1-o2-undated-valid-inputs-no-w04`.
+
+## 18. Amendment A3, 30 December 2026 (owner decision)
+
+Written with lot 3, in its commit, as the owner asked. It changes no validator rule and no code of §8.
+
+### 18.1 Acceptance recorded
+
+**[owner-decided, 30 December 2026]** The owner accepts this specification with amendment A2, at SHA-256
+`557042fc408a14998dfeefbb834fb648d94906574af947dde6b8dc5ae0061bae` (this file at commit `e507d14`). The owner accepts
+lot 2 at commit `f7b9615045edf31e29d0c180de3fd63df30af21a`, on condition that every CI job of that commit is green.
+That condition is not met as this is written: in the push run of that commit the macOS installed-package job got no
+runner and was cancelled, with no step run; every other job is green. Lot 2 is therefore not recorded as ACCEPTED; the
+owner's answer is awaited.
+
+### 18.2 W04 on a 2.x file
+
+**[owner-decided, 30 December 2026]** The 2.x reading of §17.3, first written as the coordinating session's, is now the
+owner's decision (« La lecture W04 pour les fichiers 2.x (§17.3) devient ma décision. »): in a 2.x file the 2.2
+rules apply unchanged, and an input declared `VALID` that O-2 makes undated gets
+no W04, on both sides. The file is already `BLOCKED_DATA_QUALITY`, so the verdict is right. It is recorded with the
+other 2.x differences in section 5.1 of `docs/CONTRACT-3.0-LOT1-EVIDENCE.md`.
+
+### 18.3 Two register codes
+
+**[owner-decided, 30 December 2026]** Two codes of the decision register, proposed with lot 2, join `REVIEW_NOT_CLEARED`,
+`APPROVED_NOT_CLEARED` and `APPROVED_UNDER_2X`. Like them they are not validator verdicts, so the table of §8 and its
+count of codes do not change.
+
+| Code | Kind | Meaning |
+| --- | --- | --- |
+| `RUN_FILE_UNREADABLE` | register refusal | §3.4, N-B2: the saved run file cannot be parsed (`UNREADABLE`). Every decision is refused, `DEFER`, `REJECT` and `ESCALATE` included, and nothing is written; a new run is needed. The local server answers HTTP 409. |
+| `VERDICT_NOT_COMPUTED` | register refusal, `APPROVE` only | §3.4: the installed validator failed (a fault of the installation, not of the file). `APPROVE` is refused as `REVIEW_NOT_CLEARED (VERDICT_NOT_COMPUTED)`; `DEFER`, `REJECT` and `ESCALATE` stay open; the file is never called unreadable. The failure is written to the error log. |

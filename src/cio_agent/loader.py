@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -43,6 +44,9 @@ class Settings:
     # The concentration limit as written in the configuration, for exact exposure (EVI-001D); None when the text is
     # not a decimal. The rules keep using the float above.
     concentration_text: str | None = None
+    # True when the local server set the limit from its form (max_asset_class_concentration_written): its pointer is then
+    # "settings:", otherwise "config:" (contract 3.0, section 6.2).
+    concentration_from_form: bool = False
 
 
 @dataclass(frozen=True)
@@ -98,6 +102,14 @@ class Inputs:
     # Percentages as written, before any float (EVI-001D): "policy.csv:<row>:<column>" -> cell text. Read by
     # exposure_inputs only; the rules keep using the floats of the frames.
     written: dict[str, str] = field(default_factory=dict)
+    # Contract 3.0, section 5: at least one input column states the currency (SOURCE_COLUMN), else DECLARED.
+    currency_stated: bool = False
+    # Contract 3.0, section 3.2: the local server wrote meta.json itself, said in process (never a file, a variable or an
+    # option); its entry is exported GENERATED.
+    generated_meta: bool = False
+    # Contract 3.0, section 3.4: the input files nobody dated (NOT_DECLARED), the file the workspace wrote excepted. Any
+    # one of them leaves the inputs not cleared, the review marked and its exposure withheld.
+    undated: tuple[str, ...] = ()
 
 
 def _required(mapping: dict[str, Any], key: str, parent: str) -> Any:
@@ -238,6 +250,7 @@ def load_settings(config_path: Path) -> Settings:
         language=language,
         place=str(report["place"]).strip()[:60] or None if report.get("place") else None,
         concentration_text=concentration_text,
+        concentration_from_form=written_cap is not None,
     )
     if settings.reporting_period_start > settings.reporting_period_end:
         raise InputError("Reporting period start is after end")
@@ -386,23 +399,53 @@ def check_currency(frame: pd.DataFrame, name: str, currency: str) -> None:
                                  f"review currency {review}; amounts are never converted")
 
 
+MAX_LABEL = 200   # code points of an asset-class name (contract 3.0, section 2.2)
+
+
+def _label_fault(text: str) -> bool:
+    from .contract_v3 import LABEL_FAULT  # the validators' table, plus this Python's own Cc and Cf: refuse either
+    return bool(LABEL_FAULT.search(text)) or any(unicodedata.category(ch) in ("Cc", "Cf") for ch in text)
+
+
+def check_labels(frame: pd.DataFrame, name: str) -> None:
+    """Contract 3.0, section 2.2 (N-m3): an asset-class name has 1 to 200 code points, no control or format character
+    (newline, tab, U+FEFF...) and no white space at either end. Refused by file and row, before any rule."""
+    for row, value in enumerate(frame["asset_class"], start=2):
+        if not value or _label_fault(value):
+            raise InputError(f"{name}.csv row {row}: the asset class name is empty or holds a control or format character")
+        if len(value) > MAX_LABEL:
+            raise InputError(f"{name}.csv row {row}: the asset class name is longer than {MAX_LABEL} characters")
+
+
+def check_review_currency(currency: str) -> None:
+    """Contract 3.0, section 5: the review currency belongs to the pinned ISO 4217 list (contract/iso4217.json)."""
+    from .contract_v3 import CURRENCIES
+    code = currency.strip().upper()
+    if code not in CURRENCIES:
+        raise InputError(f"report.currency {currency.strip()[:12]!r} is not in the ISO 4217 list held with this tool "
+                         "(XXX and XTS excluded)")
+
+
 def _check_dates(frame: pd.DataFrame, name: str, column: str) -> None:
     for value in frame[column]:
         _date(value, f"{name}.{column}")
 
 
-def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = False) -> Inputs:
+def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = False, generated_meta: bool = False) -> Inputs:
     """Load and validate inputs. Client (non-synthetic) data is refused unless the caller opts in explicitly;
     the local server does so for files the user supplies on their own machine."""
     settings = load_settings(config_path)
     from .validation import validate_manifest  # avoids an import cycle in input-error reporting
 
-    manifest = validate_manifest(data_dir, settings)
+    manifest = validate_manifest(data_dir, settings, generated_meta=generated_meta)
     if manifest.classification != "SYNTHETIC" and not allow_client_data:
         raise InputError("This reference CLI accepts only SYNTHETIC data; do not process confidential portfolios")
     expected_type = "synthetic_demo" if manifest.classification == "SYNTHETIC" else "client_unverified"
     frames = {name: _read_csv(data_dir, name) for name in SCHEMAS}
     p, policy, liquidity, managers, compliance = (frames[n] for n in SCHEMAS)
+    check_review_currency(settings.currency)
+    for name in ("portfolio", "policy"):
+        check_labels(frames[name], name)
     for name, frame in frames.items():
         check_currency(frame, name, settings.currency)
     written = {f"policy.csv:{row}:{column}": text for column in ("min_pct", "max_pct")
@@ -410,6 +453,11 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
     _numeric(p, "portfolio", ["market_value"], minimum=0)
     _numeric(p, "portfolio", ["period_return_pct", "benchmark_return_pct"])
     _numeric(policy, "policy", ["target_pct", "min_pct", "max_pct"], minimum=0)
+    for column in ("min_pct", "max_pct"):
+        # Contract 3.0, section 6.3 (N-m2): pandas decides what is accepted, as before, but the number kept is the
+        # correctly rounded parse of the written text, so 66.6666666666666667 is float("66.6666666666666667").
+        policy[column] = pd.Series([float(written[f"policy.csv:{row}:{column}"])
+                                    for row in range(2, len(policy) + 2)], index=policy.index, dtype=float)
     _numeric(liquidity, "liquidity", ["expected_inflows", "expected_outflows"], minimum=0)
     if p.asset_class.duplicated().any() or policy.asset_class.duplicated().any():
         raise InputError("Asset-class names must be unique in portfolio and policy")
@@ -467,4 +515,7 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
     if "currency" in meta and str(meta["currency"]).strip().upper() != settings.currency.strip().upper():
         raise InputError(f"meta.json currency {str(meta['currency'])[:12]!r} differs from the review currency "
                          f"{settings.currency}; amounts are never converted")
-    return Inputs(settings, p, policy, liquidity, managers, compliance, meta, written)
+    stated = any(CURRENCY_NAME.search(str(column).strip().lower()) for frame in frames.values() for column in frame.columns)
+    undated = tuple(name for name, record in manifest.files.items() if record.as_of_basis == "NOT_DECLARED"
+                    and not (generated_meta and name == "meta.json"))
+    return Inputs(settings, p, policy, liquidity, managers, compliance, meta, written, stated, generated_meta, undated)

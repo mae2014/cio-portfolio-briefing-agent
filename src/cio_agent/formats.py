@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Context, Decimal
+from functools import lru_cache
 
 LANGUAGES = ("en", "fr")
 NBSP, THIN, MINUS = " ", " ", "−"
@@ -23,8 +25,13 @@ WORDS = {"en": ("No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Ei
          "fr": ("Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit", "Neuf", "Dix", "Onze", "Douze")}
 
 
+# Enough digits for any double written in full (at most 309 before the point) and its decimals. The default context
+# (28 digits) raised InvalidOperation on amounts the loader accepts, such as 1 followed by 255 zeros (lot 3, group 6).
+WIDE = Context(prec=1000)
+
+
 def _fixed(value: float, decimals: int) -> str:
-    return str(Decimal(abs(value)).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP))
+    return str(Decimal(abs(value)).quantize(Decimal(1).scaleb(-decimals), ROUND_HALF_UP, context=WIDE))
 
 
 def _digits(text: str, lang: str) -> str:
@@ -97,9 +104,23 @@ class Column:
         return number(value / self.unit, self.decimals, self.lang, plus)
 
 
+@lru_cache(maxsize=32)
+def _texts(limits: tuple[float, ...], decimals: int) -> Counter:
+    """How many limits print as each text at this number of decimals (computed once per list, not once per value)."""
+    return Counter(_fixed(x, decimals) for x in limits)
+
+
+@lru_cache(maxsize=32)
+def _values(limits: tuple[float, ...]) -> Counter:
+    return Counter(limits)
+
+
 def _pct(value: float, decimals: int, lang: str, limits: Iterable[float]) -> str:
-    limits = [x for x in limits if x != value]
-    while decimals < 6 and any(_fixed(x, decimals) == _fixed(value, decimals) for x in limits):
+    """As many decimals as it takes (up to 6) for the value to print unlike every limit that differs from it. Counted,
+    not compared pair by pair: the same result, without the quadratic cost on 10,000 classes (lot 3, group 6)."""
+    limits = tuple(limits)
+    same = _values(limits)[value]
+    while decimals < 6 and _texts(limits, decimals)[_fixed(value, decimals)] > same:
         decimals += 1
     return number(value, decimals, lang)
 

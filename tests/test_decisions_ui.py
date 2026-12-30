@@ -14,7 +14,7 @@ playwright_api = pytest.importorskip("playwright.sync_api")
 
 from declared_dates import declared  # noqa: E402
 
-from cio_agent.server import CSV_FILES, make_server, run_engine  # noqa: E402
+from cio_agent.server import CSV_FILES, make_server  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = ROOT / "data" / "sample"
@@ -37,14 +37,30 @@ def browser():
         b.close()
 
 
+FROZEN = ROOT / "frontend" / "frozen" / "run_output-2.2.0.json"
+
+
+def saved_frozen_review(ws: Path) -> tuple[Path, dict]:
+    """Lot 3 (option A): the page shows only 2.2 reviews until lot 4, so the journey runs on the frozen 2.2.0 run, saved
+    as the local application saves a review: its exact bytes, the sample's files (the run's hashes match them), and the
+    settings. It replaced a fresh engine run (now 3.0.0, refused by the page)."""
+    run = json.loads(FROZEN.read_bytes().decode("utf-8"))
+    folder = ws / "reviews" / run["reporting"]["runId"]
+    (folder / "inputs").mkdir(parents=True)
+    (folder / "run_output.json").write_bytes(FROZEN.read_bytes())
+    (folder / "briefing.md").write_text("Frozen 2.2.0 review (synthetic).\n", encoding="utf-8")
+    (folder / "settings.json").write_text(json.dumps(SETTINGS), encoding="utf-8")
+    for name in (*CSV_FILES, "meta.json", "data_manifest.json"):
+        (folder / "inputs" / name).write_bytes((SAMPLE / name).read_bytes())
+    return folder, run
+
+
 @pytest.fixture()
 def workspace(tmp_path):
-    files = {n: (SAMPLE / n).read_text(encoding="utf-8") for n in CSV_FILES}
-    status, body = run_engine(SETTINGS, files, tmp_path / "ws")
-    assert status == 200
+    folder, run = saved_frozen_review(tmp_path / "ws")
     srv = make_server(0, tmp_path / "ws")
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    yield srv.server_address[1], Path(body["savedTo"]), body["run"]
+    yield srv.server_address[1], folder, run
     srv.shutdown()
     srv.server_close()
 

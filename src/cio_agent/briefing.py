@@ -184,6 +184,9 @@ def generate_briefing(inputs: Inputs) -> str:
     out = [
         f"# {tr(lang, 'brief.title')}", "",
         f"**{_('Status')}:** {_('Draft')}", "",
+        # Contract 3.0, section 3.4: an undated input leaves the review marked, with its codes; no exposure amount is
+        # given, and the 2.2 facts below (weights, limits, market values) stay (section 4.2, O-3).
+        *([f"> **BLOCKED_DATA_QUALITY** · INPUT_DATE_UNKNOWN · {tr(lang, 'md.withheld')}", ""] if inputs.undated else []),
         f"**{_('Institution')}:** {_cell(s.institution)}",
         f"**{tr(lang, 'ui.reporting_period_period', period=f.period(s.reporting_period_start, s.reporting_period_end, lang))}**",
         f"**{tr(lang, 'ui.data_cutoff_date', date=f'{f.day_year(s.data_cutoff, lang)}, {f.time_of(s.data_cutoff, s.place)}')}**",

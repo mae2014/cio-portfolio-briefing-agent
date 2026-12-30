@@ -65,6 +65,7 @@
  "md.net": "Net flow",
  "md.reference": "Reference from file",
  "md.return": "Reported return",
+ "md.withheld": "exposure withheld: inputs not cleared",
  "md.source": "Files: {list}.",
  "md.verified_claim": "The files declare that they are verified; this was not checked.",
  "rule.C01": "Identifiers are unique",

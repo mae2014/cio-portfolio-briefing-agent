@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from .loader import InputError, Settings
 from .schemas import DataManifest
 
-DATE_NOT_DECLARED = "date not declared: this review cannot be cleared"
+DATE_NOT_DECLARED = "date not declared: this review cannot be cleared"   # kept for older callers
 
 DATA_FILES = (
     "portfolio.csv",
@@ -31,27 +31,39 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def validate_manifest(data_dir: Path, settings: Settings) -> DataManifest:
+def validate_manifest(data_dir: Path, settings: Settings, *, generated_meta: bool = False) -> DataManifest:
+    """The engine's check of the manifest (contract 3.0, sections 3.2 and 3.4).
+
+    ``generated_meta`` is the local server's in-process statement that it wrote ``meta.json`` itself; it is never read from
+    a file, an environment variable or a command-line option. That entry is then exported GENERATED."""
     path = data_dir / "data_manifest.json"
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InputError(f"Manifest invalid or unreadable: {exc}") from exc
+    files = raw.get("files") if isinstance(raw, dict) else None
+    if isinstance(files, dict) and any(isinstance(r, dict) and r.get("as_of_basis") == "GENERATED" for r in files.values()):
+        raise InputError("Manifest declares an as_of_basis of GENERATED: no manifest may (contract 3.0, section 3.2)")
+    try:
         manifest = DataManifest.model_validate(raw)
-    except (OSError, ValueError, ValidationError) as exc:
+    except (ValueError, ValidationError) as exc:
         raise InputError(f"Manifest invalid or unreadable: {exc}") from exc
     if set(manifest.files) != set(DATA_FILES):
         raise InputError("Manifest must declare exactly the six required source files")
     for filename in DATA_FILES:
         record = manifest.files[filename]
-        if record.as_of.tzinfo is None or record.as_of.utcoffset() is None:
-            raise InputError(f"Manifest {filename} requires an as_of timestamp with timezone")
-        if record.as_of_basis == "NOT_DECLARED":
-            # C-1 (owner decision, 22 Dec 2026): contract 2.2 cannot say "date unknown" (asOf is a required timestamp),
-            # so an undated required input stops the run instead of being exported as received at the cutoff.
-            raise InputError(f"Manifest {filename}: {DATE_NOT_DECLARED}")
-        if record.as_of > settings.data_cutoff:
-            raise InputError(f"Manifest {filename} is after data cutoff")
-        elif (settings.data_cutoff - record.as_of).total_seconds() > settings.max_valuation_age_days * 86400:
-            raise InputError(f"Manifest {filename} is stale")
+        if record.as_of_basis == "FILE" and filename != "portfolio.csv":
+            raise InputError(f"Manifest {filename}: as_of_basis FILE is allowed on portfolio.csv only")
+        if generated_meta and filename == "meta.json" and record.as_of_basis != "NOT_DECLARED":
+            raise InputError("Manifest meta.json: a file the workspace wrote carries no declared date")
+        if record.as_of is not None:
+            if record.as_of.tzinfo is None or record.as_of.utcoffset() is None:
+                raise InputError(f"Manifest {filename} requires an as_of timestamp with timezone")
+            # M3: a date after the cutoff or beyond the age limit still stops the run; only an undated file is exported
+            if record.as_of > settings.data_cutoff:
+                raise InputError(f"Manifest {filename} is after data cutoff")
+            elif (settings.data_cutoff - record.as_of).total_seconds() > settings.max_valuation_age_days * 86400:
+                raise InputError(f"Manifest {filename} is stale")
         if record.classification != manifest.classification:
             raise InputError(f"Manifest classification mismatch: {filename}")
         try:

@@ -36,8 +36,8 @@ run:                ## engine run + export + contract validation (exit 3 if data
 validate:           ## re-validate an existing export
 	$(PY) -m cio_agent.contract_v3 $(OUT)/run_output.json --report $(OUT)/validation_report.json
 
-frontend: run       ## rebuild frontend/index.html around a fresh engine run
-	$(PY) scripts/build_frontend.py --run-output $(OUT)/run_output.json
+frontend: run       ## engine run checked, then frontend/index.html around the frozen 2.2.0 run (until lot 4)
+	$(PY) scripts/build_frontend.py
 
 demo: frontend      ## rebuild, then open frontend/index.html in a browser
 	@echo "Open frontend/index.html in your browser, then import $(OUT)/run_output.json from the Data quality page."

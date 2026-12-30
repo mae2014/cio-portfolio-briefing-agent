@@ -5,7 +5,7 @@ rule results, the decision items of the briefing and the audit record written fo
 It adds no financial logic. Where the engine produces no value (for example a severity for an
 allocation breach), the field is ``null`` rather than invented.
 
-Contract: ``contract/run_output.schema.json`` (version below). Validator: ``contract/validate_contract.py``.
+Contract: ``contract/run_output.v3.schema.json`` (3.0.0, docs/CONTRACT-3.0-SPEC.md). Validator: ``cio_agent.contract_v3``.
 """
 
 from __future__ import annotations
@@ -15,17 +15,21 @@ import os
 import re
 import tempfile
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from . import __version__
+from . import __version__, exposure_inputs
 from .briefing import decision_items
 from .formats import full as _money
 from .i18n import catalogue
 from .loader import Inputs
 from .rules import (
+    EXACT,
     allocations,
     collect_exceptions,
+    exact,
+    exact_weights,
     liquidity_outlook,
     manager_watchlist,
     open_exceptions,
@@ -34,7 +38,9 @@ from .rules import (
 from .stress import liquidity_stress, starting_cash
 from .validation import DATA_FILES, validate_manifest
 
-CONTRACT_VERSION = "2.2.0"
+CONTRACT_VERSION = "3.0.0"
+# The pinned ISO 4217 list the loader checks the review currency against (contract/iso4217.json; spec section 5).
+CURRENCY_LIST = {"published": "2026-09-17", "amendment": "180"}
 ENGINE_NAME = "cio-portfolio-briefing-agent"
 
 # What the engine's loader enforces before any rule runs. A run that reaches export passed all of them,
@@ -88,6 +94,14 @@ def _audit_history(audit_dir: Path, current_id: str) -> list[dict[str, Any]]:
 
 
 
+def reference_total(values) -> float:
+    """Section 6.1: the exact sum of the written amounts, converted once, correctly rounded, to a double."""
+    total = Decimal(0)
+    for v in values:            # exact: a sum the 2000-digit context cannot hold raises instead of rounding
+        total = EXACT.add(total, exact(v))
+    return float(total)
+
+
 def _band_deviation(a) -> str:
     """Distance outside the permitted band first (what a committee acts on), then drift vs target."""
     if a.weight_pct > a.max_pct:
@@ -108,8 +122,10 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
     liquidity = liquidity_outlook(inputs)
     opening = opening_position(inputs)
     decisions = decision_items(inputs)
-    total_mv = float(inputs.portfolio.market_value.sum())
+    total_mv = reference_total(inputs.portfolio.market_value)
     mv = dict(zip(inputs.portfolio.asset_class, inputs.portfolio.market_value.astype(float)))
+    # O-4 (section 2.8): the exported weight is the exact one rounded once to six decimals, half to even.
+    weight6 = {name: float(round(w, 6)) for name, w in exact_weights(inputs).items()}
 
     # ---- findings: one record per entry of the audit's exception list, same order ----
     engine_exceptions = collect_exceptions(inputs)
@@ -259,14 +275,28 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
     inputs_out = []
     for filename in DATA_FILES:
         rec = manifest.files[filename]
-        if rec.as_of_basis == "NOT_DECLARED":  # C-1: refused by validate_manifest; never exported as dated at receipt
-            raise ValueError(f"{filename}: date not declared: this review cannot be cleared")
-        age_h = (s.data_cutoff - rec.as_of).total_seconds() / 3600
+        generated = inputs.generated_meta and filename == "meta.json"
+        basis = "GENERATED" if generated else rec.as_of_basis
+        if basis == "GENERATED":     # section 3.2: the run's own time, not age-checked
+            as_of, freshness, status = detected, None, "VERIFIED"
+        elif basis == "NOT_DECLARED":   # section 3.4: no date is invented; the review is exported marked, not cleared
+            as_of, freshness, status = None, None, "UNDATED"
+        else:
+            age_h = (s.data_cutoff - rec.as_of).total_seconds() / 3600
+            as_of, freshness, status = utc_label(rec.as_of), f"{age_h:g}h", "VERIFIED"
         inputs_out.append({
             "file": filename, "kind": filename.split(".")[0], "source": rec.source, "owner": rec.owner,
-            "asOf": utc_label(rec.as_of), "freshness": f"{age_h:g}h", "classification": rec.classification,
-            "schema": "VALID", "status": "VERIFIED", "sha256": hashes[filename], "sha256Verified": rec.sha256 == hashes[filename],
+            "asOf": as_of, "asOfBasis": basis, "freshness": freshness, "classification": rec.classification,
+            "schema": "VALID", "status": status, "sha256": hashes[filename], "sha256Verified": rec.sha256 == hashes[filename],
         })
+    # The engine stops on a stale, future-dated, unreadable or mismatched file (M3), so only an undated one remains.
+    clearance = sorted({"INPUT_DATE_UNKNOWN"} if any(i["asOf"] is None for i in inputs_out) else set())
+    if not all(i["sha256Verified"] for i in inputs_out):
+        raise ValueError("An input hash differs from the manifest; refusing to export")
+    # Section 6.2: the local server's form sets the limit ("as set for this run"); otherwise the configuration file does,
+    # and its SHA-256 is recorded.
+    cap_pointer = exposure_inputs.FORM_POINTER if s.concentration_from_form else exposure_inputs.CONFIG_POINTER
+    block = exposure_inputs.block(inputs, [a.asset_class for a in alloc], clearance, cap_pointer)
 
     runs = _audit_history(audit_path.parent, run_id)
     current = next(r for r in runs if r["id"] == run_id)
@@ -282,7 +312,9 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
             "cutoff": utc_label(s.data_cutoff),
             "cutoffLocal": s.data_cutoff.isoformat(),
             "committeeDate": s.committee_date.isoformat(),
-            "currency": s.currency,
+            "currency": s.currency.strip().upper(),
+            "currencyBasis": "SOURCE_COLUMN" if inputs.currency_stated else "DECLARED",
+            "currencyList": dict(CURRENCY_LIST),
             "language": s.language,
             **({"place": s.place} if s.place else {}),
             "engineVersion": f"{ENGINE_NAME} v{__version__}",
@@ -295,19 +327,16 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         },
         "validationPolicy": {
             "freshnessMaxH": s.max_valuation_age_days * 24,
-            # Every input is age-checked. An undated input stops the run before export (C-1); the validators refuse
-            # any selector other than an absent one or "all" (D2, as corrected by A-E1R).
-            "freshnessAppliesTo": "all",
             "freshnessSource": "config monitoring.max_valuation_age_days",
             "allocationWatchBufferPp": s.allocation_watch_buffer_pp,
             "liquidityFloor": s.liquidity_floor,
             "concentrationCapPct": s.max_asset_class_concentration_pct,
             "engineChecks": ENGINE_CHECKS,
         },
-        "policy": [{"asset": a.asset_class, "target": a.target_pct, "current": round(a.weight_pct, 6), "min": a.min_pct,
-                    "max": a.max_pct, "drift": round(a.drift_pp, 6), "status": a.status,
+        "policy": [{"asset": a.asset_class, "target": a.target_pct, "current": weight6[a.asset_class], "min": a.min_pct,
+                    "max": a.max_pct, "drift": round(weight6[a.asset_class] - a.target_pct, 6), "status": a.status,
                     "concentrationStatus": a.concentration_status, "marketValue": mv[a.asset_class]} for a in alloc],
-        "concentration": [{"limit": "Asset-class concentration cap", "rule": "concentration_cap", "observed": round(a.weight_pct, 6),
+        "concentration": [{"limit": "Asset-class concentration cap", "rule": "concentration_cap", "observed": weight6[a.asset_class],
                            "limitPct": a.concentration_limit_pct, "status": "breach" if a.concentration_status == "BREACH" else "within",
                            "holder": a.asset_class} for a in alloc],
         "liquidity": [{"period": p.period, "inflows": p.inflows, "outflows": p.outflows, "netFlow": p.net_flow,
@@ -327,12 +356,18 @@ def build_run_output(inputs: Inputs, *, data_dir: Path, audit_path: Path, briefi
         "exceptions": exceptions,
         "reviewQueue": review_queue,
         "inputs": inputs_out,
+        "inputsCleared": not clearance,
+        "inputsClearanceCodes": clearance,
         "manifest": {"fullHash": hashes["data_manifest.json"], "inputsHashed": len(DATA_FILES),
                      "verified": sum(1 for i in inputs_out if i["sha256Verified"]), "generated": detected,
-                     "datasetId": manifest.dataset_id},
+                     "datasetId": manifest.dataset_id,
+                     # present if and only if a pointer of the block uses config: (section 6.2)
+                     **({"configSha256": hashes["config"]} if block.get("concentrationPct", {}).get("pointer")
+                        == exposure_inputs.CONFIG_POINTER else {})},
         "runs": runs,
         "artifacts": {"briefing": briefing_path.name, "briefingSha256": audit["briefing_sha256"],
                       "audit": f"audit/{audit_path.name}"},
+        "economicExposure": block,
     }
 
 

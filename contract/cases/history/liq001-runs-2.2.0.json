@@ -1,0 +1,6049 @@
+{
+ "T01": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-dd274d44a2a7",
+   "datasetId": "CLIENT-DF2281E42D0B",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.0
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.0,
+    "netFlow": 0.0,
+    "projectedCash": 10000000.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.0,
+   "floor": 10000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-dd274d44a2a7"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-dd274d44a2a7."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "e4d929f6cac50120a564e9f5716fae99f5895626e078a50983ae597f2dc9fe9d",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "cd3544df683f7c7385e1beb31e77605c6f2c0d03e983eb91cd093d1b747d9979",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "1dabca885c6ada629416f88c710b10169ec08cfaac6754ccd7f68516305f4079",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-DF2281E42D0B"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-dd274d44a2a7",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "ffb0d1b808a3f910c6ebd8d77d356db216c2b547dcdeedb80539f76f51a5f119",
+    "manifest": "1dabca885c6ada629416f88c710b10169ec08cfaac6754ccd7f68516305f4079",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-DF2281E42D0B",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "ffb0d1b808a3f910c6ebd8d77d356db216c2b547dcdeedb80539f76f51a5f119",
+   "audit": "audit/20261230T104542Z-dd274d44a2a7.json"
+  }
+ },
+ "T02": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-a9e74a98c602",
+   "datasetId": "CLIENT-C323ECA5D701",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 69999999.99
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 9999999.99
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.0,
+    "netFlow": 0.0,
+    "projectedCash": 9999999.99,
+    "floor": 10000000.0,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 9999999.99,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 0.01,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-a9e74a98c602"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-a9e74a98c602."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "9,999,999.99 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 9999999.99,
+     "floor": 10000000.0,
+     "shortfall": 0.01,
+     "run": "20261230T104542Z-a9e74a98c602"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-a9e74a98c602."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "9,999,999.99 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 9,999,999.99 USD below floor 10,000,000 USD",
+    "action": null,
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": null
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 9999999.99,
+     "floor": 10000000.0,
+     "net_flow": 0.0,
+     "run": "20261230T104542Z-a9e74a98c602"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-a9e74a98c602."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "97eded8e44c223d89e7b5cfc34c2040e07cf25d6308f76bbb4b6a75108fcbbad",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "cd3544df683f7c7385e1beb31e77605c6f2c0d03e983eb91cd093d1b747d9979",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "4ad8400fd0672b97e1b97d90a5413080977e1e24b816ec866d3ab32150f751d5",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-C323ECA5D701"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-a9e74a98c602",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 3,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "e4d53278920836120847edbe650b5f3df31a9ee9134186363efe04edae06bb48",
+    "manifest": "4ad8400fd0672b97e1b97d90a5413080977e1e24b816ec866d3ab32150f751d5",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-C323ECA5D701",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "e4d53278920836120847edbe650b5f3df31a9ee9134186363efe04edae06bb48",
+   "audit": "audit/20261230T104542Z-a9e74a98c602.json"
+  }
+ },
+ "T03": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-c058cb2cbdfd",
+   "datasetId": "CLIENT-3EC7DA775521",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.01
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.01
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.0,
+    "netFlow": 0.0,
+    "projectedCash": 10000000.01,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.01,
+   "floor": 10000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.01,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.01,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.01,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.01,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.01,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.01,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-c058cb2cbdfd"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-c058cb2cbdfd."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "d9ebacd4e2347276564172912efd779491765a6da646fdef9b81d9f86ec045a3",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "cd3544df683f7c7385e1beb31e77605c6f2c0d03e983eb91cd093d1b747d9979",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "b268965d883b0eeced2c3fbdbd5aea931e8a81df1688e79764b06baea1e8ee23",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-3EC7DA775521"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-c058cb2cbdfd",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "d03c10ebdfe5b9c933984f56e355d0be1f13c02c9816f635a06abef59b2b897d",
+    "manifest": "b268965d883b0eeced2c3fbdbd5aea931e8a81df1688e79764b06baea1e8ee23",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-3EC7DA775521",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "d03c10ebdfe5b9c933984f56e355d0be1f13c02c9816f635a06abef59b2b897d",
+   "audit": "audit/20261230T104542Z-c058cb2cbdfd.json"
+  }
+ },
+ "T04": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-79df98f88e9d",
+   "datasetId": "CLIENT-64847A1463D9",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.35
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714285,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714285,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285715,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714285,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.35
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714285,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285715,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.28,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   },
+   {
+    "period": "2027-01-11",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.21,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r1"
+   },
+   {
+    "period": "2027-01-12",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.14,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r2"
+   },
+   {
+    "period": "2027-01-13",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.07,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r3"
+   },
+   {
+    "period": "2027-01-14",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r4"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.35,
+   "floor": 10000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.35,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.245,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.14,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-12",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.035,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-13",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 9999999.93,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-14",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 9999999.825,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.825,
+    "lowestPeriod": "2027-01-14",
+    "firstBreach": "2027-01-13",
+    "fundingGap": 0.175
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.35,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.28,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.21,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-12",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.14,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-13",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.07,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-14",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2027-01-14",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.35,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.245,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.14,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-12",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.035,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-13",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 9999999.93,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-14",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 9999999.825,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.825,
+    "lowestPeriod": "2027-01-14",
+    "firstBreach": "2027-01-13",
+    "fundingGap": 0.175
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714285,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-79df98f88e9d"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-79df98f88e9d."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "741b1d12192bebd22eb51f75d2ca2d7a76c5683e10af6bebc5bf568f3daf41b1",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1a14fbb236b4b262ec7c009c0553bdeaf889c59fe1839ad767505abbce092d66",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "fc4822aa08128edfe0dbdc4f3baf418aec715bcc374eede9513fc8a776b28529",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-64847A1463D9"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-79df98f88e9d",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "4b917ecd7609ad485ae240f1a827c91e012c5a8d488f7b2de0856531394422b1",
+    "manifest": "fc4822aa08128edfe0dbdc4f3baf418aec715bcc374eede9513fc8a776b28529",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-64847A1463D9",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "4b917ecd7609ad485ae240f1a827c91e012c5a8d488f7b2de0856531394422b1",
+   "audit": "audit/20261230T104542Z-79df98f88e9d.json"
+  }
+ },
+ "T05": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-3079e79ac571",
+   "datasetId": "CLIENT-DED6646C5178",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 60000000.6
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 0.3,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 99.999999,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 19.999999,
+    "status": "WATCH",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 1e-06,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -19.999999,
+    "status": "WATCH",
+    "concentrationStatus": "OK",
+    "marketValue": 0.6
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 99.999999,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 1e-06,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.1,
+    "netFlow": -0.1,
+    "projectedCash": 0.5,
+    "floor": 0.3,
+    "status": "OK",
+    "note": "r0"
+   },
+   {
+    "period": "2027-01-11",
+    "inflows": 0.0,
+    "outflows": 0.2,
+    "netFlow": -0.2,
+    "projectedCash": 0.3,
+    "floor": 0.3,
+    "status": "OK",
+    "note": "r1"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 0.6,
+   "floor": 0.3,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 0.6,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.15,
+      "netFlow": -0.15,
+      "projectedCash": 0.45,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.3,
+      "netFlow": -0.3,
+      "projectedCash": 0.15,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 0.15,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": "2027-01-11",
+    "fundingGap": 0.15
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 0.6,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.1,
+      "netFlow": -0.1,
+      "projectedCash": 0.5,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.2,
+      "netFlow": -0.2,
+      "projectedCash": 0.3,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 0.3,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 0.6,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.15,
+      "netFlow": -0.15,
+      "projectedCash": 0.45,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.3,
+      "netFlow": -0.3,
+      "projectedCash": 0.15,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 0.15,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": "2027-01-11",
+    "fundingGap": 0.15
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "100.00%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+55.00 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "100.00% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 99.999999,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-3079e79ac571"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-3079e79ac571."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "100.00% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "599cf2090add2099234f204bcd1426978ca5783745c8cb560f5c97c358543120",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "7ed87f66c2f56ed14831b51dac40b3b94c6f228e740f5caf090f1d745fd05799",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "bf530c9a8808ac40a135ec3d4a6e75665d5e28765793b9139519b4a006620f36",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-DED6646C5178"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-3079e79ac571",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "5a1576dc74a9a9b51b30ad0054ada65996cedad46eb917f0c6bb025f9b2b9b8e",
+    "manifest": "bf530c9a8808ac40a135ec3d4a6e75665d5e28765793b9139519b4a006620f36",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-DED6646C5178",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "5a1576dc74a9a9b51b30ad0054ada65996cedad46eb917f0c6bb025f9b2b9b8e",
+   "audit": "audit/20261230T104542Z-3079e79ac571.json"
+  }
+ },
+ "T06": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-f65bed82ad9c",
+   "datasetId": "CLIENT-2A0A684BB56A",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 123516789012.34
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 100000000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 99.951424,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 79.951424,
+    "status": "WATCH",
+    "concentrationStatus": "BREACH",
+    "marketValue": 123456789012.34
+   },
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 0.048576,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -79.951424,
+    "status": "WATCH",
+    "concentrationStatus": "OK",
+    "marketValue": 60000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 99.951424,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Cash"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 0.048576,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Public Equity"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 23456789012.34,
+    "netFlow": -23456789012.34,
+    "projectedCash": 100000000000.0,
+    "floor": 100000000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 123456789012.34,
+   "floor": 100000000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 35185183518.51,
+      "netFlow": -35185183518.51,
+      "projectedCash": 88271605493.83,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 88271605493.83,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 11728394506.17
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 23456789012.34,
+      "netFlow": -23456789012.34,
+      "projectedCash": 100000000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 100000000000.0,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 35185183518.51,
+      "netFlow": -35185183518.51,
+      "projectedCash": 88271605493.83,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 88271605493.83,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 11728394506.17
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-CASH",
+    "title": "Cash above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "99.95%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+54.95 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "99.95% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Cash",
+     "weight_pct": 99.951424,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-f65bed82ad9c"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-f65bed82ad9c."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Cash",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "99.95% exceeds 45.00% concentration cap",
+    "linked": "CONC-CASH",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "4e72a85916dce92e2cd350116ddbf0141a80687e629660ed2a5895f9992717cd",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "3fb84e83a6db3a0bfbfd4b90ae972f97546e17d86c762e4996e7b1601e16099a",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "6e0a046e307f1aff18d72c669e0209b067c07450147fd976c44ec0ce84f86159",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-2A0A684BB56A"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-f65bed82ad9c",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "0fa2a9d06f1d9d9379dd015306872f3a7acd3fddb44fce25c11577b48c7a5632",
+    "manifest": "6e0a046e307f1aff18d72c669e0209b067c07450147fd976c44ec0ce84f86159",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-2A0A684BB56A",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "0fa2a9d06f1d9d9379dd015306872f3a7acd3fddb44fce25c11577b48c7a5632",
+   "audit": "audit/20261230T104542Z-f65bed82ad9c.json"
+  }
+ },
+ "T07": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-58cc91869e99",
+   "datasetId": "CLIENT-9E8CB6C2A464",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 123516789012.34
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 100000000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 99.951424,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 79.951424,
+    "status": "WATCH",
+    "concentrationStatus": "BREACH",
+    "marketValue": 123456789012.34
+   },
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 0.048576,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -79.951424,
+    "status": "WATCH",
+    "concentrationStatus": "OK",
+    "marketValue": 60000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 99.951424,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Cash"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 0.048576,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Public Equity"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 23456789012.35,
+    "netFlow": -23456789012.35,
+    "projectedCash": 99999999999.99,
+    "floor": 100000000000.0,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 123456789012.34,
+   "floor": 100000000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 35185183518.525,
+      "netFlow": -35185183518.525,
+      "projectedCash": 88271605493.815,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 88271605493.815,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 11728394506.185
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 23456789012.35,
+      "netFlow": -23456789012.35,
+      "projectedCash": 99999999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 99999999999.99,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 123456789012.34,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 35185183518.525,
+      "netFlow": -35185183518.525,
+      "projectedCash": 88271605493.815,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 88271605493.815,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 11728394506.185
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-CASH",
+    "title": "Cash above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "99.95%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+54.95 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "99.95% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Cash",
+     "weight_pct": 99.951424,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-58cc91869e99"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-58cc91869e99."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "99,999,999,999.99 USD",
+    "permitted": "≥ 100,000,000,000 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 99,999,999,999.99 USD below floor 100,000,000,000 USD",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-10"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 99999999999.99,
+     "floor": 100000000000.0,
+     "net_flow": -23456789012.35,
+     "run": "20261230T104542Z-58cc91869e99"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-58cc91869e99."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Cash",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "99.95% exceeds 45.00% concentration cap",
+    "linked": "CONC-CASH",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-10",
+    "rationale": "Projected cash 99,999,999,999.99 USD below floor 100,000,000,000 USD",
+    "linked": "LIQ-2027-01-10",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "4e72a85916dce92e2cd350116ddbf0141a80687e629660ed2a5895f9992717cd",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "e7a3d90c8f1c18e542591b409636d642f5295f536ef748fe255c97769162267a",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "1ae9d9ec4e0472c94a5772a65852a348ad860fa2520d5b596fbb0db78fd01c15",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-9E8CB6C2A464"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-58cc91869e99",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "b723b8ec366863c9e3feef55ba6ebab52c95491badb488e1f218c282ac992d37",
+    "manifest": "1ae9d9ec4e0472c94a5772a65852a348ad860fa2520d5b596fbb0db78fd01c15",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-9E8CB6C2A464",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "b723b8ec366863c9e3feef55ba6ebab52c95491badb488e1f218c282ac992d37",
+   "audit": "audit/20261230T104542Z-58cc91869e99.json"
+  }
+ },
+ "T11": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-f625d045ec2b",
+   "datasetId": "CLIENT-65C8206B7957",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 60000000.01
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 0.01,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 100.0,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 20.0,
+    "status": "WATCH",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 0.0,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -20.0,
+    "status": "WATCH",
+    "concentrationStatus": "OK",
+    "marketValue": 0.01
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 100.0,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 0.0,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.01,
+    "netFlow": -0.01,
+    "projectedCash": 0.0,
+    "floor": 0.01,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 0.01,
+   "floor": 0.01,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 0.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.015,
+      "netFlow": -0.015,
+      "projectedCash": -0.005,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": -0.005,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.015
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 0.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.01,
+      "netFlow": -0.01,
+      "projectedCash": 0.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 0.0,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 0.01,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.015,
+      "netFlow": -0.015,
+      "projectedCash": -0.005,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": -0.005,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.015
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "100.00%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+55.00 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "100.00% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 100.0,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-f625d045ec2b"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-f625d045ec2b."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "0 USD",
+    "permitted": "≥ 0.01 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 0 USD below floor 0.01 USD",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-10"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 0.0,
+     "floor": 0.01,
+     "net_flow": -0.01,
+     "run": "20261230T104542Z-f625d045ec2b"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-f625d045ec2b."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "100.00% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-10",
+    "rationale": "Projected cash 0 USD below floor 0.01 USD",
+    "linked": "LIQ-2027-01-10",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "0f1071ccc6f8f27aae6bfc662d57ae166f0061a954cde9ae3b6692dd5a254069",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "5ef4e5fcc869c54fc91fac6d5acc804d7892d6c23a0b1909fc7ba6d05abe86c0",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "4dfc4df314d04b3a506e46b15167b4f9b9e637d50a4b38d720edea59bbef14ea",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-65C8206B7957"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-f625d045ec2b",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "7548be0dc34aad38135d856fb790206dfa1c277c86aab7afbe7f274993a3fc93",
+    "manifest": "4dfc4df314d04b3a506e46b15167b4f9b9e637d50a4b38d720edea59bbef14ea",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-65C8206B7957",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "7548be0dc34aad38135d856fb790206dfa1c277c86aab7afbe7f274993a3fc93",
+   "audit": "audit/20261230T104542Z-f625d045ec2b.json"
+  }
+ },
+ "T15": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-bdd8c640c0f8",
+   "datasetId": "CLIENT-8EFF45B6BEDA",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.0
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.1,
+    "outflows": 0.3,
+    "netFlow": -0.2,
+    "projectedCash": 9999999.8,
+    "floor": 10000000.0,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   },
+   {
+    "period": "2027-01-11",
+    "inflows": 0.2,
+    "outflows": 0.0,
+    "netFlow": 0.2,
+    "projectedCash": 10000000.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r1"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.0,
+   "floor": 10000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.1,
+      "outflows": 0.45,
+      "netFlow": -0.35,
+      "projectedCash": 9999999.65,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.2,
+      "outflows": 0.0,
+      "netFlow": 0.2,
+      "projectedCash": 9999999.85,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.65,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.35
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.3,
+      "netFlow": -0.3,
+      "projectedCash": 9999999.7,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.7,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.7,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.3
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.45,
+      "netFlow": -0.45,
+      "projectedCash": 9999999.55,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.55,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.55,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.45
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-bdd8c640c0f8"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-bdd8c640c0f8."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "9,999,999.80 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−0.20 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 9,999,999.80 USD below floor 10,000,000 USD",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-10"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 9999999.8,
+     "floor": 10000000.0,
+     "net_flow": -0.2,
+     "run": "20261230T104542Z-bdd8c640c0f8"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-bdd8c640c0f8."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-10",
+    "rationale": "Projected cash 9,999,999.80 USD below floor 10,000,000 USD",
+    "linked": "LIQ-2027-01-10",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "e4d929f6cac50120a564e9f5716fae99f5895626e078a50983ae597f2dc9fe9d",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "0d82c120aaa12140bbee7752f8251364b7920c9f5a814fd74650d79c66d03a80",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "6963e83796170f2cfaafd81113531d42af9b3d14a1fedec8c402970a0679c01c",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-8EFF45B6BEDA"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-bdd8c640c0f8",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "3bb0329e279379d80a6ef54075e7f02490c232bc5447efe0f1037a13bc5094d8",
+    "manifest": "6963e83796170f2cfaafd81113531d42af9b3d14a1fedec8c402970a0679c01c",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-8EFF45B6BEDA",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "3bb0329e279379d80a6ef54075e7f02490c232bc5447efe0f1037a13bc5094d8",
+   "audit": "audit/20261230T104542Z-bdd8c640c0f8.json"
+  }
+ },
+ "T16": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-db52ddf9b861",
+   "datasetId": "CLIENT-4D4A84852ABE",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.2
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.1,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714285,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714285,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285715,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714285,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.2
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714285,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285715,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 0.07,
+    "netFlow": -0.07,
+    "projectedCash": 10000000.13,
+    "floor": 10000000.1,
+    "status": "OK",
+    "note": "r0"
+   },
+   {
+    "period": "2027-01-11",
+    "inflows": 0.0,
+    "outflows": 0.03,
+    "netFlow": -0.03,
+    "projectedCash": 10000000.1,
+    "floor": 10000000.1,
+    "status": "OK",
+    "note": "r1"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.2,
+   "floor": 10000000.1,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.2,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.095,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.045,
+      "netFlow": -0.045,
+      "projectedCash": 10000000.05,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 10000000.05,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.05
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.2,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.07,
+      "netFlow": -0.07,
+      "projectedCash": 10000000.13,
+      "status": "OK"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.03,
+      "netFlow": -0.03,
+      "projectedCash": 10000000.1,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.1,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.2,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.105,
+      "netFlow": -0.105,
+      "projectedCash": 10000000.095,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.045,
+      "netFlow": -0.045,
+      "projectedCash": 10000000.05,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 10000000.05,
+    "lowestPeriod": "2027-01-11",
+    "firstBreach": "2027-01-10",
+    "fundingGap": 0.05
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714285,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-db52ddf9b861"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-db52ddf9b861."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "3098badecea575e8811e3979f5b173ab460783a8b820a0f140eb49380d8c6119",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "a64eba4f1d33cabd0ed5c2e552382ed18bd2a9a75b71c7caf93cd70622107efa",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "9636e2e5c07b3ec16351d3e15eccf968b7332cb2c9651788627e9be3efb31f68",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-4D4A84852ABE"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-db52ddf9b861",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "c4e70510d55279d56226e4585b7500da69285f3ab8f579ce438644a18f48cb98",
+    "manifest": "9636e2e5c07b3ec16351d3e15eccf968b7332cb2c9651788627e9be3efb31f68",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-4D4A84852ABE",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "c4e70510d55279d56226e4585b7500da69285f3ab8f579ce438644a18f48cb98",
+   "audit": "audit/20261230T104542Z-db52ddf9b861.json"
+  }
+ },
+ "O01": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-2f5cb053a8fa",
+   "datasetId": "CLIENT-2CBE08479391",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 65000000.0
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 92.307692,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 12.307692,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 7.692308,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -12.307692,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 5000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 92.307692,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 7.692308,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 10000000.0,
+    "outflows": 0.0,
+    "netFlow": 10000000.0,
+    "projectedCash": 15000000.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 5000000.0,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 5000000.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 10000000.0,
+      "outflows": 0.0,
+      "netFlow": 10000000.0,
+      "projectedCash": 15000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 5000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 5000000.0
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 5000000.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 5000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 5000000.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 5000000.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 5000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 5000000.0
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "92.31%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+47.31 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "92.31% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 92.307692,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-2f5cb053a8fa"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-2f5cb053a8fa."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "5,000,000 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−5,000,000 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 5,000,000 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 5000000.0,
+     "floor": 10000000.0,
+     "shortfall": 5000000.0,
+     "run": "20261230T104542Z-2f5cb053a8fa"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-2f5cb053a8fa."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "92.31% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 5,000,000 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "0c61f069ce8163d9e68b01ee0f69c9753645953fa86db4c7b0c206cdf9f869f1",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "5f0fafa9d92cc4de7276d9d257dfa9b2508bd9adcc954d15e282e3356822edca",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "d29d0d97d572a5bfccd1fc7be0529cf03c740401f5c6a683bba7e3bb24ffe494",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-2CBE08479391"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-2f5cb053a8fa",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "8e1523290add22a6f280a4d2c909653f81cf2ad68dae7aef1498c5a4cd778195",
+    "manifest": "d29d0d97d572a5bfccd1fc7be0529cf03c740401f5c6a683bba7e3bb24ffe494",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-2CBE08479391",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "8e1523290add22a6f280a4d2c909653f81cf2ad68dae7aef1498c5a4cd778195",
+   "audit": "audit/20261230T104542Z-2f5cb053a8fa.json"
+  }
+ },
+ "O03": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-b20fc7d5fe4d",
+   "datasetId": "CLIENT-6434032AAE42",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 70000000.0
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 10000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 1.0,
+    "outflows": 0.0,
+    "netFlow": 1.0,
+    "projectedCash": 10000001.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 10000000.0,
+   "floor": 10000000.0,
+   "status": "OK",
+   "shortfall": 0.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 1.0,
+      "outflows": 0.0,
+      "netFlow": 1.0,
+      "projectedCash": 10000001.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 10000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 10000000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 10000000.0,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": null,
+    "fundingGap": 0.0
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-b20fc7d5fe4d"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-b20fc7d5fe4d."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "e4d929f6cac50120a564e9f5716fae99f5895626e078a50983ae597f2dc9fe9d",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "654a158d2c0687425d95f54c477aaea73e5267fe1ac483540abe35579a244163",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "057968e3c5c1358fe674f4f2eb59c6ea6912058c53f150e76fc9684414245681",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-6434032AAE42"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-b20fc7d5fe4d",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 1,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "11c9ff9cd307f928919197fe33f048daa1e76eb433d669b507beb78bb8fd08c8",
+    "manifest": "057968e3c5c1358fe674f4f2eb59c6ea6912058c53f150e76fc9684414245681",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-6434032AAE42",
+    "reviewItems": 1
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "11c9ff9cd307f928919197fe33f048daa1e76eb433d669b507beb78bb8fd08c8",
+   "audit": "audit/20261230T104542Z-b20fc7d5fe4d.json"
+  }
+ },
+ "O04": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-239583fc9264",
+   "datasetId": "CLIENT-9061100CA852",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 69999999.99
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 9999999.99
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 5.0,
+    "outflows": 0.0,
+    "netFlow": 5.0,
+    "projectedCash": 10000004.99,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 9999999.99,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 0.01,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 5.0,
+      "outflows": 0.0,
+      "netFlow": 5.0,
+      "projectedCash": 10000004.99,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-239583fc9264"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-239583fc9264."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "9,999,999.99 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 9999999.99,
+     "floor": 10000000.0,
+     "shortfall": 0.01,
+     "run": "20261230T104542Z-239583fc9264"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-239583fc9264."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "97eded8e44c223d89e7b5cfc34c2040e07cf25d6308f76bbb4b6a75108fcbbad",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "3246821f049317d9cd07332da2cdcd41445dee9c8c7ef745eac6ec078b4cbbd4",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "f21e93dff5a8af2f05227d3c2606e65820c301f1f25939d8fa17024332c967c5",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-9061100CA852"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-239583fc9264",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "9edff083c1da7c7f9e81675eb2fc5fb2d0970a262917a9f6c0c81a62da039066",
+    "manifest": "f21e93dff5a8af2f05227d3c2606e65820c301f1f25939d8fa17024332c967c5",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-9061100CA852",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "9edff083c1da7c7f9e81675eb2fc5fb2d0970a262917a9f6c0c81a62da039066",
+   "audit": "audit/20261230T104542Z-239583fc9264.json"
+  }
+ },
+ "O05": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-96e904312f0f",
+   "datasetId": "CLIENT-0E9A3340B8BD",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 65000000.0
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 92.307692,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 12.307692,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 7.692308,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -12.307692,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 5000000.0
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 92.307692,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 7.692308,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0,
+    "outflows": 1000000.0,
+    "netFlow": -1000000.0,
+    "projectedCash": 4000000.0,
+    "floor": 10000000.0,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   },
+   {
+    "period": "2027-01-11",
+    "inflows": 20000000.0,
+    "outflows": 0.0,
+    "netFlow": 20000000.0,
+    "projectedCash": 24000000.0,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r1"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 5000000.0,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 5000000.0,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 1500000.0,
+      "netFlow": -1500000.0,
+      "projectedCash": 3500000.0,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 20000000.0,
+      "outflows": 0.0,
+      "netFlow": 20000000.0,
+      "projectedCash": 23500000.0,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 3500000.0,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 6500000.0
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 1000000.0,
+      "netFlow": -1000000.0,
+      "projectedCash": 4000000.0,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 4000000.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 4000000.0,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 6000000.0
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 5000000.0,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 1500000.0,
+      "netFlow": -1500000.0,
+      "projectedCash": 3500000.0,
+      "status": "CONSTRAINT"
+     },
+     {
+      "period": "2027-01-11",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 3500000.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 3500000.0,
+    "lowestPeriod": "2027-01-10",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 6500000.0
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "92.31%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+47.31 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "92.31% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 92.307692,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-96e904312f0f"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-96e904312f0f."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "5,000,000 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−5,000,000 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 5,000,000 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 5000000.0,
+     "floor": 10000000.0,
+     "shortfall": 5000000.0,
+     "run": "20261230T104542Z-96e904312f0f"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-96e904312f0f."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "4,000,000 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−6,000,000 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 4,000,000 USD below floor 10,000,000 USD",
+    "action": null,
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": null
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 4000000.0,
+     "floor": 10000000.0,
+     "net_flow": -1000000.0,
+     "run": "20261230T104542Z-96e904312f0f"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-96e904312f0f."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "92.31% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 5,000,000 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "0c61f069ce8163d9e68b01ee0f69c9753645953fa86db4c7b0c206cdf9f869f1",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "7a9aa26abc70642608f96e4620d03a2cb1796cb021ac42d72de18ce13f2de2bc",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "c4735267d803519edb971ee42b86450d2687f3029fafff6d90c2ffefa2b8c010",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-0E9A3340B8BD"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-96e904312f0f",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 3,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "0f0422387ed035b2fc8f2e853ab4086ad7fa49251d590560c74728c396436cac",
+    "manifest": "c4735267d803519edb971ee42b86450d2687f3029fafff6d90c2ffefa2b8c010",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-0E9A3340B8BD",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "0f0422387ed035b2fc8f2e853ab4086ad7fa49251d590560c74728c396436cac",
+   "audit": "audit/20261230T104542Z-96e904312f0f.json"
+  }
+ },
+ "SUB": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-20ef33befd84",
+   "datasetId": "CLIENT-9A0C0FF39EC6",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 69999999.999
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 9999999.999
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 10000000.0,
+    "outflows": 0.0,
+    "netFlow": 10000000.0,
+    "projectedCash": 19999999.999,
+    "floor": 10000000.0,
+    "status": "OK",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 9999999.999,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 0.001,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 9999999.999,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 10000000.0,
+      "outflows": 0.0,
+      "netFlow": 10000000.0,
+      "projectedCash": 19999999.999,
+      "status": "OK"
+     }
+    ],
+    "lowestCash": 9999999.999,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.001
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.999,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.999,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.999,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.001
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.999,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.999,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.999,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.001
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-20ef33befd84"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-20ef33befd84."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "10,000,000.00 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "0.00 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 10,000,000.00 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 9999999.999,
+     "floor": 10000000.0,
+     "shortfall": 0.001,
+     "run": "20261230T104542Z-20ef33befd84"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-20ef33befd84."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 10,000,000.00 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "d52297f61dadaef61c76b2287dc7c68efd5e82fab5753e000c18b6b3d38d058a",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2f0578871ac924e43c61eb3fa4147cf3782ebc5ffddb6b3f895873c3f53bd4d2",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "78caa8a2913e31465f2dfd2c95067a4e41bcbd6f23224bb1219afb53473820f4",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-9A0C0FF39EC6"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-20ef33befd84",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 2,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "ba40edaa002bbb81d4a20b942cdd005a371db9fc9b10a4decb71cf0a61f72eb1",
+    "manifest": "78caa8a2913e31465f2dfd2c95067a4e41bcbd6f23224bb1219afb53473820f4",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-9A0C0FF39EC6",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "ba40edaa002bbb81d4a20b942cdd005a371db9fc9b10a4decb71cf0a61f72eb1",
+   "audit": "audit/20261230T104542Z-20ef33befd84.json"
+  }
+ },
+ "ULP": {
+  "contractVersion": "2.2.0",
+  "reporting": {
+   "institution": "LIQ-001R (synthetic)",
+   "period": "2026-12-28 to 2026-12-31",
+   "asOf": "2026-12-31",
+   "cutoff": "2026-12-31 17:00 UTC",
+   "cutoffLocal": "2026-12-31T17:00:00+00:00",
+   "committeeDate": "2027-01-04",
+   "currency": "USD",
+   "language": "en",
+   "engineVersion": "cio-portfolio-briefing-agent v1.0.0rc3",
+   "runId": "20261230T104542Z-432b343ea49e",
+   "datasetId": "CLIENT-419FFAB15270",
+   "datasetType": "client_unverified",
+   "policyVersion": null,
+   "sourceVerifiedClaim": false,
+   "totalMarketValue": 69999999.99
+  },
+  "validationPolicy": {
+   "freshnessMaxH": 168,
+   "freshnessAppliesTo": "all",
+   "freshnessSource": "config monitoring.max_valuation_age_days",
+   "allocationWatchBufferPp": 1.0,
+   "liquidityFloor": 10000000.0,
+   "concentrationCapPct": 45.0,
+   "engineChecks": [
+    "Settings: required fields, data cutoff with its time zone, trading disabled",
+    "Manifest: the six files, each matching its fingerprint",
+    "Manifest: every date has a time zone, precedes the data cutoff and respects the age limit",
+    "Manifest and meta.json: classification and dataset type agree",
+    "CSV: required columns present, files not empty, values of the expected type",
+    "Numbers finite; market values, weights and flows not negative",
+    "Asset classes of portfolio and policy match one to one; cash class present",
+    "Policy: minimum ≤ target ≤ maximum and targets total exactly 100",
+    "Valuations within the age limit and not after the data cutoff",
+    "Liquidity dates unique and not before the data cutoff; managers and compliance entries unique"
+   ]
+  },
+  "policy": [
+   {
+    "asset": "Public Equity",
+    "target": 80.0,
+    "current": 85.714286,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": 5.714286,
+    "status": "OK",
+    "concentrationStatus": "BREACH",
+    "marketValue": 60000000.0
+   },
+   {
+    "asset": "Cash",
+    "target": 20.0,
+    "current": 14.285714,
+    "min": 0.0,
+    "max": 100.0,
+    "drift": -5.714286,
+    "status": "OK",
+    "concentrationStatus": "OK",
+    "marketValue": 9999999.99
+   }
+  ],
+  "concentration": [
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 85.714286,
+    "limitPct": 45.0,
+    "status": "breach",
+    "holder": "Public Equity"
+   },
+   {
+    "limit": "Asset-class concentration cap",
+    "rule": "concentration_cap",
+    "observed": 14.285714,
+    "limitPct": 45.0,
+    "status": "within",
+    "holder": "Cash"
+   }
+  ],
+  "liquidity": [
+   {
+    "period": "2027-01-10",
+    "inflows": 0.0099999999,
+    "outflows": 0.0,
+    "netFlow": 0.0099999999,
+    "projectedCash": 10000000.0,
+    "floor": 10000000.0,
+    "status": "CONSTRAINT",
+    "note": "r0"
+   }
+  ],
+  "liquidityOpening": {
+   "asOf": "2026-12-31",
+   "cash": 9999999.99,
+   "floor": 10000000.0,
+   "status": "CONSTRAINT",
+   "shortfall": 0.01,
+   "assetClass": "Cash"
+  },
+  "liquidityStress": [
+   {
+    "name": "Capital calls +50%",
+    "description": "Every expected outflow is 50% larger than forecast.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 0.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0099999999,
+      "outflows": 0.0,
+      "netFlow": 0.0099999999,
+      "projectedCash": 10000000.0,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Distributions withheld",
+    "description": "No expected inflow arrives within the horizon.",
+    "outflowMultiplier": 1.0,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   },
+   {
+    "name": "Combined",
+    "description": "Both shocks at once.",
+    "outflowMultiplier": 1.5,
+    "inflowHaircutPct": 100.0,
+    "startingCash": 9999999.99,
+    "path": [
+     {
+      "period": "2027-01-10",
+      "inflows": 0.0,
+      "outflows": 0.0,
+      "netFlow": 0.0,
+      "projectedCash": 9999999.99,
+      "status": "CONSTRAINT"
+     }
+    ],
+    "lowestCash": 9999999.99,
+    "lowestPeriod": "2026-12-31",
+    "firstBreach": "2026-12-31",
+    "fundingGap": 0.01
+   }
+  ],
+  "exceptions": [
+   {
+    "id": "CONC-PUBLIC-EQUITY",
+    "title": "Public Equity above asset-class concentration cap",
+    "category": "Concentration",
+    "severity": null,
+    "materiality": null,
+    "owner": "Investment Committee",
+    "rule": "concentration_cap",
+    "ruleRef": "CONCENTRATION BREACH: weight above max_asset_class_concentration_pct",
+    "observed": "85.71%",
+    "permitted": "≤ 45.00%",
+    "deviation": "+40.71 pp vs cap",
+    "source": "portfolio.csv",
+    "risk": "85.71% exceeds 45.00% concentration cap",
+    "action": "Review exposure and applicable limits; NO trade authorization",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.allocations",
+     "input_rows": "asset_class = Public Equity",
+     "weight_pct": 85.714286,
+     "cap_pct": 45.0,
+     "run": "20261230T104542Z-432b343ea49e"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.allocations in run 20261230T104542Z-432b343ea49e."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-OPENING",
+    "title": "Cash below floor at the data cutoff (2026-12-31)",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cash at the data cutoff below monitoring.liquidity_floor",
+    "observed": "9,999,999.99 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "−0.01 USD vs floor",
+    "source": "portfolio.csv",
+    "risk": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "action": "Validate forecast and develop funding options; no movement instructed",
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": "2027-01-04"
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.opening_position",
+     "input_rows": "asset_class = Cash",
+     "opening_cash": 9999999.99,
+     "floor": 10000000.0,
+     "shortfall": 0.01,
+     "run": "20261230T104542Z-432b343ea49e"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.opening_position in run 20261230T104542Z-432b343ea49e."
+     }
+    ]
+   },
+   {
+    "id": "LIQ-2027-01-10",
+    "title": "Projected cash below floor on 2027-01-10",
+    "category": "Liquidity",
+    "severity": null,
+    "materiality": null,
+    "owner": "Treasury / CIO",
+    "rule": "liquidity_floor",
+    "ruleRef": "CONSTRAINT: cumulative projected cash below monitoring.liquidity_floor",
+    "observed": "10,000,000 USD",
+    "permitted": "≥ 10,000,000 USD",
+    "deviation": "0 USD vs floor",
+    "source": "liquidity.csv / portfolio.csv",
+    "risk": "Projected cash 10,000,000 USD below floor 10,000,000 USD",
+    "action": null,
+    "timeline": {
+     "detected": "2026-12-30 10:45 UTC",
+     "reviewDue": null
+    },
+    "facts": {
+     "evaluated_by": "cio_agent.rules.liquidity_outlook",
+     "input_rows": "period = 2027-01-10",
+     "projected_cash": 10000000.0,
+     "floor": 10000000.0,
+     "net_flow": 0.0099999999,
+     "run": "20261230T104542Z-432b343ea49e"
+    },
+    "status": "OPEN",
+    "detected": "2026-12-30 10:45 UTC",
+    "trail": [
+     {
+      "state": "DETECTED",
+      "ts": "2026-12-30 10:45 UTC",
+      "note": "Evaluated by cio_agent.rules.liquidity_outlook in run 20261230T104542Z-432b343ea49e."
+     }
+    ]
+   }
+  ],
+  "reviewQueue": [
+   {
+    "id": "RE-01",
+    "item": "Concentration cap review: Public Equity",
+    "nextStep": "Review exposure and applicable limits; NO trade authorization",
+    "owner": "Investment Committee",
+    "authority": "Check IPS / IC authority",
+    "due": "2027-01-04",
+    "rationale": "85.71% exceeds 45.00% concentration cap",
+    "linked": "CONC-PUBLIC-EQUITY",
+    "state": "PROPOSED"
+   },
+   {
+    "id": "RE-02",
+    "item": "Liquidity shortfall review",
+    "nextStep": "Validate forecast and develop funding options; no movement instructed",
+    "owner": "Treasury / CIO",
+    "authority": "Human approval per local policy",
+    "due": "2027-01-04",
+    "rationale": "Cash 9,999,999.99 USD below floor 10,000,000 USD at the data cutoff",
+    "linked": "LIQ-OPENING",
+    "state": "PROPOSED"
+   }
+  ],
+  "inputs": [
+   {
+    "file": "portfolio.csv",
+    "kind": "portfolio",
+    "source": "uploaded by the user; dated by its oldest valuation_asof",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "97eded8e44c223d89e7b5cfc34c2040e07cf25d6308f76bbb4b6a75108fcbbad",
+    "sha256Verified": true
+   },
+   {
+    "file": "policy.csv",
+    "kind": "policy",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b2e45db8666d7e56289dd811ca66d49b4327c0cb436a923ddec6e68d8003d460",
+    "sha256Verified": true
+   },
+   {
+    "file": "liquidity.csv",
+    "kind": "liquidity",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "db69aff97f5055997185bd5f7eeb23ab5a28e3322f220c93515680edc52a877a",
+    "sha256Verified": true
+   },
+   {
+    "file": "managers.csv",
+    "kind": "managers",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "2bbc6f6b3cb53a493070028ba82907a03ce3489677eb431192a49d7c86923ab5",
+    "sha256Verified": true
+   },
+   {
+    "file": "compliance.csv",
+    "kind": "compliance",
+    "source": "uploaded by the user; date declared by the user",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "1249827b2f228b7c63a65cd4ed73136fcd40fb59bdafd5f554579d2151446e09",
+    "sha256Verified": true
+   },
+   {
+    "file": "meta.json",
+    "kind": "meta",
+    "source": "generated by the local workspace",
+    "owner": "LIQ-001R (synthetic)",
+    "asOf": "2026-12-31 17:00 UTC",
+    "freshness": "0h",
+    "classification": "CONFIDENTIAL",
+    "schema": "VALID",
+    "status": "VERIFIED",
+    "sha256": "b27bb51d86819ad1e41e32a3d414b52d0575e49cdd13c22739dcaabd4cc2d527",
+    "sha256Verified": true
+   }
+  ],
+  "manifest": {
+   "fullHash": "3492b72a26cec27e825dbca9e064729f70f4f63517be2f40ccf0f8e6dc922ed4",
+   "inputsHashed": 6,
+   "verified": 6,
+   "generated": "2026-12-30 10:45 UTC",
+   "datasetId": "CLIENT-419FFAB15270"
+  },
+  "runs": [
+   {
+    "id": "20261230T104542Z-432b343ea49e",
+    "status": "DRAFT_CREATED",
+    "engine": "v1.0.0rc3",
+    "findings": 3,
+    "approval": "DRAFT_UNAPPROVED",
+    "briefingHash": "af4aacf38a415f7732cd6ab39a3ccaab77262d057fba76bb53a0373c81b5bc5c",
+    "manifest": "3492b72a26cec27e825dbca9e064729f70f4f63517be2f40ccf0f8e6dc922ed4",
+    "artifact": "briefing.md",
+    "started": "2026-12-30 10:45 UTC",
+    "errors": 0,
+    "period": "2026-12-28 to 2026-12-31",
+    "dataset": "CLIENT-419FFAB15270",
+    "reviewItems": 2
+   }
+  ],
+  "artifacts": {
+   "briefing": "briefing.md",
+   "briefingSha256": "af4aacf38a415f7732cd6ab39a3ccaab77262d057fba76bb53a0373c81b5bc5c",
+   "audit": "audit/20261230T104542Z-432b343ea49e.json"
+  }
+ }
+}

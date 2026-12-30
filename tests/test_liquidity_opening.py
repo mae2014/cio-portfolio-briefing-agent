@@ -21,6 +21,7 @@ import pandas as pd
 import pytest
 from declared_dates import declared
 
+from cio_agent import contract_v3 as v3
 from cio_agent.briefing import decision_items, generate_briefing
 from cio_agent.loader import StressScenario, load_inputs
 from cio_agent.rules import collect_exceptions, liquidity_outlook, opening_position
@@ -219,8 +220,8 @@ def test_r1_end_to_end_export_and_contract():
     assert exc["category"] == "Liquidity" and "2026-12-31" in exc["title"] and exc["facts"]["shortfall"] == 5_000_000
     assert any(r["linked"] == "LIQ-OPENING" for r in run["reviewQueue"])
     assert all(s["fundingGap"] == 5_000_000 and s["firstBreach"] == "2026-12-31" for s in run["liquidityStress"])
-    verdict = contract.validate(run)
-    assert not [c["id"] for c in verdict["invariants"] if c["violations"]]
+    verdict = v3.validate(run)     # lot 3: the engine writes 3.0.0, read by the 3.0 validator
+    assert (verdict["state"], verdict["codes"], verdict["warning_codes"]) == ("DATA_QUALITY_CLEARED", [], [])
 
 
 def test_r4_end_to_end_exact_floor_is_ok_and_accepted_by_the_contract():
@@ -233,7 +234,8 @@ def test_r4_end_to_end_exact_floor_is_ok_and_accepted_by_the_contract():
     assert [r["status"] for r in run["liquidity"]] == ["OK", "OK", "OK"]
     assert run["liquidity"][-1]["projectedCash"] == 4000267.67
     assert not [e for e in run["exceptions"] if e["category"] == "Liquidity"]
-    assert not [c["id"] for c in contract.validate(run)["invariants"] if c["violations"]]
+    verdict = v3.validate(run)     # lot 3: the 3.0 validator
+    assert (verdict["state"], verdict["codes"], verdict["warning_codes"]) == ("DATA_QUALITY_CLEARED", [], [])
 
 
 def test_l2_a_shortfall_lost_in_the_double_is_reported_and_accepted():
@@ -246,22 +248,45 @@ def test_l2_a_shortfall_lost_in_the_double_is_reported_and_accepted():
     assert status == 200, body
     run = body["run"]
     assert (run["liquidity"][0]["projectedCash"], run["liquidity"][0]["status"]) == (10_000_000.0, "CONSTRAINT")
-    assert not [c["id"] for c in contract.validate(run)["invariants"] if c["violations"]]
+    verdict = v3.validate(run)     # lot 3: the 3.0 validator
+    assert (verdict["state"], verdict["codes"], verdict["warning_codes"]) == ("DATA_QUALITY_CLEARED", [], [])
     assert any(e["category"] == "Liquidity" and e["id"] != "LIQ-OPENING" for e in run["exceptions"])
 
 
-@pytest.mark.parametrize("change, rule", [
-    (lambda d: d["liquidityOpening"].update(status="OK"), "C15"),
-    (lambda d: d["liquidityOpening"].update(shortfall=0), "C15"),
-    (lambda d: d["liquidityOpening"].update(cash=12_000_000), "C15"),
-    (lambda d: [s.update(fundingGap=0) for s in d["liquidityStress"]], "C14"),
-    (lambda d: d.update(exceptions=[e for e in d["exceptions"] if e["id"] != "LIQ-OPENING"],
-                        reviewQueue=[r for r in d["reviewQueue"] if r["linked"] != "LIQ-OPENING"]), "W02"),
-])
-def test_the_validator_catches_a_tampered_opening(change, rule):
-    run = run_engine(SETTINGS, FILES)[1]["run"]
-    change(run)
+TAMPER = {
+    "status OK": lambda d: d["liquidityOpening"].update(status="OK"),
+    "shortfall 0": lambda d: d["liquidityOpening"].update(shortfall=0),
+    "cash 12,000,000": lambda d: d["liquidityOpening"].update(cash=12_000_000),
+    "funding gap 0": lambda d: [s.update(fundingGap=0) for s in d["liquidityStress"]],
+    "opening finding dropped": lambda d: d.update(exceptions=[e for e in d["exceptions"] if e["id"] != "LIQ-OPENING"],
+                                                  reviewQueue=[r for r in d["reviewQueue"] if r["linked"] != "LIQ-OPENING"]),
+}
+
+
+@pytest.mark.parametrize("name, rule", [("status OK", "C15"), ("shortfall 0", "C15"), ("cash 12,000,000", "C15"),
+                                        ("funding gap 0", "C14"), ("opening finding dropped", "W02")])
+def test_the_validator_catches_a_tampered_opening(name, rule):
+    """The 2.2 rules, as before lot 3, on the 2.2.0 output of the engine at f7b9615 for these files (frozen, not a
+    release: contract/cases/history/opening-breach-2.2.0.json)."""
+    import json
+    run = json.loads((ROOT / "contract" / "cases" / "history" / "opening-breach-2.2.0.json").read_text(encoding="utf-8"))
+    TAMPER[name](run)
     assert rule in [c["id"] for c in contract.validate(run)["invariants"] if c["violations"]]
+
+
+@pytest.mark.parametrize("name, expected", [
+    ("status OK", ("REJECTED", "5", ["C15"], [])),
+    ("shortfall 0", ("REJECTED", "5", ["C15"], [])),
+    ("cash 12,000,000", ("REJECTED", "5", ["C07", "C14", "C15"], [])),
+    ("funding gap 0", ("REJECTED", "5", ["C14"], [])),
+    ("opening finding dropped", ("DATA_QUALITY_CLEARED", None, [], ["W02", "W06"])),
+])
+def test_the_3_0_validator_catches_a_tampered_opening(name, expected):
+    """Lot 3: the same changes on the engine's 3.0.0 output, with the whole verdict of the 3.0 validator."""
+    run = run_engine(SETTINGS, FILES)[1]["run"]
+    TAMPER[name](run)
+    r = v3.validate(run)
+    assert (r["state"], r["stage"], r["codes"], r["warning_codes"]) == expected
 
 
 # ---------- contract compatibility (LIQ-001-SPEC §4, compatibility matrix) ----------

@@ -292,7 +292,40 @@ here), ACCEPTED (owner's decision only).
   register's lock; the three results (integrity, eligibility, effect) are reported by `verify`, start-up, `backup`,
   `restore`, `/api/integrity` and the decisions route. IMPLEMENTED and TESTED, not ACCEPTED. Proposed codes for the
   owner: `RUN_FILE_UNREADABLE`, `VERDICT_NOT_COMPUTED`. Known limit until lot 4: the page still shows an old APPROVE on
-  a 2.x review as "in force". Hand-over: `test_engine_output_is_never_modified` returns to APPROVE 201 in lot 3; six
-  page tests return to APPROVE in lot 4.
-- **Next action:** lot 3 (loader, engine, exporter; option A for the page: 3.0.0 refused on every path, bundle frozen
-  at 2.2.0 until lot 4).
+  a 2.x review as "in force". Hand-over: `test_engine_output_is_never_modified` returns to APPROVE 201 in lot 3; seven
+  page tests return to APPROVE in lot 4 (listed below).
+- **Owner (30 December 2026):** lot 2 accepted at `f7b9615` on condition that every CI job of that commit is green.
+  Not met: in the push run the macOS installed-package job got no runner and was cancelled (reported, not re-run), so
+  lot 2 is not ACCEPTED until the owner answers. The
+  specification is accepted with A2 (SHA-256 `557042fc…0061bae`); the 2.x W04 reading becomes the owner's; the register
+  codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED` are accepted. Amendment A3 (spec section 18) records the three.
+- **Lot 3, engine (spec section 12, row 3):** the engine writes 3.0.0 and its own validators accept every file it
+  writes (group 8: 10,000 seeded reports, zero disagreement). Date basis per input; an undated input gives a review
+  `BLOCKED_DATA_QUALITY`, block `WITHHELD`, and the briefing mark with no exposure amount; exact total (section 6.1);
+  C10 and C12 on the exact weight in the engine and both validators (O-4); pointers; exact bytes of the inputs saved and
+  re-read by `python -m cio_agent.contract_v3 FILE --data FOLDER` (`sourceCheck`). APPROVE on a cleared engine review
+  gives 201 again. IMPLEMENTED and TESTED, not ACCEPTED.
+- **Page until lot 4 (option A):** the page bundles only `frontend/frozen/run_output-2.2.0.json` (SHA-256 pinned) and
+  refuses to display a 3.0.0 review on import, new run and reopen, with the lot 1 English sentence on all three paths;
+  the review on screen, its source and its decisions stay as they were. The French of that sentence is a wording for
+  the owner to approve in lot 4. A new run giving 3.0.0 is saved and listed, not displayed; after a reload whose latest
+  review is 3.0.0, the page stays on setup with the sentence.
+- **Known limits recorded with lot 3 (no code changed for them):**
+  - an unsigned decision register is not bound to the bytes of the run file: replaced after an approval by a 2.2 file,
+    the approval reads `APPROVED_UNDER_2X` and `verify` exits 0; replaced by another cleared 3.0.0 file with the same
+    items, nothing is reported (pinned by `test_known_limit_an_unsigned_register_is_not_bound_to_the_run_file`). The
+    binding (`CONTENT`) belongs to the signed register, lot 6;
+  - for a new run and a reopen, the page's guard reads the run as the server parsed it and serialises it again, so the
+    state in its sentence is not computed on the saved bytes (duplicate keys and number spelling are lost). As a version
+    guard this holds; the server does not send the saved bytes' verdict today;
+  - after a refused display, "Start review" stays active: a second click makes a second saved run.
+- **Lot 4 must undo:** the frozen pin and default path in `scripts/build_frontend.py`, the default of
+  `scripts/build_demo.py`, the `frontend` target of the `Makefile`, the page guard in `frontend/src/app.js` and
+  `frontend/src/setup.js` (it stays for versions the page cannot display), and the page tests moved to the frozen run.
+  Seven page tests set to REJECT in lot 2 return to APPROVE: `test_alive` ×2, `test_clarity`, `test_plain_ui` ×2,
+  `test_receipt_ui`, `test_decisions_ui` (the DEFER→REJECT correction). The screen assertions on a new run that lot 3
+  could not keep are quoted, as they were at `f7b9615`, in `RESTORE_IN_LOT_4` of `tests/test_workspace_ui.py` (×2),
+  `tests/test_alive.py` (×2) and `tests/test_evi001d_ui.py` (×2); the demo's hint in `scripts/build_demo.py`.
+- **Exit condition of lot 3, kept for every run:** `conftest.py` reads every run file the engine writes during the
+  tests with the 3.0 validator and fails on REJECTED or UNREADABLE (10,201 outputs on 30 December 2026, none refused).
+- **Next action:** the owner's decision on lot 3; no merge, tag, release or lot 4.

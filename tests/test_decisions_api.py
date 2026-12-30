@@ -85,12 +85,12 @@ def test_engine_output_is_never_modified(review):
 
     before = digest()
     assert {"run_output.json", "briefing.md"} <= set(before)
-    # Lot 2: the engine writes 2.2.0 until lot 3, so APPROVE is refused here (REVIEW_NOT_CLEARED). Lot 3: APPROVE on a
-    # cleared engine review must give 201 again (hand-over note).
+    # Lot 3: the engine writes 3.0.0 and this review is cleared, so APPROVE gives 201 again (it was refused in lot 2,
+    # when the engine wrote 2.2.0).
     for d in ("REJECT", "DEFER", "ESCALATE"):
         assert call(port, "POST", path, {**OK, "decision": d, "comment": "x"})[0] == 201
     status, body = call(port, "POST", path, {**OK, "decision": "APPROVE", "comment": "x"})
-    assert (status, body["code"]) == (409, "REVIEW_NOT_CLEARED")
+    assert status == 201, body
     assert digest() == before
 
 

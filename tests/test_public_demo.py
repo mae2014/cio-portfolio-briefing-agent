@@ -138,7 +138,9 @@ def test_the_link_to_the_guide_must_be_a_plain_https_address(run, tmp_path, read
 
 def test_the_command_line_refuses_a_missing_run(tmp_path, capsys):
     assert build_demo.main(["--run-output", str(tmp_path / "none.json"), "--out", str(tmp_path / "out")]) == 2
-    assert "make run" in capsys.readouterr().err
+    # Lot 3: the hint was "Run `make run` first"; `make run` now writes 3.0.0, which the page refuses until lot 4,
+    # so the hint names the frozen 2.2.0 run instead.
+    assert "frontend/frozen/run_output-2.2.0.json" in capsys.readouterr().err
 
 
 # ---------- protections ----------

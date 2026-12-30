@@ -46,12 +46,42 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
     2.x review. Otherwise it is refused with `REVIEW_NOT_CLEARED` and nothing is written. One function
     (`cio_agent.approval.gate`) is called by every unsigned writer under the register's lock, just before writing.
   - `DEFER`, `REJECT` and `ESCALATE` stay open, except on a run file that cannot be parsed (`RUN_FILE_UNREADABLE`,
-    proposed code).
+    proposed with lot 2, accepted by the owner on 30 December 2026).
   - `cio-control verify`, start-up, `backup`, `restore`, `/api/integrity` and the decisions route report integrity,
     eligibility (`APPROVED_NOT_CLEARED`, `APPROVED_UNDER_2X`) and effect separately. They name every approval without
     effect and end with their count. `verify` fails on an integrity failure or on `APPROVED_NOT_CLEARED`.
   - Because the engine writes 2.2.0 until lot 3, no approval can be recorded from the page until lots 3 and 4 (as
     the spec says). Page tests use REJECT until lot 4.
+  IMPLEMENTED and TESTED; not ACCEPTED. The owner accepts it at `f7b9615` on condition that every CI job of that
+  commit is green; in the push run the macOS installed-package job got no runner and was cancelled, so the owner's
+  answer is awaited (spec section 18.1).
+- Contract 3.0.0, lot 3, engine (spec section 12, row 3):
+  - the engine writes 3.0.0: date basis per input (`FILE`, `DECLARED`, `GENERATED`, `NOT_DECLARED`), `asOf` and
+    `freshness` null when no date was given, `inputsCleared` and its codes, the pinned ISO 4217 list, the
+    `economicExposure` block with pointers to the file, record and column of each operand (or to the setting), and
+    `manifest.configSha256` when the cap comes from the configuration file;
+  - an undated input no longer stops the run: the review is written `BLOCKED_DATA_QUALITY` with `INPUT_DATE_UNKNOWN`,
+    the block `WITHHELD`, and the briefing carries the mark, the code and "exposure withheld: inputs not cleared" /
+    « exposition non affichée : données non validées », with no exposure amount;
+  - the loader refuses a manifest naming `GENERATED`, a `FILE` basis outside portfolio.csv, a review currency outside
+    the pinned list, and a class label that is empty, longer than 200 code points or holds a control or format
+    character, each by file and row; a limit is kept as the double of its written text;
+  - `totalMarketValue` is the correctly rounded double of the exact sum (section 6.1); the band and cap statuses
+    compare the exact weight with each threshold and the 1e-9 point margin (O-4), in the engine and in C10 and C12 of
+    both validators;
+  - the local application saves the exact bytes of the five files, `meta.json` and `data_manifest.json`; the Python
+    validator re-reads them with `--data` (`sourceCheck`, `SOURCE_MISMATCH`, stage 9);
+  - the page bundles only the frozen 2.2.0 run until lot 4, and refuses to display a 3.0.0 review on import, new run
+    and reopen, leaving the review on screen as it was;
+  - two engine changes outside the contract, in `formats.py`: the briefing's percentages are chosen by counting
+    instead of comparing every pair (the same text, tested against the version of `f7b9615` with ties and repeated
+    limits; 10,000 classes took 11 minutes), and amounts are formatted in a 1,000-digit decimal context (the default
+    28 digits raised `InvalidOperation` on amounts the loader accepts, up to 999,999,999,999,999 followed by 293
+    zeros; tested through the server and the command line, briefing included);
+  - lot 2's approval gate gives 201 again on the engine's cleared review, as it should: the lot 2 note "no approval
+    can be recorded from the page until lots 3 and 4" now holds for the page only (lot 4);
+  - specification amendment A3 (section 18): the owner's acceptance of the text with A2, the 2.x W04 reading as the
+    owner's decision, and the register codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED`.
   IMPLEMENTED and TESTED; not ACCEPTED.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's

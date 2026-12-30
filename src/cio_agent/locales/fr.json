@@ -65,6 +65,7 @@
  "md.net": "Flux net",
  "md.reference": "Référence d’après le fichier",
  "md.return": "Rendement déclaré",
+ "md.withheld": "exposition non affichée : données non validées",
  "md.source": "Fichiers : {list}.",
  "md.verified_claim": "Les fichiers se déclarent vérifiés ; cela n’a pas été contrôlé.",
  "rule.C01": "Les identifiants sont uniques",

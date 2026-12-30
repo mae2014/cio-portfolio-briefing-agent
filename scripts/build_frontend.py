@@ -6,12 +6,18 @@
 The embedded run must pass the contract with DATA_QUALITY_CLEARED; anything else is refused, so the
 page can never ship with a rejected or blocked run as its default view. The result is a single
 self-contained HTML file that works from disk (file://), GitHub Pages or any static host.
+
+Until lot 4 (contract 3.0, specification section 12) the page's screens display 2.x reviews only, while the engine writes
+3.0.0. The bundled run is therefore frozen: the 2.2.0 run bundled on 29 December 2026, byte for byte
+(frontend/frozen/run_output-2.2.0.json, SHA-256 pinned below). Any other run is refused, a fresh engine run included.
+To undo in lot 4: this pin, the default path, the Makefile target and the demo builder's use of it.
 """
 
 from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -21,6 +27,17 @@ SRC = ROOT / "frontend" / "src"
 TARGET = ROOT / "frontend" / "index.html"
 FONTS = (("Urbanist", "Urbanist", "300 600"), ("Geist", "Geist", "400 600"), ("Geist Mono", "GeistMono", "400 500"))
 FONT_MARK = "/* fonts: embedded by scripts/build_frontend.py */"
+FROZEN = ROOT / "frontend" / "frozen" / "run_output-2.2.0.json"
+FROZEN_SHA256 = "85fe066b840b7df15e6c4c40c4a685d640081df263230d6c89159ee503fa92fa"
+
+
+def frozen_run(path: Path) -> dict:
+    """The frozen 2.2.0 run, read from ``path`` only if its bytes are exactly the pinned ones (lot 3, until lot 4)."""
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != FROZEN_SHA256:
+        raise ValueError(f"Refusing to bundle {path}: until lot 4 the page bundles only the frozen 2.2.0 run "
+                         f"({FROZEN.relative_to(ROOT)}, SHA-256 {FROZEN_SHA256[:12]}...)")
+    return json.loads(raw.decode("utf-8"))
 
 
 def font_faces() -> str:
@@ -72,14 +89,17 @@ def load_validator():
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--run-output", type=Path, default=ROOT / "output" / "run_output.json")
+    ap.add_argument("--run-output", type=Path, default=FROZEN)
     ap.add_argument("--target", type=Path, default=TARGET)
     args = ap.parse_args(argv)
     try:
-        data = json.loads(args.run_output.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(f"Cannot read {args.run_output}: {exc}. Run `make run` first.", file=sys.stderr)
+        data = frozen_run(args.run_output)
+    except OSError as exc:
+        print(f"Cannot read {args.run_output}: {exc}.", file=sys.stderr)
         return 2
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     report = load_validator().validate(data)
     if report["state"] != "DATA_QUALITY_CLEARED":
         print(f"Refusing to bundle {args.run_output}: contract state is {report['state']}", file=sys.stderr)

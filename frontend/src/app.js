@@ -142,6 +142,20 @@ async function sha256Hex(buf){
   const h = await crypto.subtle.digest('SHA-256', buf);
   return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
+/* One guard for the three ways a review reaches the screen: import, new run and reopen (lot 3, option A). A 3.0.0 review,
+   or any version these 2.2 screens cannot display, is checked and never displayed: its screens come with lot 4
+   (specification, section 12). Each caller runs it before anything of the displayed review, its source or its decisions
+   changes. */
+function notDisplayable(verdict){
+  if(!(verdict.file_version===null || verdict.file_version===CONTRACT3.VERSION || verdict.codes.includes('EXPOSURE_SHAPE'))) return null;
+  const rows = verdict.errors.map(e=>({p:e.path ? `${e.code} · ${e.path}` : e.code, m:e.message}));
+  const line = verdict.file_version===CONTRACT3.VERSION || !rows.length
+    ? `3.0.0: ${verdict.state}. Checked by the 3.0 rules; this version does not display 3.0 reviews yet.`
+    : rows.map(r=>`${r.p}: ${r.m}`).join(' ');
+  return {rows, line};
+}
+/* The same guard for a review the local server sends (new run, reopen), read through the same 3.0 rules. */
+const runNotDisplayable = run => notDisplayable(CONTRACT3.evaluateBytes(new TextEncoder().encode(JSON.stringify(run))));
 async function loadFile(file){
   if(DEMO){ demoRefuse(); return; }
   if(!file) return;
@@ -150,12 +164,8 @@ async function loadFile(file){
   /* contract_v3.js reads every version. 2.x files then follow their own rules below, whose messages are kept. */
   const verdict = CONTRACT3.evaluateBytes(new Uint8Array(buf));
   if(verdict.state==='UNREADABLE'){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
-  if(verdict.file_version===null || verdict.file_version===CONTRACT3.VERSION || verdict.codes.includes('EXPOSURE_SHAPE')){
-    /* A 3.0.0 file is checked, never displayed: its screens come with lot 4 (specification, section 12). */
-    const rows = verdict.errors.map(e=>({p:e.path ? `${e.code} · ${e.path}` : e.code, m:e.message}));
-    showErrors(file.name, rows.length ? rows : [{p:'contractVersion', m:`3.0.0: ${verdict.state}. Checked by the 3.0 rules; this version does not display 3.0 reviews yet.`}]);
-    return;
-  }
+  const refused = notDisplayable(verdict);
+  if(refused){ showErrors(file.name, refused.rows.length ? refused.rows : [{p:'contractVersion', m:refused.line}]); return; }
   const data = JSON.parse(new TextDecoder().decode(buf));
   const errs = checkSchema(data);
   if(errs.length){ showErrors(file.name, errs); return; }
@@ -1171,7 +1181,7 @@ function render(){
 function setLang(lang){
   if(lang === LANG) return;
   LANG = lang; store.set('cio.lang', lang);
-  EXC_STATE.q = ''; AN.results = {}; LC.hidden.clear(); SETUP.error = null;
+  EXC_STATE.q = ''; AN.results = {}; LC.hidden.clear(); SETUP.error = null; SETUP.notShown = null;
   applyStatic(); setupLang(); render();
   if(TOUR.open) tourRender();
   if($('#details').classList.contains('open')) renderDetails();

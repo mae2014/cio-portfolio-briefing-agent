@@ -52,7 +52,7 @@ const SRV = [
   [/comment/i, () => tr('ui.a_comment_is_required_for_this_decision')], [/author|name/i, () => tr('ui.your_name_is_required')], [/register fails|register cannot/i, () => tr('ui.the_decision_register_has_been_altered')], [/has changed/i, () => tr('ui.what_is_sent_has_changed_read_it_again')]
 ];
 const srvMsg = m => m ? (SRV.find(([r]) => r.test(m)) || [])[1]?.() ?? null : null;
-const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
+const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, notShown: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
   if (DEMO || !/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
@@ -87,6 +87,8 @@ async function openReview(id) {
   try {
     const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
     if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
+    const refused = runNotDisplayable(j.run);   /* before the register, the Analyst state or the screen change */
+    if (refused) { toast(refused.line); return; }
     /* The decision register and the Analyst state are read before the first drawing: the review is drawn once,
        complete, instead of being drawn again as each answer arrives (which also replaced every row under the pointer). */
     const run = j.run.reporting.runId, turn = ++OPENING;
@@ -196,6 +198,7 @@ function renderSetup() {
 
       <section class="su-step">
         <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">${tr('ui.checks_and_briefing')}</div><div class="card-s">${tr('ui.if_one_check_fails_no_briefing_is_written')}</div></div></div>
+        ${SETUP.notShown ? `<div class="callout su-block su-notshown" role="status"><span lang="en">${esc(SETUP.notShown.line)}</span>${SETUP.notShown.saved ? ` ${tr('ui.review_saved_on_this_computer')}` : ''}</div>` : ''}
         ${SETUP.error ? `<div class="callout su-block"><b>${tr('ui.checks_failed')}.</b> ${esc(srvMsg(SETUP.error) || tr('ui.compare_the_file_with_its_template'))}<div class="su-hint mono" lang="en">${esc(SETUP.error)}</div></div>` : ''}
         ${SETUP.running ? runBox() : ''}${!SETUP.checked ? `<p class="note">${tr('ui.loading')}</p>` : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? tr('ui.checking') : tr('ui.start_review')}</button>
@@ -251,7 +254,7 @@ async function setupAddFiles(list, forced) {
       err: missing.length ? () => trn('ui.missing_column_list_missing_columns_list', missing.length, { list: missing.join(', ') }) : rows ? null : () => tr('ui.the_file_has_no_rows') };
     if (!SETUP.files[target].err) fell.push(target);
   }
-  SETUP.error = null; SETUP.fell = fell; render(); SETUP.fell = null;
+  SETUP.error = null; SETUP.notShown = null; SETUP.fell = fell; render(); SETUP.fell = null;
 }
 function setupTemplate(f) {
   const spec = SETUP_FILES.find(x => x.f === f), s = SETUP.s;
@@ -305,7 +308,7 @@ async function setupRun() {
   const source_dates = Object.fromEntries(Object.entries(SETUP.files).filter(([k, v]) => k !== 'portfolio.csv' && v.asOf).map(([k, v]) => [k, v.asOf]));
   const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText(), source_dates };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
-  SETUP.running = true; SETUP.error = null; render();
+  SETUP.running = true; SETUP.error = null; SETUP.notShown = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   const shown = REDUCED() ? null : new Promise(r => setTimeout(r, 1400));   // long enough for a file to cross; the result is not altered
   try {
@@ -314,6 +317,14 @@ async function setupRun() {
     await shown;
     SETUP.running = false;
     if (!j.ok) { SETUP.error = j.error || '—'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
+    const refused = runNotDisplayable(j.run);   /* the review shown before stays as it was, its source and decisions too */
+    if (refused) {
+      /* not a failed check: the run passed and was saved; only its display waits for lot 4 (its own state, no new text) */
+      SETUP.notShown = { line: refused.line, saved: Boolean(j.savedTo) }; if (j.savedTo) await reviewsRefresh(); render();
+      document.querySelector('.su-block')?.scrollIntoView({ block: 'center' });
+      if (j.savedTo) toast(tr('ui.review_saved_on_this_computer'));
+      return;
+    }
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.savedTo, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
     SETUP.files = {}; SETUP.fresh = false; await reviewsRefresh();
@@ -324,7 +335,7 @@ async function setupRun() {
   }
 }
 function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); }
-function startOver() { if (DEMO) { demoRefuse(); return; } MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
+function startOver() { if (DEMO) { demoRefuse(); return; } MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; SETUP.notShown = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {
   const form = $('#su-form');
@@ -338,7 +349,7 @@ function wireSetup() {
     }
   });
   document.querySelectorAll('[data-su-date]').forEach(el => el.addEventListener('change', () => {
-    const f = SETUP.files[el.dataset.suDate]; if (f) { f.asOf = el.value; SETUP.error = null; render(); }
+    const f = SETUP.files[el.dataset.suDate]; if (f) { f.asOf = el.value; SETUP.error = null; SETUP.notShown = null; render(); }
   }));
   const d = $('#su-drop'); if (!d) return;
   ['dragenter', 'dragover'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add('over'); }));

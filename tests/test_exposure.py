@@ -376,13 +376,16 @@ def test_the_core_has_no_float_and_no_outside_dependency():
 
 def test_nothing_in_the_product_shows_the_amounts_yet():
     """EVI-001D (approved 21 Dec 2026) reads the operands through ``exposure_inputs``. Showing the amounts is EVI-001F,
-    after contract 2.3 is reviewed: until then no other module imports the core or its bridge."""
+    after contract 2.3 is reviewed: until then no other module imports the core or its bridge. Lot 3 (contract 3.0):
+    the exporter writes the ``economicExposure`` block, so ``export.py`` alone may import the bridge; the server, the
+    briefing and the screens still may not (the screens are lot 4)."""
     for path in (ROOT / "src" / "cio_agent").glob("*.py"):
         if path.name not in ("exposure.py", "exposure_inputs.py"):
             tree = ast.parse(path.read_text(encoding="utf-8"))
             used = {a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
             used |= {n.module or "" for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)}
-            assert not [u for u in used if u.split(".")[-1] in ("exposure", "exposure_inputs")], path.name
+            allowed = {"exposure_inputs"} if path.name == "export.py" else set()
+            assert not [u for u in used if u.split(".")[-1] in ({"exposure", "exposure_inputs"} - allowed)], path.name
 
 
 # --- second implementation, on the serialized report -----------------------------------------------------------------
