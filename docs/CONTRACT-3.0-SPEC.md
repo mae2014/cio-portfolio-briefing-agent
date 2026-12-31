@@ -1231,9 +1231,11 @@ Written with lot 3, in its commit, as the owner asked. It changes no validator r
 **[owner-decided, 30 December 2026]** The owner accepts this specification with amendment A2, at SHA-256
 `557042fc408a14998dfeefbb834fb648d94906574af947dde6b8dc5ae0061bae` (this file at commit `e507d14`). The owner accepts
 lot 2 at commit `f7b9615045edf31e29d0c180de3fd63df30af21a`, on condition that every CI job of that commit is green.
-That condition is not met as this is written: in the push run of that commit the macOS installed-package job got no
-runner and was cancelled, with no step run; every other job is green. Lot 2 is therefore not recorded as ACCEPTED; the
-owner's answer is awaited.
+That condition is met: in the push run of that commit (52719821999) the macOS installed-package job got no runner and
+was cancelled once, with no step run; it was re-run with the owner's authorisation, and attempt 2 is green (5 of 5 jobs,
+16:53:09Z); the pull-request run (52719829081) is 5 of 5. **Lot 2 is ACCEPTED at commit
+`f7b9615045edf31e29d0c180de3fd63df30af21a`.** (Recorded in the lot 3 corrective commit, as the coordinating session
+asked: lot 3 had already been pushed when the job turned green.)
 
 ### 18.2 W04 on a 2.x file
 
@@ -1253,3 +1255,18 @@ count of codes do not change.
 | --- | --- | --- |
 | `RUN_FILE_UNREADABLE` | register refusal | §3.4, N-B2: the saved run file cannot be parsed (`UNREADABLE`). Every decision is refused, `DEFER`, `REJECT` and `ESCALATE` included, and nothing is written; a new run is needed. The local server answers HTTP 409. |
 | `VERDICT_NOT_COMPUTED` | register refusal, `APPROVE` only | §3.4: the installed validator failed (a fault of the installation, not of the file). `APPROVE` is refused as `REVIEW_NOT_CLEARED (VERDICT_NOT_COMPUTED)`; `DEFER`, `REJECT` and `ESCALATE` stay open; the file is never called unreadable. The failure is written to the error log. |
+
+### 18.4 Lot 3 corrective commit
+
+**[owner-decided, 31 December 2026]** Asked « Autorisez-vous un commit correctif du lot 3 où le moteur refuse un
+plancher à 0 ? », the owner answered « Oui, corrige-le ». The counter-review of lot 3 found three inputs on which the
+engine of `f7ec3b5` wrote a file that its own validator refuses, or failed with a trace. The corrective commit changes
+the engine and the Python source re-read only; no validator rule of §8 changes:
+
+- a liquidity floor of 0 is refused before anything is written (loader: command line and local server; setup page),
+  since C07 asks for a floor above 0; a negative or absent floor keeps its refusal;
+- the source re-read of §6.5 reads one leading byte order mark as absent, as §17.2 and the loader do, so the verdict is
+  the same with and without the data folder; two marks are refused by the loader, as before;
+- a book whose total, or whose cash path (base or stressed, funding gap included), leaves the range of a double is
+  refused by the loader with its existing message for an infinite number, instead of failing with a trace.
+

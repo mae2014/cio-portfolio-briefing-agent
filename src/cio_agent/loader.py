@@ -8,7 +8,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Context, Decimal, Inexact, InvalidOperation, Overflow
 from pathlib import Path
 from typing import Any
 
@@ -219,7 +219,7 @@ def load_settings(config_path: Path) -> Settings:
     buffer = _number(_required(monitoring, "allocation_watch_buffer_pp", "monitoring"), "allocation_watch_buffer_pp")
     age = _number(_required(monitoring, "max_valuation_age_days", "monitoring"), "max_valuation_age_days")
     concentration = _number(_required(monitoring, "max_asset_class_concentration_pct", "monitoring"), "max_asset_class_concentration_pct")
-    if floor < 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
+    if floor <= 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
         raise InputError("Invalid monitoring thresholds")
     written_cap = monitoring.get("max_asset_class_concentration_written")
     if written_cap is not None:
@@ -377,6 +377,51 @@ def _numeric(frame: pd.DataFrame, name: str, columns: list[str], minimum: float 
         frame[column] = parsed.astype(float)
 
 
+
+DOUBLE_RANGE = Context(prec=2000, traps=[Inexact, InvalidOperation, Overflow])   # rules.EXACT, without the import cycle
+
+
+def _written(amount: float) -> Decimal:
+    return Decimal(repr(float(amount)))                       # rules.exact: the decimal the amount was written as
+
+
+def check_double_range(settings: Settings, portfolio: pd.DataFrame, liquidity: pd.DataFrame) -> None:
+    """Refuse, before anything is written, a book whose total or whose cash path leaves the range of a double.
+
+    Each amount is finite, but the run file also holds their sum and the projected cash of the base path and of every
+    stress scenario, all doubles: two market values of 1e308 make an infinite total, which no JSON can hold and which
+    the briefing cannot write (lot 3 corrective commit, owner's answer of 31 December 2026). The sums are taken exactly,
+    as ``rules`` and ``stress`` take them, and refused when the double nearest to them is infinite. The message is the
+    loader's existing one for an infinite number, naming the column whose amounts make the sum."""
+    def refuse(value: Decimal, column: str) -> None:
+        if not math.isfinite(float(value)):
+            raise InputError(f"{column}: missing or infinite number")
+
+    total = Decimal(0)
+    for value in portfolio.market_value:
+        total = DOUBLE_RANGE.add(total, _written(value))
+    refuse(total, "portfolio.market_value")
+    cash_row = portfolio.loc[portfolio.asset_class == settings.cash_asset_class]
+    opening, floor = _written(cash_row.iloc[0].market_value), _written(settings.liquidity_floor)
+    flows = [(_written(r.expected_inflows), _written(r.expected_outflows))
+             for r in liquidity.sort_values("period").itertuples(index=False)]
+    paths = [(Decimal(1), Decimal(0))] + [(_written(s.outflow_multiplier), _written(s.inflow_haircut_pct))
+                                          for s in settings.stress_scenarios]
+    for multiplier, haircut in paths:
+        keep = DOUBLE_RANGE.subtract(Decimal(1), DOUBLE_RANGE.divide(haircut, Decimal(100)))
+        cash = low = opening
+        for inflow, outflow in flows:
+            inflow, outflow = DOUBLE_RANGE.multiply(inflow, keep), DOUBLE_RANGE.multiply(outflow, multiplier)
+            net = DOUBLE_RANGE.subtract(inflow, outflow)
+            cash = DOUBLE_RANGE.add(cash, net)
+            refuse(inflow, "liquidity.expected_inflows")
+            refuse(outflow, "liquidity.expected_outflows")
+            for value in (net, cash):
+                refuse(value, "liquidity.expected_inflows" if value > 0 else "liquidity.expected_outflows")
+            low = min(low, cash)
+        if low < floor:
+            refuse(DOUBLE_RANGE.subtract(floor, low), "liquidity.expected_outflows")   # the funding gap
+
 CURRENCY_NAME = re.compile(r"(currenc|devise|(^|[^a-z])ccy([^a-z]|$))")
 
 
@@ -467,6 +512,7 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
         raise InputError("Manager asset classes must exist in portfolio/policy")
     if settings.cash_asset_class not in set(p.asset_class):
         raise InputError("Configured cash asset class is missing")
+    check_double_range(settings, p, liquidity)          # before any float sum: an infinite total is refused, not warned
     if p.market_value.sum() <= 0:
         raise InputError("Total portfolio market value must be positive")
     if ((policy.min_pct > policy.target_pct) | (policy.target_pct > policy.max_pct) | (policy.max_pct > 100)).any():

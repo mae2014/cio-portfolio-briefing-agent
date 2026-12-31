@@ -52,9 +52,10 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
     effect and end with their count. `verify` fails on an integrity failure or on `APPROVED_NOT_CLEARED`.
   - Because the engine writes 2.2.0 until lot 3, no approval can be recorded from the page until lots 3 and 4 (as
     the spec says). Page tests use REJECT until lot 4.
-  IMPLEMENTED and TESTED; not ACCEPTED. The owner accepts it at `f7b9615` on condition that every CI job of that
-  commit is green; in the push run the macOS installed-package job got no runner and was cancelled, so the owner's
-  answer is awaited (spec section 18.1).
+  ACCEPTED by the owner at `f7b9615` on condition that every CI job of that commit is green. In the push run
+  (52719821999) the macOS installed-package job got no runner and was cancelled once; it was re-run with the owner's
+  authorisation and attempt 2 is 5 of 5; the pull-request run (52719829081) is 5 of 5. The condition is met: lot 2 is
+  ACCEPTED (spec section 18.1).
 - Contract 3.0.0, lot 3, engine (spec section 12, row 3):
   - the engine writes 3.0.0: date basis per input (`FILE`, `DECLARED`, `GENERATED`, `NOT_DECLARED`), `asOf` and
     `freshness` null when no date was given, `inputsCleared` and its codes, the pinned ISO 4217 list, the
@@ -81,7 +82,18 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
   - lot 2's approval gate gives 201 again on the engine's cleared review, as it should: the lot 2 note "no approval
     can be recorded from the page until lots 3 and 4" now holds for the page only (lot 4);
   - specification amendment A3 (section 18): the owner's acceptance of the text with A2, the 2.x W04 reading as the
-    owner's decision, and the register codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED`.
+    owner's decision, and the register codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED`;
+  - corrective commit (owner, 31 December 2026: « Oui, corrige-le »; spec section 18.4), for three inputs found by the
+    counter-review on which `f7ec3b5` wrote a file its own validator refuses, or failed with a trace:
+    - a liquidity floor of 0 is refused by the loader ("Invalid monitoring thresholds", as a negative floor) on the
+      command line and the local server, and the setup page no longer offers to confirm it ("Add the institution and
+      the cash floor."); before, the run was written and refused by C07;
+    - one byte order mark at the head of portfolio.csv or policy.csv is read as absent by the source re-read, as by the
+      loader: the verdict is the same with and without `--data` (before: cleared, then `SOURCE_MISMATCH`);
+    - a total or a cash path (base, stressed, funding gap) beyond the largest double is refused by the loader with its
+      message for an infinite number, naming the column, instead of an `OverflowError` in the briefing;
+    - the 10,201 outputs of the lot 3 exit count did not include these inputs: the count was right, the coverage of
+      hostile inputs was not (`tests/test_lot3_corrective.py`, 47 tests; the 24 aimed at the defects fail on `f7ec3b5`).
   IMPLEMENTED and TESTED; not ACCEPTED.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's

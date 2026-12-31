@@ -295,8 +295,9 @@ here), ACCEPTED (owner's decision only).
   a 2.x review as "in force". Hand-over: `test_engine_output_is_never_modified` returns to APPROVE 201 in lot 3; seven
   page tests return to APPROVE in lot 4 (listed below).
 - **Owner (30 December 2026):** lot 2 accepted at `f7b9615` on condition that every CI job of that commit is green.
-  Not met: in the push run the macOS installed-package job got no runner and was cancelled (reported, not re-run), so
-  lot 2 is not ACCEPTED until the owner answers. The
+  Met: in the push run (52719821999) the macOS installed-package job got no runner and was cancelled once, then re-run
+  with the owner's authorisation (attempt 2, 5 of 5); the pull-request run (52719829081) is 5 of 5. **Lot 2 is ACCEPTED
+  at `f7b9615045edf31e29d0c180de3fd63df30af21a`** (recorded in the lot 3 corrective commit). The
   specification is accepted with A2 (SHA-256 `557042fc…0061bae`); the 2.x W04 reading becomes the owner's; the register
   codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED` are accepted. Amendment A3 (spec section 18) records the three.
 - **Lot 3, engine (spec section 12, row 3):** the engine writes 3.0.0 and its own validators accept every file it
@@ -328,4 +329,10 @@ here), ACCEPTED (owner's decision only).
   `tests/test_alive.py` (×2) and `tests/test_evi001d_ui.py` (×2); the demo's hint in `scripts/build_demo.py`.
 - **Exit condition of lot 3, kept for every run:** `conftest.py` reads every run file the engine writes during the
   tests with the 3.0 validator and fails on REJECTED or UNREADABLE (10,201 outputs on 30 December 2026, none refused).
+  That count covered only the inputs the suite gave: the counter-review found three it did not (a floor of 0, one byte
+  order mark on portfolio.csv or policy.csv, a total beyond the largest double).
+- **Lot 3 corrective commit (owner, 31 December 2026, « Oui, corrige-le »; spec section 18.4):** the loader refuses a
+  floor of 0 and a total or cash path beyond the largest double, the setup page no longer offers a floor of 0, and the
+  source re-read reads one leading byte order mark as absent. `tests/test_lot3_corrective.py`. IMPLEMENTED and TESTED,
+  not ACCEPTED.
 - **Next action:** the owner's decision on lot 3; no merge, tag, release or lot 4.

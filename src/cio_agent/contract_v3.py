@@ -1002,11 +1002,14 @@ PLAIN = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
 
 def _records(raw: bytes) -> tuple[list[str], list[list[str]]] | None:
     """Header and data records as the engine's loader counts them: header = record 1; empty and white-space-only lines
-    are not counted; every cell trimmed. None when the bytes are not UTF-8 CSV."""
+    are not counted; every cell trimmed; one leading byte order mark is read as absent, a second one is kept (section
+    17.2), so the header no longer names the column. None when the bytes are not UTF-8 CSV."""
     import csv
     import io
     try:
-        rows = [r for r in csv.reader(io.StringIO(raw.decode("utf-8"), newline=""))
+        text = raw.decode("utf-8")
+        text = text[1:] if text.startswith("\ufeff") else text   # one leading mark, as the loader reads it (A2, 17.2)
+        rows = [r for r in csv.reader(io.StringIO(text, newline=""))
                 if r and not (len(r) == 1 and not r[0].strip())]
     except (UnicodeDecodeError, csv.Error):
         return None

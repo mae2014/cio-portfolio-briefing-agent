@@ -157,7 +157,7 @@ function setupFileRow(x) {
 
 function renderSetup() {
   const s = SETUP.s, n = Object.values(SETUP.files).filter(x => !x.err).length;
-  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && floorText() !== null && (!odd || s.floor_ok);
+  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && floorText() !== null && floorAmount() > 0 && (!odd || s.floor_ok);
   const ready = n === 5 && formOk && SETUP.server && !SETUP.running;
   const field = (k, l, type = 'text', extra = '') => `<label class="su-field"><span>${l}</span><input name="${k}" type="${type}" value="${esc(s[k])}" ${extra}></label>`;
   return `
@@ -291,13 +291,13 @@ function portfolioTotal() {
 /* 'small' below 0.1 % of the portfolio, 'big' above the whole portfolio, otherwise null. */
 function floorCase() {
   const v = floorAmount(), total = portfolioTotal();
-  if (String(SETUP.s.liquidity_floor).trim() === '' || !(v >= 0) || !total) return null;
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(v > 0) || !total) return null;   // a floor of 0 is no floor: not confirmable (lot 3)
   return v < total / 1000 ? 'small' : v > total ? 'big' : null;
 }
 const floorOdd = () => floorCase() !== null;
 const setupMoney = v => FMT.short(v, null) + FX.NB + SETUP.s.currency;
 function floorLine() {
-  if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() >= 0)) return '';
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() > 0)) return '';
   const said = `<b data-floor-said>${esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }))}</b>`;
   return floorOdd() ? `${said} <span class="t-warn" data-floor-warn="${floorCase()}">${esc(tr(floorCase() === 'big' ? 'setup.floor_big' : 'setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
     <label class="su-check"><input type="checkbox" name="floor_ok" ${SETUP.s.floor_ok ? 'checked' : ''}> ${esc(tr('setup.floor_confirm'))}</label>` : said;
