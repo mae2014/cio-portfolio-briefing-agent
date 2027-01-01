@@ -23,6 +23,9 @@ const LABELS = {OPEN:()=>tr('ui.open'),INVESTIGATING:()=>tr('ui.investigating'),
   CONSTRAINT:()=>tr('ui.below_cash_floor'),OK:()=>tr('ui.above_cash_floor'),VALID:()=>tr('ui.passed'),VERIFIED:()=>tr('ui.passed'),STALE:()=>tr('ui.too_old'),PARTIAL:()=>tr('ui.incomplete'),INVALID:()=>tr('ui.not_usable'),
   DRAFT_CREATED:()=>tr('ui.draft_created'),VALIDATED_ONLY:()=>tr('ui.files_checked_only'),CRITICAL:()=>tr('ui.critical'),HIGH:()=>tr('ui.high'),MEDIUM:()=>tr('ui.medium'),LOW:()=>tr('ui.low')};
 const label = s => LABELS[s] ? LABELS[s]() : String(s);
+/* A-E1S (R-M10): contract 2.2 does not require the six source files to be listed; "All passed" on fewer is never a
+   complete review, so both data-check screens say how many are listed when one is missing. */
+const listedBadge = () => { const n = requiredListed(DB); return n < REQUIRED_INPUT_FILES.length ? ' '+badge(tr('ui.n_of_6_required_files_listed', {n:FMT.count(n)}), 'crit', false) : ''; };
 const badge = (text, tone, dot=true) => `<span class="tag ${tone??''}">${dot?`<span class="dot ${tone||'hollow'}"></span>`:''}${esc(text)}</span>`;
 const tag = (s, tone, dot=true) => badge(label(s), tone, dot);
 const sevTag = s => s==null ? badge(tr('ui.not_rated'), '') : tag(s, SEV_TONE[s]);
@@ -108,7 +111,8 @@ function copyText(txt, what){
 let V = null;
 function validate(){
   const checks = checkInputs(DB);                       /* contract_rules.js, same as validate_contract.check_inputs */
-  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed));
+  const undated = CONTRACT3.undated2(DB);               /* O-2: declared VALID means that no date was ever established */
+  const failing = checks.filter(c=>['STALE','PARTIAL','INVALID'].includes(c.computed) || undated.includes(c.file));
   const failingFiles = failing.map(c=>c.file);
   const state = failing.length ? 'BLOCKED_DATA_QUALITY' : SOURCE.kind==='bundled' ? 'BUNDLED_SAMPLE' : 'IMPORTED_UNVERIFIED';
   V = { checks, failing, failingFiles, state, mismatches: checks.filter(c=>c.mismatch), ageMismatches: checks.filter(c=>c.ageMismatch) };
@@ -125,7 +129,8 @@ const failText = c => c.ageIssue ? AGE_ISSUE[c.ageIssue]?.() ?? c.ageIssue
   : c.hashed==='FAIL' ? tr('ui.not_the_file_that_was_declared')
   : c.schema==='FAIL' ? tr('ui.not_in_the_expected_format')
   : c.computed==='STALE' ? tr('ui.age_old_at_the_cutoff_limit_limit', {age:fmtH(c.ageH), limit:fmtH(DB.validationPolicy.freshnessMaxH)})
-  : c.computed==='PARTIAL' ? tr('ui.x_complete', {x:FMT.one(c.pct)}) : tr('ui.check_failed');
+  : c.computed==='PARTIAL' ? tr('ui.x_complete', {x:FMT.one(c.pct)})
+  : c.declared==='VALID' ? tr('ui.date_not_declared') : tr('ui.check_failed');
 const VSTATE_TEXT = {
   BLOCKED_DATA_QUALITY: () => trn('ui.1_file_failed_its_checks_n_files_failed_th', V.failing.length),
   BUNDLED_SAMPLE:       () => tr('ui.engine_run_on_the_synthetic_sample_embedde'),
@@ -137,14 +142,31 @@ async function sha256Hex(buf){
   const h = await crypto.subtle.digest('SHA-256', buf);
   return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
+/* One guard for the three ways a review reaches the screen: import, new run and reopen (lot 3, option A). A 3.0.0 review,
+   or any version these 2.2 screens cannot display, is checked and never displayed: its screens come with lot 4
+   (specification, section 12). Each caller runs it before anything of the displayed review, its source or its decisions
+   changes. */
+function notDisplayable(verdict){
+  if(!(verdict.file_version===null || verdict.file_version===CONTRACT3.VERSION || verdict.codes.includes('EXPOSURE_SHAPE'))) return null;
+  const rows = verdict.errors.map(e=>({p:e.path ? `${e.code} · ${e.path}` : e.code, m:e.message}));
+  const line = verdict.file_version===CONTRACT3.VERSION || !rows.length
+    ? `3.0.0: ${verdict.state}. Checked by the 3.0 rules; this version does not display 3.0 reviews yet.`
+    : rows.map(r=>`${r.p}: ${r.m}`).join(' ');
+  return {rows, line};
+}
+/* The same guard for a review the local server sends (new run, reopen), read through the same 3.0 rules. */
+const runNotDisplayable = run => notDisplayable(CONTRACT3.evaluateBytes(new TextEncoder().encode(JSON.stringify(run))));
 async function loadFile(file){
   if(DEMO){ demoRefuse(); return; }
   if(!file) return;
   if(file.size > 5*1024*1024){ showErrors(file.name, [{p:'$', m:tr('ui.larger_than_5_mb')}]); return; }
   const buf = await file.arrayBuffer();
-  let data;
-  try{ data = JSON.parse(new TextDecoder().decode(buf)); }
-  catch(err){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
+  /* contract_v3.js reads every version. 2.x files then follow their own rules below, whose messages are kept. */
+  const verdict = CONTRACT3.evaluateBytes(new Uint8Array(buf));
+  if(verdict.state==='UNREADABLE'){ showErrors(file.name, [{p:'$', m:tr('ui.not_valid_json')}]); return; }
+  const refused = notDisplayable(verdict);
+  if(refused){ showErrors(file.name, refused.rows.length ? refused.rows : [{p:'contractVersion', m:refused.line}]); return; }
+  const data = JSON.parse(new TextDecoder().decode(buf));
   const errs = checkSchema(data);
   if(errs.length){ showErrors(file.name, errs); return; }
   const prevDB = DB, prevSource = SOURCE; DB = data; SOURCE = {kind:'imported'};
@@ -745,13 +767,13 @@ function renderData(){
   <div class="grid">
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(FMT.cutoff()), limit:fmtH(DB.validationPolicy.freshnessMaxH)})}</div></div>
-        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit',false):badge(tr('ui.all_passed'),'ok')}</div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit',false):badge(tr('ui.all_passed'),'ok')}${listedBadge()}</div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>${tr('ui.fingerprint')}</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
           <td class="mono">${esc(c.file)}</td><td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td><td class="mut nw">${FMT.dayTable(i.asOf)}</td>
           <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}</td>
-          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
+          <td>${c.declared==='VALID' && c.fresh==='PASS' ? `<span class="res mut3">${tr('ui.date_not_declared')}</span>` : resTag(c.fresh)}</td><td>${resTag(c.schema)}</td><td>${resTag(c.hashed)}</td><td>${stTag(c.computed)}</td></tr>`;}).join('')}
         </tbody></table></div>
       ${warn?`<div class="card-b"><p class="note" style="margin:0">${trn('ui.1_consistency_notice_in_the_technical_chec', warn)}</p></div>`:''}
     </section>
@@ -805,7 +827,7 @@ function renderChecks(){
 
     <section class="card c12">
       <div class="card-h"><div><div class="card-t">${tr('ui.files')}</div><div class="card-s">${tr('ui.age_at_the_data_cutoff_date_limit_limit', {date:esc(DB.reporting.cutoff), limit:fmtH(vp.freshnessMaxH)})}</div></div>
-        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit'):badge(tr('ui.all_passed'),'ok')}</div>
+        ${V.failing.length?badge(trn('ui.1_file_failed_n_files_failed', V.failing.length),'crit'):badge(tr('ui.all_passed'),'ok')}${listedBadge()}</div>
       <div class="scroll-x"><table class="tbl">
         <thead><tr><th>${tr('ui.file')}</th><th>${tr('ui.source')}</th><th>${tr('ui.dated')}</th><th class="num">${tr('ui.age')}</th><th>${tr('ui.recent')}</th><th>${tr('ui.well_formed')}</th><th>SHA-256</th><th>${tr('ui.result')}</th></tr></thead>
         <tbody>${V.checks.map(c=>{ const i = DB.inputs.find(x=>x.file===c.file); return `<tr>
@@ -813,7 +835,7 @@ function renderChecks(){
           <td class="mut"><span data-quote>${esc(sourceName(i.source))}</span><div class="sub" data-quote>${esc(i.owner)}</div></td>
           <td class="mono mut" style="white-space:nowrap">${esc(i.asOf)}</td>
           <td class="num ${c.fresh==='FAIL'?'t-crit':''}">${c.ageIssue?'—':fmtH(c.ageH)}${c.ageMismatch?`<div class="decl">${tr('ui.declared')} <span class="mono">${esc(i.freshness)}</span></div>`:''}${c.ageIssue?`<div class="decl" style="color:var(--crit)">${esc(failText(c))}</div>`:''}</td>
-          <td>${resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
+          <td>${c.declared==='VALID' && c.fresh==='PASS' ? `<span class="res mut3">${tr('ui.date_not_declared')}</span>` : resTag(c.fresh)}</td><td>${resTag(c.schema)}</td>
           <td title="${esc(i.sha256)}">${resTag(c.hashed)}<div class="sub mono">${esc(short(i.sha256))}</div></td>
           <td>${stTag(c.computed)}${c.mismatch?`<div class="decl">${tr('ui.declared')}: ${esc(label(c.declared))}</div>`:''}</td></tr>`;}).join('')}
         </tbody></table></div>
@@ -1159,7 +1181,7 @@ function render(){
 function setLang(lang){
   if(lang === LANG) return;
   LANG = lang; store.set('cio.lang', lang);
-  EXC_STATE.q = ''; AN.results = {}; LC.hidden.clear(); SETUP.error = null;
+  EXC_STATE.q = ''; AN.results = {}; LC.hidden.clear(); SETUP.error = null; SETUP.notShown = null;
   applyStatic(); setupLang(); render();
   if(TOUR.open) tourRender();
   if($('#details').classList.contains('open')) renderDetails();

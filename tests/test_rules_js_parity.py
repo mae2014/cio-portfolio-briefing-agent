@@ -40,11 +40,10 @@ def _pe(d):
 
 
 def _opening_breach(fn=lambda d: None):
-    """A real engine run whose cash is already below the floor at the data cutoff (LIQ-001, FIN-002)."""
-    from test_liquidity_opening import FILES, SETTINGS
-
-    from cio_agent.server import run_engine
-    d = run_engine(SETTINGS, FILES)[1]["run"]
+    """A real engine run whose cash is already below the floor at the data cutoff (LIQ-001, FIN-002). Since lot 3 the
+    engine writes 3.0.0, so these 2.2 cases read the 2.2.0 output of the engine at f7b9615, frozen (not a release):
+    contract/cases/history/opening-breach-2.2.0.json."""
+    d = json.loads((ROOT / "contract" / "cases" / "history" / "opening-breach-2.2.0.json").read_text(encoding="utf-8"))
     fn(d)
     return d
 

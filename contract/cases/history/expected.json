@@ -1,0 +1,1906 @@
+{
+ "reconstructed-2.0.0.json": {
+  "sha256": "779c125a22ab40a6e4d9462d47df486b256318f35b5f478f5681726691ff30db",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": [
+      "no liquidityOpening in this 2.0.0 file: the opening cash was not tested against the floor"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "run-21130b4.json": {
+  "sha256": "acbbf379e1433e8be23691c4ac663873fd9c0008f50324d3e4d21ce6af4b28c2",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": []
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "run-v0.2.0.json": {
+  "sha256": "e6cabb904962ec42b53ff8840c12e9880242d5005e80f505c7ac5d0cea438e10",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": [
+      "no liquidityOpening in this 2.1.0 file: the opening cash was not tested against the floor"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "run-v0.2.1.json": {
+  "sha256": "fe8bc1bf8d7429bed4934c56d9bc961e26a26ae1e2f52f7727c1906b95b103b2",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": [
+      "no liquidityOpening in this 2.1.0 file: the opening cash was not tested against the floor"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "run-v0.2.2.json": {
+  "sha256": "cbe3019671268e4e8c006f0447317dbfa35b04972628fb4f8d45afae60c647d2",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": [
+      "no liquidityOpening in this 2.1.0 file: the opening cash was not tested against the floor"
+     ]
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "server-463477c-main.json": {
+  "sha256": "67a5bab7cf714ec457d11f0df1c8aa9c09d7513b59b5aaa3767cf3117114041f",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": []
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "server-5db99c6-dated.json": {
+  "sha256": "8600b1b3104ad8229d016fd75bc7241c62cce3d19ed991bc04f88d4249bb3477",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": []
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ },
+ "server-5db99c6-undated.json": {
+  "sha256": "9d79d7d73640bacb2bb20992ba00292654fb9cde45808a099ad8fd35b7139b03",
+  "report": {
+   "state": "DATA_QUALITY_CLEARED",
+   "contract_accepted": true,
+   "data_quality_cleared": true,
+   "failing_inputs": [],
+   "structure_errors": [],
+   "invariants": [
+    {
+     "id": "C01",
+     "level": "error",
+     "description": "Identifiers are unique (exceptions, review items, runs, inputs, asset classes)",
+     "violations": []
+    },
+    {
+     "id": "C02",
+     "level": "error",
+     "description": "Every review item links to an exception in this run",
+     "violations": []
+    },
+    {
+     "id": "C03",
+     "level": "error",
+     "description": "Every exception was produced by the reported run",
+     "violations": []
+    },
+    {
+     "id": "C04",
+     "level": "error",
+     "description": "The reported run exists, created a draft, and is not approved",
+     "violations": []
+    },
+    {
+     "id": "C05",
+     "level": "error",
+     "description": "Policy bands are ordered: 0 <= min <= target <= max <= 100, current within 0-100",
+     "violations": []
+    },
+    {
+     "id": "C06",
+     "level": "error",
+     "description": "Current allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C07",
+     "level": "error",
+     "description": "Liquidity is cumulative and consistent: netFlow = in - out, cash carried forward, status vs floor",
+     "violations": []
+    },
+    {
+     "id": "C08",
+     "level": "error",
+     "description": "Timestamps are readable UTC values (cutoff, input as-of, manifest, run start)",
+     "violations": []
+    },
+    {
+     "id": "C09",
+     "level": "error",
+     "description": "Enumerated fields use known values (severity, statuses, allocation and run states)",
+     "violations": []
+    },
+    {
+     "id": "C10",
+     "level": "error",
+     "description": "Concentration status agrees with observed vs limit",
+     "violations": []
+    },
+    {
+     "id": "C11",
+     "level": "error",
+     "description": "Target allocations sum to 100% (rounding tolerance 0.05 pp per sleeve)",
+     "violations": []
+    },
+    {
+     "id": "C12",
+     "level": "error",
+     "description": "Allocation status and drift agree with the band and the watch buffer (engine rule)",
+     "violations": []
+    },
+    {
+     "id": "C13",
+     "level": "error",
+     "description": "Manifest is consistent: 64-hex hashes, hashed count equals inputs, verified <= hashed",
+     "violations": []
+    },
+    {
+     "id": "C14",
+     "level": "error",
+     "description": "Liquidity stress scenarios are the base forecast scaled by their factors, cumulative and consistent",
+     "violations": []
+    },
+    {
+     "id": "C15",
+     "level": "error",
+     "description": "The opening cash is the start of the forecast and its status agrees with the floor",
+     "violations": []
+    },
+    {
+     "id": "W01",
+     "level": "warning",
+     "description": "Every allocation breach has an Allocation exception",
+     "violations": []
+    },
+    {
+     "id": "W02",
+     "level": "warning",
+     "description": "Every liquidity constraint has a Liquidity exception",
+     "violations": []
+    },
+    {
+     "id": "W03",
+     "level": "warning",
+     "description": "Declared input age matches the age computed from timestamps (+/- 1h)",
+     "violations": []
+    },
+    {
+     "id": "W04",
+     "level": "warning",
+     "description": "Declared input status matches the status computed here",
+     "violations": []
+    },
+    {
+     "id": "W05",
+     "level": "warning",
+     "description": "Every concentration breach has a Concentration exception",
+     "violations": []
+    },
+    {
+     "id": "W06",
+     "level": "warning",
+     "description": "Run findings count equals the exceptions in the register",
+     "violations": []
+    },
+    {
+     "id": "W07",
+     "level": "warning",
+     "description": "The opening cash was tested against the floor (recorded from contract 2.2)",
+     "violations": []
+    }
+   ],
+   "inputs": [
+    {
+     "file": "portfolio.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    },
+    {
+     "file": "policy.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VALID",
+     "declared_status": "VALID",
+     "status_mismatch": false
+    },
+    {
+     "file": "liquidity.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VALID",
+     "declared_status": "VALID",
+     "status_mismatch": false
+    },
+    {
+     "file": "managers.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VALID",
+     "declared_status": "VALID",
+     "status_mismatch": false
+    },
+    {
+     "file": "compliance.csv",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VALID",
+     "declared_status": "VALID",
+     "status_mismatch": false
+    },
+    {
+     "file": "meta.json",
+     "age_h": 0.0,
+     "age_issue": null,
+     "declared_h": 0.0,
+     "age_mismatch": false,
+     "freshness": "PASS",
+     "completeness": "NOT_MEASURED",
+     "completeness_pct": null,
+     "schema": "PASS",
+     "sha256": "PASS",
+     "computed_status": "VERIFIED",
+     "declared_status": "VERIFIED",
+     "status_mismatch": false
+    }
+   ],
+   "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 does not require every source file to be listed in inputs[], so a cleared state is not proof of a complete review."
+  }
+ }
+}

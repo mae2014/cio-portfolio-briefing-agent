@@ -25,6 +25,7 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+from declared_dates import declared
 from liq001_cases import OPENING, TH
 
 from cio_agent.loader import Inputs, Settings, StressScenario
@@ -168,7 +169,8 @@ FILES = {
                       "C1,Ops,none,none,none,Low,Closed,Ops,2027-01-15,ref\n",
 }
 SETTINGS = {"institution": "LIQ-001R (synthetic)", "reporting_period_start": "2026-12-28", "reporting_period_end": "2026-12-31",
-            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD"}
+            "data_cutoff": "2026-12-31T17:00:00+00:00", "committee_date": "2027-01-04", "currency": "USD",
+            "source_dates": declared("2026-12-31")}
 
 
 def engine_run(cash: str, floor: str, flows) -> dict:
@@ -222,9 +224,34 @@ def falsify(d: dict) -> dict | None:
     return d
 
 
+# Lot 3: the engine writes 3.0.0. Its outputs are read by the 3.0 validators, with the exact list of codes each forgery
+# gets (stage 5 in every case); the 2.2 assertions below keep running on the 2.2.0 outputs of the engine at f7b9615,
+# frozen in contract/cases/history/liq001-runs-2.2.0.json (not a release).
+C07_C14_C15 = (["C07", "C14", "C15"], ["C07", "C15"])
+FORGED_V3 = {"T02": (["C15"], ["C15"]), **{cid: C07_C14_C15 for cid in ("T07", "T11", "T15", "O01", "O04", "O05", "SUB", "ULP")}}
+FROZEN_22 = json.loads((ROOT / "contract" / "cases" / "history" / "liq001-runs-2.2.0.json").read_text(encoding="utf-8"))
+
+
 @pytest.mark.parametrize("cid", [c[0] for c in RUN_CASES])
 def test_every_engine_output_is_accepted_and_every_hidden_breach_rejected(runs, cid):
+    from cio_agent import contract_v3 as v3
     run = runs[cid]
+    r = v3.validate(run)
+    assert (r["file_version"], r["state"], r["codes"], r["warning_codes"]) == ("3.0.0", "DATA_QUALITY_CLEARED", [], []), cid
+    forged = falsify(run)
+    assert (forged is not None) == (cid in FORGED_V3), cid
+    if forged is not None:
+        no_stress = copy.deepcopy(forged)
+        no_stress.pop("liquidityStress")
+        got = [(v3.validate(d)["state"], v3.validate(d)["stage"], v3.validate(d)["codes"]) for d in (forged, no_stress)]
+        assert got == [("REJECTED", "5", FORGED_V3[cid][0]), ("REJECTED", "5", FORGED_V3[cid][1])], cid
+
+
+@pytest.mark.parametrize("cid", [c[0] for c in RUN_CASES])
+def test_every_2_2_0_output_is_accepted_and_every_hidden_breach_rejected(cid):
+    """The 2.2 assertions of before lot 3, unchanged, on the frozen 2.2.0 output of the same case."""
+    run = FROZEN_22[cid]
+    assert run["contractVersion"] == "2.2.0"
     assert errors(run) == [], cid
     forged = falsify(run)
     if forged is not None:
@@ -236,14 +263,26 @@ def test_every_engine_output_is_accepted_and_every_hidden_breach_rejected(runs, 
 
 @pytest.mark.skipif(NODE is None, reason="node not installed")
 def test_the_browser_rules_give_the_same_verdicts(runs, tmp_path):
+    """2.2 rules: the frozen 2.2.0 outputs and their forgeries, Python and the browser alike (as before lot 3). 3.0 rules:
+    the engine's 3.0.0 outputs and their forgeries, the whole report in both (added in lot 3)."""
+    import sys
+    sys.path.insert(0, str(ROOT / "contract" / "tests"))
     from test_rules_js_parity import NODE_RUNNER, python_verdict
-    cases = {}
-    for cid, run in runs.items():
-        cases[cid] = run
-        forged = falsify(run)
-        if forged is not None:
-            cases[cid + " forged"] = forged
-            cases[cid + " forged, no stress"] = {k: v for k, v in forged.items() if k != "liquidityStress"}
+    from v3_support import javascript_views, view
+
+    from cio_agent import contract_v3 as v3
+
+    def with_forgeries(source):
+        cases = {}
+        for cid, run in source.items():
+            cases[cid] = run
+            forged = falsify(run)
+            if forged is not None:
+                cases[cid + " forged"] = forged
+                cases[cid + " forged, no stress"] = {k: v for k, v in forged.items() if k != "liquidityStress"}
+        return cases
+
+    cases = with_forgeries(FROZEN_22)
     path = tmp_path / "cases.json"
     path.write_text(json.dumps(cases), encoding="utf-8")
     js = json.loads(subprocess.run([NODE, "-e", NODE_RUNNER, str(RULES_JS), str(path)], capture_output=True, text=True,
@@ -251,6 +290,9 @@ def test_the_browser_rules_give_the_same_verdicts(runs, tmp_path):
     for name, d in cases.items():
         py = python_verdict(d)
         assert (js[name]["state"], sorted(js[name]["errors"])) == (py["state"], py["errors"]), name
+    fresh = with_forgeries(runs)
+    texts = [json.dumps(d).encode("utf-8") for d in fresh.values()]
+    assert javascript_views(texts, tmp_path) == [view(v3.validate_bytes(t)) for t in texts]
 
 
 DOUBLES = [0.1, 0.2, 0.1 + 0.2, 1.005, 2.675, 10.075, -1.005, -2.675, 0.125, 9999999999999.995, 1234567.895, 123456789012.34,

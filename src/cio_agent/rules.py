@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Context, Decimal, Inexact, InvalidOperation, Overflow
+from fractions import Fraction
 
 from .loader import Inputs
 
@@ -57,23 +58,46 @@ class Liquidity:
     status: str
 
 
+MARGIN = Fraction(1, 10**9)   # the engine's comparison margin, 1e-9 percentage point (contract 3.0, section 2.8)
+
+
+def exact_weights(inputs: Inputs) -> dict[str, Fraction]:
+    """The exact weight of each class, 100 x its market value / the exact total, as a fraction (O-4). Each market value is
+    the decimal it was written as (the loader refuses any other), so nothing here is rounded."""
+    values = {row.asset_class: Fraction(exact(row.market_value)) for row in inputs.portfolio.itertuples(index=False)}
+    total = sum(values.values(), Fraction(0))
+    return {name: 100 * value / total for name, value in values.items()}
+
+
+def band_status(weight: Fraction, low: float, high: float, buffer: float) -> str:
+    """The allocation status on the exact weight (O-4): the limits and the buffer are the decimals of their shortest texts,
+    the margin is 1e-9 point exactly. Thresholds, buffer and margin are those of contract 2.2; only the weight is exact."""
+    lo, hi, buf = (Fraction(exact(v)) for v in (low, high, buffer))
+    if weight < lo - MARGIN or weight > hi + MARGIN:
+        return "BREACH"
+    if weight <= lo + buf + MARGIN or weight >= hi - buf - MARGIN:
+        return "WATCH"
+    return "OK"
+
+
+def cap_status(weight: Fraction, cap: float) -> str:
+    """The concentration status on the exact weight (O-4): BREACH above the cap by more than 1e-9 point; no watch line."""
+    return "BREACH" if weight > Fraction(exact(cap)) + MARGIN else "OK"
+
+
 def allocations(inputs: Inputs) -> list[Allocation]:
-    total = float(inputs.portfolio.market_value.sum())
     policy = inputs.policy.set_index("asset_class")
+    weights = exact_weights(inputs)
+    buffer, cap = inputs.settings.allocation_watch_buffer_pp, inputs.settings.max_asset_class_concentration_pct
     result = []
     for row in inputs.portfolio.itertuples(index=False):
         bounds = policy.loc[row.asset_class]
-        weight = 100.0 * row.market_value / total
+        exact_weight = weights[row.asset_class]
+        weight = float(exact_weight)   # one correctly rounded conversion, for display and the 2.2 fields only
         low, high = float(bounds.min_pct), float(bounds.max_pct)
-        if weight < low - 1e-9 or weight > high + 1e-9:
-            status = "BREACH"
-        elif weight <= low + inputs.settings.allocation_watch_buffer_pp + 1e-9 or weight >= high - inputs.settings.allocation_watch_buffer_pp - 1e-9:
-            status = "WATCH"
-        else:
-            status = "OK"
-        concentration = inputs.settings.max_asset_class_concentration_pct
-        concentration_status = "BREACH" if weight > concentration + 1e-9 else "OK"
-        result.append(Allocation(row.asset_class, float(bounds.target_pct), low, high, weight, weight - float(bounds.target_pct), status, concentration, concentration_status))
+        status = band_status(exact_weight, low, high, buffer)
+        result.append(Allocation(row.asset_class, float(bounds.target_pct), low, high, weight, weight - float(bounds.target_pct),
+                                 status, cap, cap_status(exact_weight, cap)))
     return sorted(result, key=lambda item: ({"BREACH": 0, "WATCH": 1, "OK": 2}[item.status], 0 if item.concentration_status == "BREACH" else 1, -abs(item.drift_pp)))
 
 

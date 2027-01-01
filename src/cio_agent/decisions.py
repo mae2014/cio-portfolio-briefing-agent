@@ -25,10 +25,12 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import ledger
+from . import approval, ledger
+from .approval import ReviewNotCleared, RunFileUnreadable
 from .ledger import GENESIS, ChainError
 
-__all__ = ["GENESIS", "ChainError", "DecisionError", "JournalError", "anchors", "append_decision", "parse_request", "verify_bytes", "verify_chain"]
+__all__ = ["GENESIS", "ChainError", "DecisionError", "JournalError", "ReviewNotCleared", "RunFileUnreadable", "anchors", "append_decision",
+           "parse_request", "verify_bytes", "verify_chain"]
 
 FILENAME = "decisions.jsonl"
 DECISIONS = ("APPROVE", "REJECT", "DEFER", "ESCALATE")
@@ -138,15 +140,20 @@ def anchors(review: Path) -> dict[str, str]:
 
 def append_decision(review: Path, request: dict[str, str], item_ids: set[str], now: datetime | None = None) -> dict:
     """Verify the register, then append one record with the anchors of the other journals. Refuses to extend a
-    register that fails verification, or to anchor a journal that fails it."""
+    register that fails verification, or to anchor a journal that fails it. Under the register's lock, just before
+    writing, the approval gate (cio_agent.approval.gate) reads the saved run file again: an APPROVE on a review that is
+    not cleared under contract 3.0 raises ReviewNotCleared, and any decision on a run file that cannot be parsed raises
+    RunFileUnreadable; nothing is written in either case."""
     def build(earlier: list[dict]) -> dict:
         previous = [r["seq"] for r in earlier if r["item"] == request["item"]]
-        return {
+        record = {
             **request, "authorStatus": "SELF_DECLARED",
             "recordedAt": (now or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat(timespec="seconds"),
             "supersedes": previous[-1] if previous else None,
-            "anchors": anchors(review),
+            "anchors": anchors(review),     # a journal that fails integrity is reported first (spec 3.4: integrity blocks)
         }
+        approval.gate(review, request["decision"])   # last read before the write, under the register's lock
+        return record
     try:
         return ledger.append(review / FILENAME, build, _check(item_ids))
     except ledger.LedgerFull as exc:

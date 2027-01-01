@@ -50,7 +50,7 @@ def test_each_recorded_decision_shows_its_receipt_and_the_note_prints_it(page, w
     history = page.inner_text(f"{panel} [data-dec-seq='1'] .h .mut3")             # same local time as the history
     assert DATE.search(line).group(0) == f"{history}\u00a0UTC+03:00", (line, history)   # the review's cutoff is at +03:00
 
-    fill(page, "RE-01", "APPROVE", "")                                           # every decision gives a new receipt
+    fill(page, "RE-01", "REJECT", "Synthetic comment")                          # every decision gives a new receipt (lot 2: REJECT until lot 4)
     page.wait_for_selector(f"{panel} [data-dec-seq='2']")
     second = receipt_of(folder)
     assert second["fingerprint"] != first["fingerprint"]

@@ -1,0 +1,1614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mae2014/cio-portfolio-briefing-agent/contract/run_output.v3.schema.json",
+  "title": "CIO Control run output, contract 3.0.0",
+  "description": "Structure only, closed at every level (docs/CONTRACT-3.0-SPEC.md, sections 2.6, 2.7 and 4.2). Verdicts and codes come from the two validators, src/cio_agent/contract_v3.py and frontend/src/contract_v3.js, which change together with this file. 2.0.0, 2.1.0 and 2.2.0 files keep run_output.schema.json. Passing does not attest who wrote the file.",
+  "$comment": "A timestamp or SHA-256 pattern ends with (?![\\s\\S]), nothing after, instead of $: in Python's re, $ also matches before a final newline, which ECMA-262 and both validators refuse (directive F, point 4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contractVersion",
+    "reporting",
+    "validationPolicy",
+    "policy",
+    "concentration",
+    "liquidity",
+    "liquidityOpening",
+    "exceptions",
+    "reviewQueue",
+    "inputs",
+    "inputsCleared",
+    "inputsClearanceCodes",
+    "manifest",
+    "runs",
+    "economicExposure"
+  ],
+  "properties": {
+    "contractVersion": {
+      "const": "3.0.0"
+    },
+    "reporting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "asOf",
+        "cutoff",
+        "committeeDate",
+        "currency",
+        "engineVersion",
+        "runId",
+        "policyVersion",
+        "totalMarketValue",
+        "currencyBasis",
+        "currencyList"
+      ],
+      "properties": {
+        "institution": {
+          "type": "string"
+        },
+        "period": {
+          "type": "string"
+        },
+        "asOf": {
+          "type": "string",
+          "format": "date"
+        },
+        "cutoff": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \\t\\n\\r\\f\\v]*(UTC|Z)(?![\\s\\S])"
+        },
+        "cutoffLocal": {
+          "type": "string"
+        },
+        "committeeDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "engineVersion": {
+          "type": "string"
+        },
+        "runId": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "datasetType": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "policyVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceVerifiedClaim": {
+          "type": "boolean"
+        },
+        "totalMarketValue": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "fr"
+          ]
+        },
+        "place": {
+          "type": "string"
+        },
+        "currencyBasis": {
+          "type": "string",
+          "enum": [
+            "SOURCE_COLUMN",
+            "DECLARED"
+          ]
+        },
+        "currencyList": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "published",
+            "amendment"
+          ],
+          "properties": {
+            "published": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "amendment": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "validationPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "freshnessMaxH",
+        "allocationWatchBufferPp",
+        "liquidityFloor",
+        "concentrationCapPct"
+      ],
+      "properties": {
+        "freshnessMaxH": {
+          "type": "number"
+        },
+        "freshnessSource": {
+          "type": "string"
+        },
+        "allocationWatchBufferPp": {
+          "type": "number"
+        },
+        "liquidityFloor": {
+          "type": "number"
+        },
+        "concentrationCapPct": {
+          "type": "number"
+        },
+        "engineChecks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "policy": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset",
+          "target",
+          "current",
+          "min",
+          "max",
+          "drift",
+          "status",
+          "concentrationStatus",
+          "marketValue"
+        ],
+        "properties": {
+          "asset": {
+            "$ref": "#/$defs/label"
+          },
+          "target": {
+            "type": "number"
+          },
+          "current": {
+            "type": "number"
+          },
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          },
+          "drift": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "WATCH",
+              "BREACH"
+            ]
+          },
+          "concentrationStatus": {
+            "enum": [
+              "OK",
+              "BREACH"
+            ]
+          },
+          "marketValue": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "concentration": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "limit",
+          "rule",
+          "observed",
+          "limitPct",
+          "status",
+          "holder"
+        ],
+        "properties": {
+          "limit": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "number"
+          },
+          "limitPct": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "within",
+              "breach"
+            ]
+          },
+          "holder": {
+            "$ref": "#/$defs/label"
+          }
+        }
+      }
+    },
+    "liquidity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "period",
+          "inflows",
+          "outflows",
+          "netFlow",
+          "projectedCash",
+          "floor",
+          "status"
+        ],
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date"
+          },
+          "inflows": {
+            "type": "number"
+          },
+          "outflows": {
+            "type": "number"
+          },
+          "netFlow": {
+            "type": "number"
+          },
+          "projectedCash": {
+            "type": "number"
+          },
+          "floor": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "CONSTRAINT"
+            ]
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "liquidityOpening": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asOf",
+        "cash",
+        "floor",
+        "status",
+        "shortfall",
+        "assetClass"
+      ],
+      "properties": {
+        "asOf": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "cash": {
+          "type": "number"
+        },
+        "floor": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "status": {
+          "enum": [
+            "OK",
+            "CONSTRAINT"
+          ]
+        },
+        "shortfall": {
+          "type": "number",
+          "minimum": 0
+        },
+        "assetClass": {
+          "type": "string"
+        }
+      }
+    },
+    "liquidityStress": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "outflowMultiplier",
+          "inflowHaircutPct",
+          "startingCash",
+          "lowestCash",
+          "lowestPeriod",
+          "firstBreach",
+          "fundingGap",
+          "path"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "outflowMultiplier": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "inflowHaircutPct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "startingCash": {
+            "type": "number"
+          },
+          "lowestCash": {
+            "type": "number"
+          },
+          "lowestPeriod": {
+            "type": "string"
+          },
+          "firstBreach": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fundingGap": {
+            "type": "number",
+            "minimum": 0
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "period",
+                "inflows",
+                "outflows",
+                "netFlow",
+                "projectedCash",
+                "status"
+              ],
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "inflows": {
+                  "type": "number"
+                },
+                "outflows": {
+                  "type": "number"
+                },
+                "netFlow": {
+                  "type": "number"
+                },
+                "projectedCash": {
+                  "type": "number"
+                },
+                "status": {
+                  "enum": [
+                    "OK",
+                    "CONSTRAINT"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "category",
+          "severity",
+          "materiality",
+          "status",
+          "owner",
+          "rule",
+          "ruleRef",
+          "observed",
+          "permitted",
+          "deviation",
+          "detected",
+          "source",
+          "risk",
+          "action",
+          "timeline",
+          "trail",
+          "facts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "Allocation",
+              "Concentration",
+              "Liquidity",
+              "Compliance",
+              "Manager Oversight"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              null
+            ],
+            "description": "null when the engine does not rate the finding"
+          },
+          "materiality": {
+            "enum": [
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              null
+            ],
+            "description": "only as provided in compliance.csv"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "INVESTIGATING",
+              "ACKNOWLEDGED",
+              "RESOLVED",
+              "CLOSED"
+            ]
+          },
+          "owner": {
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "allocation_band",
+              "compliance_register",
+              "concentration_cap",
+              "liquidity_floor",
+              "manager_watchlist"
+            ]
+          },
+          "ruleRef": {
+            "type": "string"
+          },
+          "observed": {
+            "type": "string"
+          },
+          "permitted": {
+            "type": "string"
+          },
+          "deviation": {
+            "type": "string"
+          },
+          "detected": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \\t\\n\\r\\f\\v]*(UTC|Z)(?![\\s\\S])"
+          },
+          "source": {
+            "type": "string"
+          },
+          "risk": {
+            "type": "string"
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "timeline": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "detected",
+              "reviewDue"
+            ],
+            "properties": {
+              "detected": {
+                "type": "string"
+              },
+              "reviewDue": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "trail": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state",
+                "ts",
+                "note"
+              ],
+              "properties": {
+                "state": {
+                  "type": "string"
+                },
+                "ts": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "facts": {
+            "type": "object"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "allocation_band"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "facts": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "run",
+                    "evaluated_by",
+                    "input_rows",
+                    "weight_pct",
+                    "min_pct",
+                    "max_pct",
+                    "target_pct",
+                    "drift_pp"
+                  ],
+                  "properties": {
+                    "run": {
+                      "type": "string"
+                    },
+                    "evaluated_by": {
+                      "type": "string"
+                    },
+                    "input_rows": {
+                      "type": "string"
+                    },
+                    "weight_pct": {
+                      "type": "number"
+                    },
+                    "min_pct": {
+                      "type": "number"
+                    },
+                    "max_pct": {
+                      "type": "number"
+                    },
+                    "target_pct": {
+                      "type": "number"
+                    },
+                    "drift_pp": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "concentration_cap"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "facts": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "run",
+                    "evaluated_by",
+                    "input_rows",
+                    "weight_pct",
+                    "cap_pct"
+                  ],
+                  "properties": {
+                    "run": {
+                      "type": "string"
+                    },
+                    "evaluated_by": {
+                      "type": "string"
+                    },
+                    "input_rows": {
+                      "type": "string"
+                    },
+                    "weight_pct": {
+                      "type": "number"
+                    },
+                    "cap_pct": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "liquidity_floor"
+                }
+              }
+            },
+            "then": {
+              "if": {
+                "properties": {
+                  "id": {
+                    "const": "LIQ-OPENING"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "facts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "run",
+                      "evaluated_by",
+                      "input_rows",
+                      "opening_cash",
+                      "floor",
+                      "shortfall"
+                    ],
+                    "properties": {
+                      "run": {
+                        "type": "string"
+                      },
+                      "evaluated_by": {
+                        "type": "string"
+                      },
+                      "input_rows": {
+                        "type": "string"
+                      },
+                      "opening_cash": {
+                        "type": "number"
+                      },
+                      "floor": {
+                        "type": "number"
+                      },
+                      "shortfall": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "facts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "run",
+                      "evaluated_by",
+                      "input_rows",
+                      "projected_cash",
+                      "floor",
+                      "net_flow"
+                    ],
+                    "properties": {
+                      "run": {
+                        "type": "string"
+                      },
+                      "evaluated_by": {
+                        "type": "string"
+                      },
+                      "input_rows": {
+                        "type": "string"
+                      },
+                      "projected_cash": {
+                        "type": "number"
+                      },
+                      "floor": {
+                        "type": "number"
+                      },
+                      "net_flow": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "compliance_register"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "facts": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "run",
+                    "evaluated_by",
+                    "input_rows",
+                    "category",
+                    "source_ref",
+                    "materiality_provided"
+                  ],
+                  "properties": {
+                    "run": {
+                      "type": "string"
+                    },
+                    "evaluated_by": {
+                      "type": "string"
+                    },
+                    "input_rows": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "source_ref": {
+                      "type": "string"
+                    },
+                    "materiality_provided": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "rule": {
+                  "const": "manager_watchlist"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "facts": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "run",
+                    "evaluated_by",
+                    "input_rows",
+                    "asset_class"
+                  ],
+                  "properties": {
+                    "run": {
+                      "type": "string"
+                    },
+                    "evaluated_by": {
+                      "type": "string"
+                    },
+                    "input_rows": {
+                      "type": "string"
+                    },
+                    "asset_class": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reviewQueue": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "item",
+          "owner",
+          "authority",
+          "due",
+          "linked",
+          "state"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "item": {
+            "type": "string"
+          },
+          "nextStep": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "due": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "string"
+          },
+          "state": {
+            "const": "PROPOSED"
+          }
+        }
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file",
+          "kind",
+          "source",
+          "owner",
+          "asOf",
+          "asOfBasis",
+          "freshness",
+          "classification",
+          "schema",
+          "status",
+          "sha256",
+          "sha256Verified"
+        ],
+        "properties": {
+          "file": {
+            "enum": [
+              "portfolio.csv",
+              "policy.csv",
+              "liquidity.csv",
+              "managers.csv",
+              "compliance.csv",
+              "meta.json"
+            ]
+          },
+          "kind": {
+            "enum": [
+              "portfolio",
+              "policy",
+              "liquidity",
+              "managers",
+              "compliance",
+              "meta"
+            ]
+          },
+          "source": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \\t\\n\\r\\f\\v]*(UTC|Z)(?![\\s\\S])"
+          },
+          "asOfBasis": {
+            "enum": [
+              "FILE",
+              "DECLARED",
+              "GENERATED",
+              "NOT_DECLARED"
+            ]
+          },
+          "freshness": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "classification": {
+            "type": "string"
+          },
+          "schema": {
+            "enum": [
+              "VALID",
+              "INVALID"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+          },
+          "sha256Verified": {
+            "type": "boolean"
+          },
+          "completeness": {
+            "type": "string",
+            "pattern": "^(100(\\.0+)?|[1-9]?[0-9](\\.[0-9]+)?)%?$"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "asOfBasis": {
+                  "const": "NOT_DECLARED"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "asOf": {
+                  "type": "null"
+                },
+                "freshness": {
+                  "type": "null"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "asOf": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "asOfBasis": {
+                  "const": "GENERATED"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "freshness": {
+                  "type": "null"
+                },
+                "file": {
+                  "const": "meta.json"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "asOfBasis": {
+                  "const": "FILE"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "file": {
+                  "const": "portfolio.csv"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "asOfBasis": {
+                  "enum": [
+                    "FILE",
+                    "DECLARED"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "freshness": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 6,
+      "maxItems": 6
+    },
+    "inputsCleared": {
+      "type": "boolean"
+    },
+    "inputsClearanceCodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/clearanceCode"
+      },
+      "uniqueItems": true
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fullHash",
+        "inputsHashed",
+        "verified",
+        "generated"
+      ],
+      "properties": {
+        "fullHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "inputsHashed": {
+          "type": "integer"
+        },
+        "verified": {
+          "type": "integer"
+        },
+        "generated": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \\t\\n\\r\\f\\v]*(UTC|Z)(?![\\s\\S])"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "configSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "engine",
+          "findings",
+          "approval",
+          "briefingHash",
+          "started",
+          "errors"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT_CREATED",
+              "VALIDATED_ONLY",
+              "BLOCKED_DATA_QUALITY"
+            ]
+          },
+          "engine": {
+            "type": "string"
+          },
+          "findings": {
+            "type": "integer"
+          },
+          "approval": {
+            "enum": [
+              "DRAFT_UNAPPROVED",
+              "NOT_APPLICABLE",
+              "BLOCKED",
+              "—"
+            ]
+          },
+          "briefingHash": {
+            "type": "string"
+          },
+          "manifest": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "string"
+          },
+          "started": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2})?[ \\t\\n\\r\\f\\v]*(UTC|Z)(?![\\s\\S])"
+          },
+          "errors": {
+            "type": "integer"
+          },
+          "errorDetail": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "dataset": {
+            "type": "string"
+          },
+          "reviewItems": {
+            "type": "integer"
+          }
+        }
+      },
+      "minItems": 1
+    },
+    "artifacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "briefing",
+        "briefingSha256",
+        "audit"
+      ],
+      "properties": {
+        "briefing": {
+          "type": "string"
+        },
+        "briefingSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "audit": {
+          "type": "string"
+        }
+      }
+    },
+    "economicExposure": {
+      "$ref": "#/$defs/exposure"
+    }
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "clearanceCode": {
+      "enum": [
+        "INPUT_DATE_AFTER_CUTOFF",
+        "INPUT_DATE_UNKNOWN",
+        "INPUT_HASH_MISMATCH",
+        "INPUT_PARTIAL",
+        "INPUT_SCHEMA_INVALID",
+        "INPUT_STALE"
+      ]
+    },
+    "operandText": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$"
+    },
+    "figureText": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^(0|[1-9][0-9]*)(\\.[0-9]*[1-9])?$"
+    },
+    "pointer": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "inputFile",
+            "record",
+            "column"
+          ],
+          "properties": {
+            "inputFile": {
+              "type": "string"
+            },
+            "record": {
+              "type": "integer"
+            },
+            "column": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "setting"
+          ],
+          "properties": {
+            "setting": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "pointer"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/operandText"
+        },
+        "pointer": {
+          "$ref": "#/$defs/pointer"
+        }
+      }
+    },
+    "limit": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/value"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "pointer"
+          ],
+          "properties": {
+            "reason": {
+              "const": "NOT_EXACT"
+            },
+            "pointer": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "error",
+            "lexeme",
+            "pointer"
+          ],
+          "properties": {
+            "reason": {
+              "const": "INVALID"
+            },
+            "error": {
+              "enum": [
+                "NEGATIVE",
+                "TOO_LONG",
+                "PERCENT_RANGE",
+                "LIMIT_ORDER"
+              ]
+            },
+            "lexeme": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "pointer": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reason",
+            "error",
+            "lexemeOmitted",
+            "pointer"
+          ],
+          "properties": {
+            "reason": {
+              "const": "INVALID"
+            },
+            "error": {
+              "const": "TOO_LONG"
+            },
+            "lexemeOmitted": {
+              "const": "TOO_LONG"
+            },
+            "pointer": {
+              "$ref": "#/$defs/pointer"
+            }
+          }
+        }
+      ]
+    },
+    "figure": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "amount",
+            "limitAmount"
+          ],
+          "properties": {
+            "state": {
+              "const": "AVAILABLE"
+            },
+            "amount": {
+              "$ref": "#/$defs/figureText"
+            },
+            "limitAmount": {
+              "$ref": "#/$defs/figureText"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "reason"
+          ],
+          "properties": {
+            "state": {
+              "const": "UNAVAILABLE"
+            },
+            "reason": {
+              "enum": [
+                "NOT_EXACT",
+                "INVALID"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset",
+        "marketValue",
+        "minimumPct",
+        "maximumPct",
+        "upper",
+        "lower",
+        "concentration",
+        "overlap",
+        "dateBasis"
+      ],
+      "properties": {
+        "asset": {
+          "$ref": "#/$defs/label"
+        },
+        "marketValue": {
+          "$ref": "#/$defs/value"
+        },
+        "minimumPct": {
+          "$ref": "#/$defs/limit"
+        },
+        "maximumPct": {
+          "$ref": "#/$defs/limit"
+        },
+        "upper": {
+          "$ref": "#/$defs/figure"
+        },
+        "lower": {
+          "$ref": "#/$defs/figure"
+        },
+        "concentration": {
+          "$ref": "#/$defs/figure"
+        },
+        "overlap": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "dateBasis": {
+          "enum": [
+            "DECLARED",
+            "FILE"
+          ]
+        }
+      }
+    },
+    "exposure": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "method",
+            "measure",
+            "additive",
+            "currency",
+            "portfolioTotal",
+            "concentrationPct",
+            "assets"
+          ],
+          "properties": {
+            "status": {
+              "const": "CALCULATED"
+            },
+            "method": {
+              "const": "evi-exposure/1"
+            },
+            "measure": {
+              "const": "CAPITAL_EXPOSURE"
+            },
+            "additive": {
+              "const": false
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "portfolioTotal": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state",
+                "amount"
+              ],
+              "properties": {
+                "state": {
+                  "const": "AVAILABLE"
+                },
+                "amount": {
+                  "$ref": "#/$defs/figureText"
+                }
+              }
+            },
+            "concentrationPct": {
+              "$ref": "#/$defs/limit"
+            },
+            "assets": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/asset"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "method",
+            "measure",
+            "additive",
+            "currency",
+            "code"
+          ],
+          "properties": {
+            "status": {
+              "const": "NOT_CALCULATED"
+            },
+            "method": {
+              "const": "evi-exposure/1"
+            },
+            "measure": {
+              "const": "CAPITAL_EXPOSURE"
+            },
+            "additive": {
+              "const": false
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "code": {
+              "enum": [
+                "LABEL_TOO_LONG",
+                "TOO_MANY_CLASSES",
+                "VALUE_TOO_LONG"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "method",
+            "measure",
+            "additive",
+            "currency",
+            "codes"
+          ],
+          "properties": {
+            "status": {
+              "const": "WITHHELD"
+            },
+            "method": {
+              "const": "evi-exposure/1"
+            },
+            "measure": {
+              "const": "CAPITAL_EXPOSURE"
+            },
+            "additive": {
+              "const": false
+            },
+            "currency": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            "codes": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/clearanceCode"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

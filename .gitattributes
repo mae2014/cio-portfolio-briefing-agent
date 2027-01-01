@@ -1,0 +1,2 @@
+# Kept byte for byte: their SHA-256 is part of the tests.
+contract/cases/history/*.json -text

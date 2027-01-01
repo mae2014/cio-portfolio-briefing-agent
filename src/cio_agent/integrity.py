@@ -12,6 +12,12 @@ Each decision recorded since 1.0.0rc3 carries the heads ("anchors") of the revie
 Analyst call journal at that moment. Every anchor must still be a head that journal passed through: otherwise lines
 of that journal were removed or rewritten after the decision. A receipt of the register thereby covers both journals
 up to the decision it was taken after.
+
+Contract 3.0, lot 2 (spec section 3.4): integrity, eligibility and effect are three results. ``ok`` and ``problems`` are
+integrity only. ``ineligible`` names every line that reads as an APPROVE and that the approval gate (cio_agent.approval)
+would refuse today, with its review, line, item and code, whatever the integrity result and even when the saved review
+cannot be read; ``registers`` gives the three results per review. ``verify_ok`` is False on an
+integrity failure and on any ``APPROVED_NOT_CLEARED`` line; an ``APPROVED_UNDER_2X`` line alone does not fail it.
 """
 
 from __future__ import annotations
@@ -21,6 +27,7 @@ import re
 from pathlib import Path
 
 from .analyst import verify_calls
+from .approval import register_state
 from .consent import verify_register
 from .control import verify_journal
 from .decisions import verify_chain
@@ -44,6 +51,8 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
     expect = dict(expect or {})
     problems: list[dict] = []
     receipts: list[dict] = []
+    ineligible: list[dict] = []
+    registers: list[dict] = []
     reviews = journals = 0
     calls = verify_calls(workspace)
     root = workspace / "reviews"
@@ -58,11 +67,17 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
             items = {item["id"] for item in run["reviewQueue"]}
         except (OSError, ValueError, KeyError, TypeError):
             problems.append(_problem("review", {"error": "The saved review cannot be read", "line": None}, review))
+            three = register_state(folder, verify_chain(folder, None))      # its approvals are still named (section 3.4)
+            registers.append({"review": review, **{k: three[k] for k in ("integrity", "verdict", "version", "ineligible", "in_force", "approved")}})
+            ineligible += [{"review": review, **i} for i in three["ineligible"]]
             if folder.name in expect:
                 receipts.append({"review": review, "fingerprint": expect.pop(folder.name), "ok": False, "code": "UNREADABLE", "entry": None,
                                  "since": None, "error": "The saved review cannot be read"})
             continue
         chain, controls = verify_chain(folder, items), verify_journal(folder)
+        three = register_state(folder, chain)
+        registers.append({"review": review, **{k: three[k] for k in ("integrity", "verdict", "version", "ineligible", "in_force", "approved")}})
+        ineligible += [{"review": review, **i} for i in three["ineligible"]]
         for name, state in (("decisions", chain), ("controls", controls)):
             journals += (folder / FILES[name]).exists()
             if not state["ok"]:
@@ -86,7 +101,9 @@ def check_workspace(workspace: Path, expect: dict[str, str] | None = None) -> di
         state = calls if name == "analyst_calls" else verify(workspace)
         if not state["ok"]:
             problems.append(_problem(name, state, None))
-    return {"ok": not problems, "reviews": reviews, "journals": journals, "problems": problems, "receipts": receipts}
+    not_cleared = [i for i in ineligible if i["code"] == "APPROVED_NOT_CLEARED"]
+    return {"ok": not problems, "reviews": reviews, "journals": journals, "problems": problems, "receipts": receipts,
+            "ineligible": ineligible, "registers": registers, "verify_ok": not problems and not not_cleared}
 
 
 def _receipt(fingerprint: str, chain: dict, review: dict, problems: list[dict]) -> dict:

@@ -1,3 +1,6 @@
 include frontend/index.html
 include config/control.yaml
 include config/analyst.yaml
+include contract/validate_contract.py
+include contract/run_output.schema.json
+include contract/run_output.v3.schema.json

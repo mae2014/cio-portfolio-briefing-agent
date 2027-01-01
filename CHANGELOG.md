@@ -4,7 +4,125 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Security
+- Contract 2.2 patch, D2 (`docs/CONTRACT-2.2-SECURITY-PATCH.md`): `validationPolicy.freshnessAppliesTo` failed open.
+  Any text other than `"all"` made both validators skip the age check of every input, so 2020 data could be cleared. It
+  is now valid only when absent or `"all"`; anything else, every array included, is the structure error
+  `FRESHNESS_SELECTOR_INVALID` in the Python validator, the browser rules and the JSON schema alike. (A first version of
+  this patch also accepted an array of kinds, which still exempted the unlisted ones; withdrawn the same week, L3-5.)
+  Known limit of 2.2, closed in the proposed 3.0: the validators do not require all six inputs to be listed.
+- Contract 2.2, A-E1S: the browser read an input's `completeness` text differently from the Python validator
+  (`"100abc"` cleared in the browser, blocked in Python). Both now keep the blocking reading. A file that lists fewer
+  than the six source files keeps its verdict, but the validator and both data-check screens now say "n of 6 required
+  files listed". No file produced by
+  the engine changes verdict (it always writes `"all"`); hand-edited files with another value are now rejected, as
+  intended.
+- C-1 (owner decision, 22 Dec 2026): an undated required input stops the run with "date not declared: this review
+  cannot be cleared", instead of being exported as received at the cutoff (age 0 h). Contract version unchanged
+  (2.2.0). The setup screen says the date is required.
+
+### Added
+- Contract 3.0.0, lot 1 (`docs/CONTRACT-3.0-LOT1-EVIDENCE.md`): a closed schema, a Python validator shipped in the
+  installed package (`python -m cio_agent.contract_v3 FILE`) and its twin in the page, with one library of shared cases.
+  They also read 2.x files by their own, unchanged rules, except the differences listed in the specification: strict
+  versions, `NaN` refused, a required input never dated blocks the review. `make run` and `make validate` use it. The
+  engine still writes 2.2.0, and the page checks a 3.0.0 file without displaying it.
+- Contract 3.0.0, lot 1, corrective commit under owner directive F (29 December 2026), on top of `3d5ee07`:
+  - the 3.0 reader no longer raises on a 2.x input whose file name is an object or a list; both sides give `STRUCTURE`;
+  - in a 3.0.0 file, a market-value text must be the exact canonical writing of the number (`CROSS_CHECK`);
+  - in a 3.0.0 file, the values the schema refuses in exceptions, review items, the briefing hash and the input schema
+    give `STRUCTURE`, the same in the schema, Python and the browser;
+  - the specification gets a dated amendment A1 (section 16); the accepted text is left visible;
+  - 243 more shared cases, a wider mutation check, and the known 2.x differences documented, not fixed. The stress
+    scenario gap of 2.0.0 and 2.1.0 files (a missing `inflows`, `outflows` or `netFlow`) is left to a small separate
+    lot before G4.
+  ACCEPTED by the owner at `a8adf6de` (directive G).
+- Contract 3.0.0 specification, amendment A2 (owner directive G, 29 December 2026; section 17): one leading byte order
+  mark is accepted and two are refused, in every version; W04 is still emitted when an undated 3.0.0 input declares a
+  status other than `UNDATED`, without changing the verdict; 2.x files keep the 2.2 rules (no W04 on a `VALID` input
+  made undated by O-2). No validator changed: 8 shared 3.0.0 cases and 5 2.x cases pin this behaviour on both sides.
+- Contract 3.0.0, lot 2, approval gate (spec section 3.4, owner directive G):
+  - `APPROVE` is recorded only on a saved review that the installed 3.0 validator clears as a 3.0.0 file, never on a
+    2.x review. Otherwise it is refused with `REVIEW_NOT_CLEARED` and nothing is written. One function
+    (`cio_agent.approval.gate`) is called by every unsigned writer under the register's lock, just before writing.
+  - `DEFER`, `REJECT` and `ESCALATE` stay open, except on a run file that cannot be parsed (`RUN_FILE_UNREADABLE`,
+    proposed with lot 2, accepted by the owner on 30 December 2026).
+  - `cio-control verify`, start-up, `backup`, `restore`, `/api/integrity` and the decisions route report integrity,
+    eligibility (`APPROVED_NOT_CLEARED`, `APPROVED_UNDER_2X`) and effect separately. They name every approval without
+    effect and end with their count. `verify` fails on an integrity failure or on `APPROVED_NOT_CLEARED`.
+  - Because the engine writes 2.2.0 until lot 3, no approval can be recorded from the page until lots 3 and 4 (as
+    the spec says). Page tests use REJECT until lot 4.
+  ACCEPTED by the owner at `f7b9615` on condition that every CI job of that commit is green. In the push run
+  (52719821999) the macOS installed-package job got no runner and was cancelled once; it was re-run with the owner's
+  authorisation and attempt 2 is 5 of 5; the pull-request run (52719829081) is 5 of 5. The condition is met: lot 2 is
+  ACCEPTED (spec section 18.1).
+- Contract 3.0.0, lot 3, engine (spec section 12, row 3):
+  - the engine writes 3.0.0: date basis per input (`FILE`, `DECLARED`, `GENERATED`, `NOT_DECLARED`), `asOf` and
+    `freshness` null when no date was given, `inputsCleared` and its codes, the pinned ISO 4217 list, the
+    `economicExposure` block with pointers to the file, record and column of each operand (or to the setting), and
+    `manifest.configSha256` when the cap comes from the configuration file;
+  - an undated input no longer stops the run: the review is written `BLOCKED_DATA_QUALITY` with `INPUT_DATE_UNKNOWN`,
+    the block `WITHHELD`, and the briefing carries the mark, the code and "exposure withheld: inputs not cleared" /
+    « exposition non affichée : données non validées », with no exposure amount;
+  - the loader refuses a manifest naming `GENERATED`, a `FILE` basis outside portfolio.csv, a review currency outside
+    the pinned list, and a class label that is empty, longer than 200 code points or holds a control or format
+    character, each by file and row; a limit is kept as the double of its written text;
+  - `totalMarketValue` is the correctly rounded double of the exact sum (section 6.1); the band and cap statuses
+    compare the exact weight with each threshold and the 1e-9 point margin (O-4), in the engine and in C10 and C12 of
+    both validators;
+  - the local application saves the exact bytes of the five files, `meta.json` and `data_manifest.json`; the Python
+    validator re-reads them with `--data` (`sourceCheck`, `SOURCE_MISMATCH`, stage 9);
+  - the page bundles only the frozen 2.2.0 run until lot 4, and refuses to display a 3.0.0 review on import, new run
+    and reopen, leaving the review on screen as it was;
+  - two engine changes outside the contract, in `formats.py`: the briefing's percentages are chosen by counting
+    instead of comparing every pair (the same text, tested against the version of `f7b9615` with ties and repeated
+    limits; 10,000 classes took 11 minutes), and amounts are formatted in a 1,000-digit decimal context (the default
+    28 digits raised `InvalidOperation` on amounts the loader accepts, up to 999,999,999,999,999 followed by 293
+    zeros; tested through the server and the command line, briefing included);
+  - lot 2's approval gate gives 201 again on the engine's cleared review, as it should: the lot 2 note "no approval
+    can be recorded from the page until lots 3 and 4" now holds for the page only (lot 4);
+  - specification amendment A3 (section 18): the owner's acceptance of the text with A2, the 2.x W04 reading as the
+    owner's decision, and the register codes `RUN_FILE_UNREADABLE` and `VERDICT_NOT_COMPUTED`;
+  - corrective commit (owner, 31 December 2026: « Oui, corrige-le »; spec section 18.4), for three inputs found by the
+    counter-review on which `f7ec3b5` wrote a file its own validator refuses, or failed with a trace:
+    - a liquidity floor of 0 is refused by the loader ("Invalid monitoring thresholds", as a negative floor) on the
+      command line and the local server, and the setup page no longer offers to confirm it ("Add the institution and
+      the cash floor."); before, the run was written and refused by C07;
+    - one byte order mark at the head of portfolio.csv or policy.csv is read as absent by the source re-read, as by the
+      loader: the verdict is the same with and without `--data` (before: cleared, then `SOURCE_MISMATCH`);
+    - a total or a cash path (base, stressed, funding gap) beyond the largest double is refused by the loader with its
+      message for an infinite number, naming the column, instead of an `OverflowError` in the briefing;
+    - the 10,201 outputs of the lot 3 exit count did not include these inputs: the count was right, the coverage of
+      hostile inputs was not (`tests/test_lot3_corrective.py`, 47 tests; the 24 aimed at the defects fail on `f7ec3b5`).
+  ACCEPTED by the owner at `5f590da` on 1 January 2027 (spec section 18.5). Known at acceptance: the macOS job of the
+  pull-request run 52965283994 was cancelled with no step run and not re-run (green in the push run 52965277089).
+- Tests only, no product change (owner, 1 January 2027, « Oui, reprends »):
+  - `tests/test_lot3_corrective.py`: an outflow that leaves the range of a double only under the standard stress (one
+    of 1.5e308, or two of 6e307) is refused with the loader's message, and the same book without stress is written and
+    cleared; both fail when `check_double_range` checks the base path only;
+  - `tests/test_source_hashes.py`: after a review is saved, one value changed in its saved `liquidity.csv`,
+    `managers.csv`, `compliance.csv` or `meta.json` (the review file untouched) gives `SOURCE_MISMATCH`; all four fail
+    when the hash comparison of `source_check` is removed. The product already gave `SOURCE_MISMATCH`; no test saw it.
+- `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
+  strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
+  decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive
+  resolution matrix. Revision 4 (`6c821bd`, `b0c3ba8`, `511dd2a`) answers the independent review L-3R and records the
+  owner's decision O-2 (no approval of a 2.x review); it was written by the L-3R session itself and has not yet been
+  re-checked by another reader. Revision 5 (lot A-E3S) makes the three text corrections of the check L-3R2 (N-B1 to
+  N-B3) and records the owner's decisions O-1 to O-5, confirmed on 28 December 2026 and amended by directives C and D
+  (O-5 phrase and three separate register results, O-2 and O-4 details, one normative order of checks, the L-3R2 points
+  that could make two implementations differ); no owner point is open. Still PROPOSED, not accepted (gate G1); no code.
+- EVI-001C/D: exact economic exposure core (`exposure.py`) and its bridge from the user's files (`exposure_inputs.py`):
+  how much money lies above a maximum, below a minimum or above the concentration limit, from the numbers as written.
+  Percentages in exponent notation are read exactly. Not shown anywhere yet (EVI-001F, contract 2.3 under review).
+
 ### Fixed
+- EVI-000 F1: every file uploaded to the local application was dated at the data cutoff, so its age check could never
+  fail. `portfolio.csv` is now dated by its valuation dates and the user declares the date of the other files. An
+  undeclared file was first shown as "date not declared"; since C-1 (see Security) it stops the run. Contract 2.2
+  unchanged.
+- EVI-000 F7: a currency column in an input file was ignored, so EUR amounts were accepted in a USD review. A file in
+  another currency, or with a blank currency, is now refused by name and row. No conversion.
 - LIQ-002 / GAP-09: an amount that a float cannot carry exactly was silently replaced by a neighbouring value before any
   check (pandas above 15 significant digits; YAML and JSON parsing of the cash floor; the setup form's unit multiplication,
   2.007 million becoming 2007000.0000000002). Every monetary boundary now keeps the written decimal or refuses the input by

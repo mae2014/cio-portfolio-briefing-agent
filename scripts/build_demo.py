@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the public demo: dist/demo/index.html, its fonts and their licences, and vercel.json.
 
-    python scripts/build_demo.py [--run-output output/run_output.json] [--out dist/demo] [--readme URL]
+    python scripts/build_demo.py [--run-output frontend/frozen/run_output-2.2.0.json] [--out dist/demo] [--readme URL]
 
 A static page that shows CIO Control on one fictitious review, for Vercel or GitHub Pages. It asks nobody for
 anything: no server, no file, no Analyst, no font or script from elsewhere; decisions are not recorded. The run
@@ -27,7 +27,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_frontend import FONTS, ROOT, assemble, load_validator  # noqa: E402
+from build_frontend import FONTS, FROZEN, ROOT, assemble, frozen_run, load_validator  # noqa: E402
 
 OUT = ROOT / "dist" / "demo"
 README = "https://github.com/mae2014/cio-portfolio-briefing-agent#readme"
@@ -94,15 +94,20 @@ def build(data: dict, out: Path, readme: str = README) -> Path:
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--run-output", type=Path, default=ROOT / "output" / "run_output.json")
+    ap.add_argument("--run-output", type=Path, default=FROZEN)   # until lot 4, the frozen 2.2.0 run only (build_frontend)
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--readme", default=README, help="address of the installation guide shown in the demo")
     args = ap.parse_args(argv)
     try:
-        data = json.loads(args.run_output.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        print(f"Cannot read {args.run_output}: {exc}. Run `make run` first.", file=sys.stderr)
+        data = frozen_run(args.run_output)
+    except OSError as exc:
+        print(f"Cannot read {args.run_output}: {exc}. Until lot 4 the demo shows the frozen 2.2.0 run, "
+              f"frontend/frozen/run_output-2.2.0.json (`make run` now writes 3.0.0, which the page does not show).",
+              file=sys.stderr)
         return 2
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     try:
         page = build(data, args.out, args.readme)
     except ValueError as exc:

@@ -11,6 +11,10 @@ ASSETS = (
     "frontend/index.html",
     "config/control.yaml",
     "config/analyst.yaml",
+    # the 2.x rules and the two schemas, used by cio_agent.contract_v3 (contract 3.0, lot 1)
+    "contract/validate_contract.py",
+    "contract/run_output.schema.json",
+    "contract/run_output.v3.schema.json",
 )
 
 

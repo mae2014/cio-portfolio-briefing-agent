@@ -157,12 +157,12 @@ The engine **fails closed**: invalid, stale or altered inputs stop the run, writ
 
 | Exit | State | Meaning |
 | --- | --- | --- |
-| 0 | `DATA_QUALITY_CLEARED` | Contract accepted, every input passes; the draft may go to human review (still `DRAFT_UNAPPROVED`) |
+| 0 | `DATA_QUALITY_CLEARED` | Contract accepted, every listed input passes; the draft may go to human review (still `DRAFT_UNAPPROVED`) |
 | 3 | `BLOCKED_DATA_QUALITY` | Contract accepted for inspection only; an input fails, nothing may be presented as verified |
 | 1 | `REJECTED` | Structure or a hard consistency rule is violated |
 | 2 | `UNREADABLE` | File missing or not JSON |
 
-Accepted, cleared and *authentic* are three different guarantees. Passing the contract does not prove that the engine produced a file; re-running the engine on the same inputs and comparing the briefing SHA-256 does.
+Accepted, cleared and *authentic* are three different guarantees. Contract 2.2 does not require every source file to be listed in `inputs[]`: a file that lists fewer can still be `DATA_QUALITY_CLEARED`, so that state is not proof of a complete review. The engine always lists all six. Passing the contract does not prove that the engine produced a file; re-running the engine on the same inputs and comparing the briefing SHA-256 does.
 
 Explore the [full sample briefing](docs/example-briefing.md) without running anything. Validate inputs without generating a briefing with `make check-data`.
 

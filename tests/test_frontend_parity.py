@@ -16,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-from cio_agent.cli import main as engine
-
 playwright_api = pytest.importorskip("playwright.sync_api")
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +26,7 @@ _spec = importlib.util.spec_from_file_location("validate_contract", ROOT / "cont
 contract = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(contract)
 
+OPENING_22 = ROOT / "contract" / "cases" / "history" / "opening-breach-2.2.0.json"
 STATUS_LABEL = {"BREACH": "Breach", "WATCH": "Watch", "OK": "Within range"}
 
 
@@ -47,11 +46,10 @@ def browser():
 
 @pytest.fixture(scope="module")
 def engine_run(tmp_path_factory):
-    out = tmp_path_factory.mktemp("run")
-    code = engine(["--config", str(ROOT / "config/example.yaml"), "--data-dir", str(ROOT / "data/sample"),
-                   "--output", str(out / "briefing.md"), "--run-output", str(out / "run_output.json")])
-    assert code == 0
-    return out / "run_output.json", json.loads((out / "run_output.json").read_text(encoding="utf-8"))
+    """Lot 3 (option A): the page shows only 2.2 runs until lot 4. The engine run of this command (config/example.yaml,
+    data/sample) is now 3.0.0, so the import reads the frozen 2.2.0 output of the same command and data."""
+    path = ROOT / "frontend" / "frozen" / "run_output-2.2.0.json"
+    return path, json.loads(path.read_text(encoding="utf-8"))
 
 
 def open_page(browser, route="data"):
@@ -193,14 +191,10 @@ def test_first_visit_guide_opens_only_on_demand_closes_and_stays_closed(browser)
 
 def test_an_opening_below_the_floor_is_shown_as_the_lowest_cash(browser, tmp_path):
     """LIQ-001 (FIN-002): cash already below the floor at the data cutoff is the low point and a Liquidity finding."""
-    from test_liquidity_opening import FILES, SETTINGS
-
-    from cio_agent.server import run_engine
-    status, body = run_engine(SETTINGS, FILES)
-    assert status == 200, body
-    data = body["run"]
-    path = tmp_path / "run_output.json"
-    path.write_text(json.dumps(data), encoding="utf-8")
+    # Lot 3: the 2.2.0 output of the engine at f7b9615 for these files (frozen, not a release); the engine now writes
+    # 3.0.0, which the page refuses until lot 4.
+    path = OPENING_22
+    data = json.loads(path.read_text(encoding="utf-8"))
     page, errors = open_page(browser)
     assert not import_file(page, path), page.inner_text("#err-list")
     page.click('[data-nav="overview"]')
@@ -235,12 +229,7 @@ def test_a_file_older_than_22_says_the_opening_was_not_checked(browser, tmp_path
 
 def test_the_chart_start_point_opens_the_opening_finding(browser, tmp_path):
     """LIQ-001R (idea from package A): a start point below the floor leads to LIQ-OPENING, like any dated point."""
-    from test_liquidity_opening import FILES, SETTINGS
-
-    from cio_agent.server import run_engine
-    run = run_engine(SETTINGS, FILES)[1]["run"]
-    path = tmp_path / "opening_breach.json"
-    path.write_text(json.dumps(run), encoding="utf-8")
+    path = OPENING_22          # lot 3: the frozen 2.2.0 output of f7b9615, as above
     page, errors = open_page(browser)
     assert not import_file(page, path), page.inner_text("#err-list")
     page.click('[data-nav="overview"]')

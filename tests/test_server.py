@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 import pytest
+from declared_dates import declared
 
 from cio_agent.cli import main as engine
 from cio_agent.server import CSV_FILES, RequestError, make_server, run_engine
@@ -20,7 +21,7 @@ SETTINGS = {
     "data_cutoff": "2026-11-13T17:00:00+03:00", "committee_date": "2026-11-17", "currency": "usd",
     "liquidity_floor": 5000000, "max_asset_class_concentration_pct": 45, "allocation_watch_buffer_pp": 1,
     "max_valuation_age_days": 7, "cash_asset_class": "Cash", "allocation_decision_owner": "Investment Committee",
-    "standard_stress": True,
+    "standard_stress": True, "source_dates": declared("2026-11-13"),
 }
 
 
@@ -125,7 +126,12 @@ def test_successful_review_is_saved_listed_and_reopened(server):
     body = json.loads(raw)
     folder = Path(body["savedTo"])
     assert (folder / "run_output.json").exists() and (folder / "briefing.md").exists()
-    assert sorted(p.name for p in (folder / "inputs").iterdir()) == sorted(CSV_FILES)
+    # Lot 3: the five files, meta.json and data_manifest.json are kept as the exact bytes the engine read (section 6.5)
+    assert sorted(p.name for p in (folder / "inputs").iterdir()) == sorted([*CSV_FILES, "meta.json", "data_manifest.json"])
+    sent = files()
+    assert all((folder / "inputs" / name).read_bytes() == sent[name].encode("utf-8") for name in CSV_FILES)
+    from cio_agent import contract_v3
+    assert contract_v3.validate_bytes((folder / "run_output.json").read_bytes(), folder / "inputs")["sourceCheck"] == "MATCH"
     status, raw = request(server, "GET", "/api/reviews")
     reviews = json.loads(raw)["reviews"]
     assert len(reviews) == 1 and reviews[0]["institution"] == "Test Office"

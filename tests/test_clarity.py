@@ -253,8 +253,9 @@ def test_nothing_moves_for_decoration_and_a_recorded_decision_is_lit_once(start)
     assert page.evaluate("getComputedStyle(document.querySelector('.summary')).transform") == "none"
     item = BASE["reviewQueue"][0]["id"]
     page.click(f'[data-dec-toggle="{item}"]')
-    page.select_option(f'[data-dec-panel="{item}"] [name=decision]', "APPROVE")
+    page.select_option(f'[data-dec-panel="{item}"] [name=decision]', "REJECT")  # lot 2: REJECT until lot 4 (no 3.0.0 review on the page); back to APPROVE in lot 4
     page.fill(f'[data-dec-panel="{item}"] [name=author]', "Ada")
+    page.fill(f'[data-dec-panel="{item}"] [name=comment]', "Synthetic comment")
     page.click(f'[data-dec-panel="{item}"] [type=submit]')
     until(page, f"!!document.querySelector('[data-due=\"{item}\"].attend')")
     assert page.evaluate("!!document.getElementById('dec-progress').closest('.stat').classList.contains('attend')")

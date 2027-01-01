@@ -11,8 +11,10 @@ The same rule IDs are implemented in frontend/index.html so both sides reach the
 
 Two separate outcomes, never merged:
   contract_accepted     structurally valid and internally consistent -> usable for inspection
-  data_quality_cleared  every input also passes the freshness / schema / hash checks -> the draft may be
-                        presented for review (it remains DRAFT_UNAPPROVED; approval is a human act)
+  data_quality_cleared  every *listed* input also passes the freshness / schema / hash checks -> the draft may be
+                        presented for review (it remains DRAFT_UNAPPROVED; approval is a human act). Contract 2.2
+                        does not require all six source files to be listed: a file listing fewer can be cleared, so
+                        this state is never proof of a complete review (historical limit, A-E1R; closed in 3.0, B1).
 
 States and exit codes:
   0  DATA_QUALITY_CLEARED   contract accepted and inputs cleared
@@ -64,7 +66,7 @@ SHAPE: dict[str, tuple[type, dict[str, Any]]] = {
     "reporting": (OBJ, {"period": STR, "asOf": STR, "cutoff": STR, "engineVersion": STR, "runId": STR, "currency": STR,
                       "committeeDate": STR, "institution": (STR, OPT), "datasetId": (STR, OPT), "policyVersion": (STR, NUL),
                       "sourceVerifiedClaim": (BOOL, OPT), "totalMarketValue": (NUM, OPT)}),
-    "validationPolicy": (OBJ, {"freshnessMaxH": NUM, "freshnessAppliesTo": (STR, OPT), "allocationWatchBufferPp": NUM,
+    "validationPolicy": (OBJ, {"freshnessMaxH": NUM, "allocationWatchBufferPp": NUM,
                              "liquidityFloor": NUM, "concentrationCapPct": NUM, "engineChecks": (ARR, OPT)}),
     "policy": (ARR, {"asset": STR, "target": NUM, "current": NUM, "min": NUM, "max": NUM, "drift": NUM, "status": STR,
                    "concentrationStatus": STR, "marketValue": (NUM, OPT)}),
@@ -95,6 +97,17 @@ SHAPE["liquidityOpening"] = (OBJ, {"asOf": STR, "cash": NUM, "floor": NUM, "stat
 OPTIONAL_BLOCKS = {"liquidityStress", "liquidityOpening"}
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# D2 (2.2 security patch). freshnessAppliesTo is valid only when absent (meaning "all") or the text "all": every input is
+# age-checked. Any text other than "all" used to exempt every input (fail-open, fixed in 1245955); the array of kinds that
+# 1245955 accepted still exempted the unlisted ones (["meta"] cleared five CSV files from 2020), so it is withdrawn (L3-5,
+# owner decision of 27 Dec 2026). Anything else is a structure error, with the same code and words as contract_rules.js.
+FRESHNESS_SELECTOR_INVALID = "FRESHNESS_SELECTOR_INVALID"
+FRESHNESS_SELECTOR_MESSAGE = f"{FRESHNESS_SELECTOR_INVALID}: must be absent or \"all\""
+
+
+def freshness_selector_valid(vp: dict) -> bool:
+    return "freshnessAppliesTo" not in vp or (isinstance(vp["freshnessAppliesTo"], str) and vp["freshnessAppliesTo"] == "all")
+
 
 def _below(cash: float, floor: float) -> bool:
     """Strict comparison of the exported doubles, as before 2.2. The engine decides on exact decimals and exports each
@@ -114,6 +127,41 @@ def parse_ts(value: Any) -> datetime | None:
         return datetime(y, mo, d, h, mi, sec, tzinfo=timezone.utc)
     except ValueError:
         return None
+
+
+# A-E1S (R-m2 of the L-3R review). The completeness text used to be read by Python's float() here and by JavaScript's
+# parseFloat() in the browser, which disagree ("100abc" blocked here, cleared in the browser; "inf" the reverse). Both
+# validators now read it both ways and keep the lower, blocking, value; an unreadable reading counts as -1.
+# contract_rules.js implements the same two readings (pyFloat, parseFloat).
+_JS_SPACE = "\t\n\v\f\r \xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+_JS_FLOAT = re.compile(r"[+-]?(?:Infinity|(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)")
+
+
+def js_parse_float(text: str) -> float:
+    """JavaScript's parseFloat(text): the longest numeric prefix after leading white space, else NaN."""
+    m = _JS_FLOAT.match(text.lstrip(_JS_SPACE))
+    return float(m.group().replace("Infinity", "inf")) if m else float("nan")
+
+
+# A-E1S (R-M10). Contract 2.2 does not require the six source files to be listed in inputs[]; a file listing fewer can be
+# cleared, which is never proof of a complete review. The count is printed with the verdict; verdicts are unchanged.
+REQUIRED_INPUT_FILES = ("portfolio.csv", "policy.csv", "liquidity.csv", "managers.csv", "compliance.csv", "meta.json")
+
+
+def required_listed(d: Any) -> int:
+    inputs = d.get("inputs") if isinstance(d, dict) else None
+    files = {i.get("file") for i in inputs if isinstance(i, dict)} if isinstance(inputs, list) else set()
+    return sum(1 for f in REQUIRED_INPUT_FILES if f in files)
+
+
+def completeness_pct(raw: Any) -> float:
+    """The completeness percentage, read as Python's float() and as JavaScript's parseFloat(); the lower wins."""
+    text = str(raw)
+    try:
+        py = float(text.rstrip("%"))
+    except ValueError:
+        py = float("nan")
+    return min(-1.0 if v != v else v for v in (py, js_parse_float(text)))
 
 
 def hours_of(declared: str) -> float | None:
@@ -177,6 +225,10 @@ def check_structure(d: Any) -> list[dict[str, str]]:
                     continue
                 if not is_type(row[f], t):
                     errs.append({"path": f"{at}.{f}", "message": f"Wrong type ({type(row[f]).__name__})"})
+    vp = d.get("validationPolicy")
+    if isinstance(vp, dict) and not freshness_selector_valid(vp):
+        errs.append({"path": "validationPolicy.freshnessAppliesTo", "message": FRESHNESS_SELECTOR_MESSAGE,
+                     "code": FRESHNESS_SELECTOR_INVALID})
     for i, e in enumerate(d.get("exceptions") or []):
         if isinstance(e, dict) and isinstance(e.get("facts"), dict) and not isinstance(e["facts"].get("run"), str):
             errs.append({"path": f"exceptions[{i}].facts.run", "message": "Expected string"})
@@ -203,13 +255,10 @@ def check_inputs(d: dict) -> list[dict[str, Any]]:
         else:
             age = (ref - t).total_seconds() / 3600
         declared = hours_of(i["freshness"])
-        applies = applies_to == "all" or i.get("kind") in (applies_to if isinstance(applies_to, list) else [])
+        applies = applies_to == "all"   # any other value is refused by check_structure
         fresh = "FAIL" if issue else ("EXEMPT" if not applies else ("PASS" if age <= vp["freshnessMaxH"] else "FAIL"))
         if "completeness" in i:
-            try:
-                pct = float(str(i["completeness"]).rstrip("%"))
-            except ValueError:
-                pct = -1.0
+            pct = completeness_pct(i["completeness"])
             complete = "PASS" if pct >= 100 else "FAIL"
         else:
             pct, complete = None, "NOT_MEASURED"  # the engine fails closed on missing values instead of measuring %
@@ -550,7 +599,9 @@ def validate(data: Any) -> dict[str, Any]:
     return {"contract_version": CONTRACT_VERSION, "state": state, "contract_accepted": not hard,
             "data_quality_cleared": (not hard) and not failing, "failing_inputs": failing, "structure_errors": [],
             "invariants": invariants, "inputs": inputs,
-            "note": "Structural and consistency validation only; provenance is not verified by this check."}
+            "note": "Structural and consistency validation only; provenance is not verified by this check. Contract 2.2 "
+                    "does not require every source file to be listed in inputs[], so a cleared state is not proof of a "
+                    "complete review."}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -573,6 +624,12 @@ def main(argv: list[str] | None = None) -> int:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"{report['state']:<22} {args.run_output}")
+    listed = required_listed(data)
+    if listed < len(REQUIRED_INPUT_FILES):
+        print(f"  limit      {listed} of {len(REQUIRED_INPUT_FILES)} required files listed: this result is not proof of a "
+              "complete review (contract 2.2 does not require every source file to be listed)")
+    elif report["contract_accepted"]:
+        print("  note       contract 2.2 does not require every source file to be listed; this file lists all six")
     for e in report["structure_errors"]:
         print(f"  structure  {e['path']}: {e['message']}")
     for c in report["invariants"]:

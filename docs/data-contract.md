@@ -18,6 +18,31 @@ All files are **required**. Text is UTF-8, CSV uses a header row, numeric percen
 ## Validation and formulas
 
 - Market values are nonnegative and expressed in **one configured currency**. Shorts and derivative look-through are out of scope.
+- **Currency columns are read, never ignored (EVI-001D).** A column of any input file whose name states a currency
+  (`currency`, `Currency`, `ccy`, `base_currency`, `devise`, ...) must hold the review's currency on every row; a
+  different or blank value refuses the file by name and row. `meta.json` may state `currency`, with the same rule.
+  Nothing is converted.
+- **File dates (EVI-001D).** In the local application, `portfolio.csv` is dated by its oldest `valuation_asof` (end of
+  that day, never after the cutoff). The user declares the date of each other file on the setup screen. **An undeclared
+  date stops the run** (decision C-1, 22 December 2026): contract 2.2 cannot say "date unknown", because `asOf` is a
+  required timestamp, so the engine refuses with "date not declared: this review cannot be cleared" instead of exporting
+  the file as received at the cutoff. A declared date after the cutoff, or older than the age limit, also refuses the run.
+  The proposed contract 3.0 is to carry an explicit unknown date instead.
+- **Every input is age-checked (contract 2.2, D2).** `validationPolicy.freshnessAppliesTo` is valid only when absent
+  (meaning `"all"`) or the text `"all"`. Any other value, **every array included** (`["meta"]`, even a list of all six
+  kinds), `"none"`, `""`, a number or `null`, is a structure error `FRESHNESS_SELECTOR_INVALID` in the schema, the Python
+  validator and the browser rules alike. Before the patch the two validators read any text other than `"all"` as "check
+  nothing" (fail-open). An array of kinds, briefly accepted in `1245955`, still exempted the unlisted kinds and was
+  withdrawn (L3-5, lot A-E1R, 27 December 2026). The engine always writes `"all"`.
+- **Historical limit: incomplete manifests (contract 2.0 to 2.2).** The validators do not require each of the six inputs
+  to be listed in `inputs[]`. A file that lists only `portfolio.csv` passes the structure and consistency checks and can
+  read `DATA_QUALITY_CLEARED`. That result proves the listed inputs passed; it is **not proof of a complete review**, and
+  no screen or report may present it so: the validator prints "n of 6 required files listed" with the verdict, and both
+  data-check screens show it (A-E1S). The engine always lists all six inputs. The proposed contract 3.0 rejects an
+  incomplete input set (B1).
+- **Completeness text (contract 2.2, A-E1S).** An optional `inputs[].completeness` is read as Python's `float()` and as
+  JavaScript's `parseFloat()` would read it, and the lower value is kept, in both validators; below 100, or unreadable,
+  the input is PARTIAL. The engine never writes it.
 - Asset classes in portfolio and policy must match one-to-one; duplicates fail.
 - For each asset class: `0 ≤ min_pct ≤ target_pct ≤ max_pct ≤ 100`; target weights must total 100%.
 - Current allocation `% = 100 × asset-class market value / total market value`.

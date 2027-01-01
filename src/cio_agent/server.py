@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import base64
 import contextlib
+import csv
 import errno
 import hashlib
 import io
@@ -25,7 +26,7 @@ import re
 import sys
 import tempfile
 import webbrowser
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,13 +37,23 @@ import yaml
 
 from . import __version__, errorlog
 from .analyst import AnalystError, generate, load_config, payload, sent_fields, usage
+from .approval import register_state
 from .backup import BackupError, backup, restore
 from .cli import main as engine_main
 from .consent import consent_state, record_consent, scope_of
-from .decisions import ChainError, DecisionError, JournalError, append_decision, parse_request, verify_chain
+from .decisions import (
+    ChainError,
+    DecisionError,
+    JournalError,
+    ReviewNotCleared,
+    RunFileUnreadable,
+    append_decision,
+    parse_request,
+    verify_chain,
+)
 from .formats import LANGUAGES
 from .integrity import check_workspace
-from .loader import InputError, exact_money
+from .loader import WRITTEN_NUMBER, InputError, exact_money
 from .providers import Provider, make_provider
 from .receipt import ReceiptError
 from .receipt import of as receipt_of
@@ -124,9 +135,59 @@ def _money(settings: dict, key: str) -> float:
     return amount
 
 
+WRITTEN_SETTINGS = ("max_asset_class_concentration_pct",)   # kept as typed for exact exposure (EVI-001D)
+
+
 def json_settings(settings: dict) -> dict:
-    """Settings read with exact decimals: amounts keep the written value; other numbers become floats as before."""
-    return {k: v if k in MONEY_SETTINGS or not isinstance(v, Decimal) else float(v) for k, v in settings.items()}
+    """Settings read with exact decimals: amounts keep the written value; other numbers become floats as before.
+
+    The concentration limit is also kept as written (``<key>_written``), since its float may lose digits."""
+    out = {k: v if k in MONEY_SETTINGS or not isinstance(v, Decimal) else float(v) for k, v in settings.items()}
+    for key in WRITTEN_SETTINGS:
+        if isinstance(settings.get(key), Decimal):
+            out[f"{key}_written"] = format(settings[key], "f") if settings[key].is_finite() else str(settings[key])
+    return out
+
+
+def _written(settings: dict, key: str, value: float) -> str | None:
+    """The setting as typed, when it is decimal text equal to the number used; otherwise None (exposure unavailable)."""
+    raw = settings.get(f"{key}_written", settings.get(key))
+    text = str(raw).strip() if isinstance(raw, (str, int)) and not isinstance(raw, bool) else None
+    if text is None or not WRITTEN_NUMBER.fullmatch(text) or abs(float(text) - value) > 1e-9:
+        return None
+    return text
+
+
+def source_dates(settings: dict, cutoff: datetime) -> dict[str, date]:
+    """EVI-000 F1. The date at which each file was accurate, as declared by the user; files not listed are undated.
+
+    portfolio.csv is dated by its own valuation_asof column and is not declared here."""
+    raw = settings.get("source_dates") or {}
+    if not isinstance(raw, dict):
+        raise RequestError("Setting must be a mapping of file to date: source_dates")
+    dates = {}
+    for name, value in raw.items():
+        if name not in CSV_FILES or name == "portfolio.csv":
+            raise RequestError(f"Setting source_dates: unexpected file {str(name)[:40]}")
+        if value in (None, ""):
+            continue
+        try:
+            day = date.fromisoformat(str(value))
+        except ValueError as exc:
+            raise RequestError(f"Setting source_dates: {name} must be a date (YYYY-MM-DD)") from exc
+        if day > cutoff.date():
+            raise RequestError(f"Setting source_dates: {name} is dated after the data cutoff")
+        dates[name] = day
+    return dates
+
+
+def _valuation_day(content: str) -> date | None:
+    """The oldest valuation_asof of portfolio.csv, or None when unreadable (the loader then refuses the file by name)."""
+    try:
+        days = [date.fromisoformat(row["valuation_asof"].strip()) for row in csv.DictReader(io.StringIO(content.lstrip("\ufeff")))]
+    except (KeyError, ValueError, AttributeError, csv.Error):
+        return None
+    return min(days) if days else None
 
 
 def _iso_date(settings: dict, key: str) -> str:
@@ -177,6 +238,9 @@ def build_config(settings: dict) -> tuple[dict, datetime]:
             "trading_enabled": False,
         },
     }
+    cap_text = _written(settings, "max_asset_class_concentration_pct", config["monitoring"]["max_asset_class_concentration_pct"])
+    if cap_text is not None:
+        config["monitoring"]["max_asset_class_concentration_written"] = cap_text
     if settings.get("standard_stress", True):
         config["stress"] = {"scenarios": STANDARD_STRESS}
     return config, cutoff
@@ -191,6 +255,7 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
     if missing:
         raise RequestError(f"Missing file(s): {', '.join(missing)}")
     config, cutoff = build_config(settings)
+    declared = source_dates(settings, cutoff)
     with tempfile.TemporaryDirectory(prefix="cio-run-") as tmp:
         root = Path(tmp)
         data, out = root / "data", root / "out"
@@ -204,26 +269,37 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
             if len(raw) > MAX_FILE_BYTES:
                 raise RequestError(f"{name} is larger than 5 MB")
             (data / name).write_bytes(raw)
-            manifest_files[name] = {"source": "uploaded by the user to the local workspace", "owner": config["report"]["institution"],
-                                    "as_of": cutoff.isoformat(), "classification": "CONFIDENTIAL",
-                                    "sha256": hashlib.sha256(raw).hexdigest()}
+            # F1: each file carries the date at which it was accurate, never the cutoff as if it had just been made
+            day = _valuation_day(content) if name == "portfolio.csv" else declared.get(name)
+            # a day is the end of that day in the cutoff's time zone, capped at the cutoff (contract 3.0, section 3.2)
+            as_of = min(datetime.combine(day, time(23, 59, 59), tzinfo=cutoff.tzinfo), cutoff) if day else None
+            basis = "NOT_DECLARED" if day is None else "FILE" if name == "portfolio.csv" else "DECLARED"
+            source = {"FILE": "uploaded by the user; dated by its oldest valuation_asof",
+                      "DECLARED": "uploaded by the user; date declared by the user",
+                      "NOT_DECLARED": "uploaded by the user; date not declared"}[basis]   # exported marked (section 3.4)
+            manifest_files[name] = {"source": source, "owner": config["report"]["institution"],
+                                    **({"as_of": as_of.isoformat()} if as_of else {}), "as_of_basis": basis,
+                                    "classification": "CONFIDENTIAL", "sha256": hashlib.sha256(raw).hexdigest()}
         meta = {"dataset_type": "client_unverified", "verified": False,
                 "portfolio_source": "files supplied by the user; not reconciled to custody records",
                 "notice": "Processed locally. Source values are not independently verified."}
         meta_raw = json.dumps(meta, indent=2).encode("utf-8")
         (data / "meta.json").write_bytes(meta_raw)
+        # No manifest carries GENERATED (section 3.2): the entry is undated here, and the engine is told in process that
+        # this workspace wrote the file, so it exports the entry GENERATED, dated by the run itself.
         manifest_files["meta.json"] = {"source": "generated by the local workspace", "owner": config["report"]["institution"],
-                                       "as_of": cutoff.isoformat(), "classification": "CONFIDENTIAL",
+                                       "as_of_basis": "NOT_DECLARED", "classification": "CONFIDENTIAL",
                                        "sha256": hashlib.sha256(meta_raw).hexdigest()}
         dataset_id = "CLIENT-" + hashlib.sha256(b"".join(files[n].encode() for n in CSV_FILES)).hexdigest()[:12].upper()
-        (data / "data_manifest.json").write_text(json.dumps({"dataset_id": dataset_id, "classification": "CONFIDENTIAL",
-                                                             "files": manifest_files}, indent=2), encoding="utf-8")
+        manifest_raw = json.dumps({"dataset_id": dataset_id, "classification": "CONFIDENTIAL", "files": manifest_files},
+                                  indent=2).encode("utf-8")
+        (data / "data_manifest.json").write_bytes(manifest_raw)
         (root / "config.yaml").write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
         err = io.StringIO()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
             code = engine_main(["--config", str(root / "config.yaml"), "--data-dir", str(data),
                                 "--output", str(out / "briefing.md"), "--run-output", str(out / "run_output.json"),
-                                "--allow-client-data"])
+                                "--allow-client-data"], generated_meta=True)
         if code != 0:
             message = re.sub(r"^ERROR:\s*", "", err.getvalue().strip().splitlines()[-1] if err.getvalue().strip() else "Engine refused the inputs")
             return HTTPStatus.UNPROCESSABLE_ENTITY, {"ok": False, "state": "BLOCKED_DATA_QUALITY", "error": message}
@@ -231,11 +307,13 @@ def run_engine(settings: dict, files: dict[str, str], workspace: Path | None = N
         briefing = (out / "briefing.md").read_text(encoding="utf-8")
         # the amount saved for reopening is the exact one the engine used (never a Decimal, never re-rounded)
         kept = {**settings, "liquidity_floor": config["monitoring"]["liquidity_floor"]}
-        saved = save_review(workspace, run, briefing, kept, files) if workspace else None
+        exact = {name: (data / name).read_bytes() for name in (*CSV_FILES, "meta.json", "data_manifest.json")}
+        saved = save_review(workspace, run, briefing, kept, files, exact) if workspace else None
         return HTTPStatus.OK, {"ok": True, "run": run, "briefing": briefing, "savedTo": saved}
 
 
-def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files: dict[str, str]) -> str:
+def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files: dict[str, str],
+                exact: dict[str, bytes] | None = None) -> str:
     """Keep a successful review on this computer: results, the settings used and a copy of the input files."""
     run_id = run["reporting"]["runId"]
     if not RUN_ID.match(run_id):
@@ -248,8 +326,13 @@ def save_review(workspace: Path, run: dict, briefing: str, settings: dict, files
     (folder / "run_output.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
     (folder / "briefing.md").write_text(briefing, encoding="utf-8")
     (folder / "settings.json").write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+    # Contract 3.0, section 6.5: the exact bytes the engine hashed, meta.json and the manifest included, so a reader can
+    # re-read them on any system (binary writes: no line-ending translation).
     for name in CSV_FILES:
-        (folder / "inputs" / name).write_text(files[name], encoding="utf-8")
+        (folder / "inputs" / name).write_bytes(exact[name] if exact else files[name].encode("utf-8"))
+    for name in ("meta.json", "data_manifest.json"):
+        if exact and name in exact:
+            (folder / "inputs" / name).write_bytes(exact[name])
     return str(folder)
 
 
@@ -301,8 +384,11 @@ def review_items(workspace: Path, run_id: str) -> tuple[Path, list[str]] | None:
 def decisions_body(folder: Path, items: list[str], expected_head: str | None = None) -> dict:
     state = verify_chain(folder, set(items), expected_head)
     current = {r["item"]: r["seq"] for r in state["records"]} if state["ok"] else {}
+    three = register_state(folder, state)     # spec 3.4: eligibility and effect, beside the register's own state
     return {"ok": True, "decisions": state["records"], "current": current, "decided": len(current), "total": len(items),
-            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state)}
+            "chain": {k: state[k] for k in ("ok", "error", "line", "head", "count")}, "receipt": receipt_of(folder.name, state),
+            "eligibility": {"verdict": three["verdict"], "version": three["version"], "ineligible": three["ineligible"]},
+            "effect": {"inForce": three["in_force"], "approved": three["approved"]}}
 
 
 def analyst_body(workspace: Path, provider: Provider | None) -> dict:
@@ -445,6 +531,8 @@ class Handler(BaseHTTPRequestHandler):
             status, body = HTTPStatus.CREATED, {**decisions_body(folder, items), "record": record}
         except DecisionError as exc:
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(exc)}
+        except (ReviewNotCleared, RunFileUnreadable) as exc:
+            status, body = HTTPStatus.CONFLICT, {"ok": False, "code": exc.code, "error": str(exc)}
         except (ValueError, RecursionError):
             status, body = HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Not valid JSON"}
         except JournalError as exc:
@@ -584,9 +672,15 @@ def review_name(review: dict | None) -> str:
     return " · ".join(x for x in (review.get("institution"), review.get("period")) if x) + f" ({review['id']})" if review.get("institution") else review["id"]
 
 
+UNDER_2X = "Approval recorded under contract 2.x — without effect under contract 3.0."   # approved wording, spec section 3.4
+
+
 def print_integrity(state: dict, out=None) -> None:
     out = out or sys.stdout
-    if state["ok"]:
+    ineligible = state.get("ineligible", [])
+    if state["ok"] and ineligible:   # integrity alone; never "Verified" while an approval has no effect (spec 3.4, 20 (c))
+        print(f"Integrity: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
+    elif state["ok"]:
         print(f"Verified: {state['reviews']} review(s), {state['journals']} journal(s); every chain holds.", file=out)
     else:
         print(f"VERIFICATION FAILED: {len(state['problems'])} journal(s) altered. The other reviews can be read as usual.", file=out)
@@ -599,6 +693,19 @@ def print_integrity(state: dict, out=None) -> None:
             print(f"Receipt {r['review']['id']}={r['fingerprint']}: matches the register after entry {r['entry']} ({since}).", file=out)
         else:
             print(f"Receipt {r['review']['id']}={r['fingerprint']}: DOES NOT MATCH. {r['error']}", file=out)
+    print_ineligible(ineligible, out)
+
+
+def print_ineligible(ineligible: list[dict], out=None) -> None:
+    """Each approval without effect (line, item, code, verdict), then their count as the last line (spec section 3.4)."""
+    out = out or sys.stdout
+    if ineligible:
+        for i in ineligible:
+            why = f" {UNDER_2X} ({i['verdict']})" if i["code"] == "APPROVED_UNDER_2X" else f" ({i['verdict']})"
+            print(f"  - {review_name(i['review'])}: decisions.jsonl, line {i['line']}, item {i['item']}: {i['code']}.{why}", file=out)
+        counts = {c: sum(i["code"] == c for i in ineligible) for c in ("APPROVED_NOT_CLEARED", "APPROVED_UNDER_2X")}
+        print(f"Approvals without effect: {len(ineligible)} ({counts['APPROVED_NOT_CLEARED']} APPROVED_NOT_CLEARED, "
+              f"{counts['APPROVED_UNDER_2X']} APPROVED_UNDER_2X), listed above.", file=out)
 
 
 def _serve(args) -> int:
@@ -664,7 +771,7 @@ def main(argv: list[str] | None = None) -> int:
         state = check_workspace(args.workspace, expect)
         print(f"Workspace: {Path(args.workspace).resolve()}")
         print_integrity(state)
-        return 0 if state["ok"] else 1
+        return 0 if state.get("verify_ok", state["ok"]) else 1
     try:
         if args.command == "backup":
             state = check_workspace(args.workspace)
@@ -675,6 +782,7 @@ def main(argv: list[str] | None = None) -> int:
                 print_integrity(state, sys.stderr)
                 print("This archive keeps the workspace as it is; it will be refused at restore until the altered journal is dealt with.", file=sys.stderr)
                 return 1
+            print_ineligible(state["ineligible"])
             return 0
         result = restore(args.archive, args.workspace, force=args.force, expect=expect)
     except BackupError as exc:
@@ -684,6 +792,7 @@ def main(argv: list[str] | None = None) -> int:
           + (f", {len(expect)} receipt(s) matched." if expect else "."))
     if result["keptAside"]:
         print(f"The previous workspace is kept, unchanged, in {result['keptAside']}")
+    print_ineligible(result["ineligible"])
     return 0
 
 

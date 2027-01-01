@@ -40,6 +40,8 @@ function setupLang() { const own = ['en', 'fr'].map(l => CATALOG[l][OWNER_KEY]);
 const OWNER_KEY = 'ui.investment_committee';
 /* Messages of the local server and engine, in the words of the catalogue. The raw message stays available as a technical text. */
 const SRV = [
+  [/date not declared/i, () => tr('setup.date_not_declared_refused')],
+  [/currency/i, () => tr('setup.currency_differs')], [/source_dates|Manifest .* (is stale|after data cutoff)/i, () => tr('setup.source_date_refused')],
   [/add up to exactly 100|target weights/i, () => tr('ui.policy_csv_targets_must_total_100')], [/asset classes must match|Asset-class names|Manager asset classes/i, () => tr('ui.the_asset_classes_of_the_files_must_be_the')],
   [/cash asset class is missing/i, () => tr('ui.the_cash_asset_class_is_missing_from_the_f')], [/Valuation|stale/i, () => tr('ui.a_valuation_is_older_than_the_limit_or_dat')],
   [/precede data cutoff|Liquidity periods/i, () => tr('ui.liquidity_csv_each_date_appears_once_on_or')], [/Committee date/i, () => tr('ui.the_committee_date_is_before_the_data_cuto')],
@@ -50,7 +52,7 @@ const SRV = [
   [/comment/i, () => tr('ui.a_comment_is_required_for_this_decision')], [/author|name/i, () => tr('ui.your_name_is_required')], [/register fails|register cannot/i, () => tr('ui.the_decision_register_has_been_altered')], [/has changed/i, () => tr('ui.what_is_sent_has_changed_read_it_again')]
 ];
 const srvMsg = m => m ? (SRV.find(([r]) => r.test(m)) || [])[1]?.() ?? null : null;
-const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, checked: false, reviews: [], fresh: false };
+const SETUP = { s: setupDefaults(), files: {}, server: null, running: false, error: null, notShown: null, checked: false, reviews: [], fresh: false };
 
 async function setupProbe() {
   if (DEMO || !/^https?:$/.test(location.protocol)) { SETUP.checked = true; return; }
@@ -85,6 +87,8 @@ async function openReview(id) {
   try {
     const r = await fetch('/api/reviews/' + encodeURIComponent(id), { cache: 'no-store' }); const j = await r.json();
     if (!j.ok) { toast(tr('ui.the_review_could_not_be_opened')); return; }
+    const refused = runNotDisplayable(j.run);   /* before the register, the Analyst state or the screen change */
+    if (refused) { toast(refused.line); return; }
     /* The decision register and the Analyst state are read before the first drawing: the review is drawn once,
        complete, instead of being drawn again as each answer arrives (which also replaced every row under the pointer). */
     const run = j.run.reporting.runId, turn = ++OPENING;
@@ -142,6 +146,9 @@ function setupFileRow(x) {
     <div class="su-cols mono">${x.cols.map(c => `<span class="${st && st.missing && st.missing.includes(c) ? 'miss' : ''}">${c}</span>`).join('')}</div>
     ${st && st.err ? `<div class="su-err">${esc(st.err())}</div>` : ''}
     ${st && !st.err ? `<div class="su-meta mono">${esc(st.name)}</div>` : ''}
+    ${st && !st.err ? (x.f === 'portfolio.csv' ? `<div class="su-meta">${esc(tr('setup.dated_by_valuation'))}</div>`
+      : `<label class="su-field su-asof"><span>${esc(tr('setup.accurate_as_of'))}</span><input type="date" data-su-date="${x.f}" value="${esc(st.asOf || '')}" max="${esc((SETUP.s.data_cutoff || '').slice(0, 10))}"></label>
+         ${st.asOf ? '' : `<div class="su-meta mut3">${esc(tr('setup.date_not_declared_hint'))}</div>`}`) : ''}
     <div class="su-fa"><button class="btn sm" data-su-pick="${x.f}">${st ? tr('ui.replace_file') : tr('ui.choose_file')}</button>
       <button class="btn ghost sm" data-su-tpl="${x.f}">${tr('ui.download_template')}</button>
       ${st ? `<button class="btn ghost sm" data-su-rm="${x.f}">${tr('ui.remove_file')}</button>` : ''}</div>
@@ -150,7 +157,7 @@ function setupFileRow(x) {
 
 function renderSetup() {
   const s = SETUP.s, n = Object.values(SETUP.files).filter(x => !x.err).length;
-  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && floorText() !== null && (!odd || s.floor_ok);
+  const odd = floorOdd(), formOk = s.institution.trim() && String(s.liquidity_floor).trim() !== '' && floorText() !== null && floorAmount() > 0 && (!odd || s.floor_ok);
   const ready = n === 5 && formOk && SETUP.server && !SETUP.running;
   const field = (k, l, type = 'text', extra = '') => `<label class="su-field"><span>${l}</span><input name="${k}" type="${type}" value="${esc(s[k])}" ${extra}></label>`;
   return `
@@ -191,6 +198,7 @@ function renderSetup() {
 
       <section class="su-step">
         <div class="su-sh"><span class="su-n">3</span><div><div class="card-t">${tr('ui.checks_and_briefing')}</div><div class="card-s">${tr('ui.if_one_check_fails_no_briefing_is_written')}</div></div></div>
+        ${SETUP.notShown ? `<div class="callout su-block su-notshown" role="status"><span lang="en">${esc(SETUP.notShown.line)}</span>${SETUP.notShown.saved ? ` ${tr('ui.review_saved_on_this_computer')}` : ''}</div>` : ''}
         ${SETUP.error ? `<div class="callout su-block"><b>${tr('ui.checks_failed')}.</b> ${esc(srvMsg(SETUP.error) || tr('ui.compare_the_file_with_its_template'))}<div class="su-hint mono" lang="en">${esc(SETUP.error)}</div></div>` : ''}
         ${SETUP.running ? runBox() : ''}${!SETUP.checked ? `<p class="note">${tr('ui.loading')}</p>` : SETUP.server
           ? `<div class="su-run"><button class="btn primary" id="su-run" ${ready ? '' : 'disabled'}>${SETUP.running ? tr('ui.checking') : tr('ui.start_review')}</button>
@@ -246,7 +254,7 @@ async function setupAddFiles(list, forced) {
       err: missing.length ? () => trn('ui.missing_column_list_missing_columns_list', missing.length, { list: missing.join(', ') }) : rows ? null : () => tr('ui.the_file_has_no_rows') };
     if (!SETUP.files[target].err) fell.push(target);
   }
-  SETUP.error = null; SETUP.fell = fell; render(); SETUP.fell = null;
+  SETUP.error = null; SETUP.notShown = null; SETUP.fell = fell; render(); SETUP.fell = null;
 }
 function setupTemplate(f) {
   const spec = SETUP_FILES.find(x => x.f === f), s = SETUP.s;
@@ -283,22 +291,24 @@ function portfolioTotal() {
 /* 'small' below 0.1 % of the portfolio, 'big' above the whole portfolio, otherwise null. */
 function floorCase() {
   const v = floorAmount(), total = portfolioTotal();
-  if (String(SETUP.s.liquidity_floor).trim() === '' || !(v >= 0) || !total) return null;
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(v > 0) || !total) return null;   // a floor of 0 is no floor: not confirmable (lot 3)
   return v < total / 1000 ? 'small' : v > total ? 'big' : null;
 }
 const floorOdd = () => floorCase() !== null;
 const setupMoney = v => FMT.short(v, null) + FX.NB + SETUP.s.currency;
 function floorLine() {
-  if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() >= 0)) return '';
+  if (String(SETUP.s.liquidity_floor).trim() === '' || !(floorAmount() > 0)) return '';
   const said = `<b data-floor-said>${esc(tr('setup.floor_is', { amount: setupMoney(floorAmount()) }))}</b>`;
   return floorOdd() ? `${said} <span class="t-warn" data-floor-warn="${floorCase()}">${esc(tr(floorCase() === 'big' ? 'setup.floor_big' : 'setup.floor_odd', { amount: setupMoney(floorAmount()), total: setupMoney(portfolioTotal()) }))}</span>
     <label class="su-check"><input type="checkbox" name="floor_ok" ${SETUP.s.floor_ok ? 'checked' : ''}> ${esc(tr('setup.floor_confirm'))}</label>` : said;
 }
 async function setupRun() {
   const s = SETUP.s;
-  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText() };
+  /* EVI-000 F1: the date at which each file was accurate. Undeclared files are run, and shown as "date not declared". */
+  const source_dates = Object.fromEntries(Object.entries(SETUP.files).filter(([k, v]) => k !== 'portfolio.csv' && v.asOf).map(([k, v]) => [k, v.asOf]));
+  const settings = { ...s, language: LANG, data_cutoff: `${s.data_cutoff}:00${tzOffset()}`, liquidity_floor: floorText(), source_dates };
   const files = Object.fromEntries(Object.entries(SETUP.files).map(([k, v]) => [k, v.text]));
-  SETUP.running = true; SETUP.error = null; render();
+  SETUP.running = true; SETUP.error = null; SETUP.notShown = null; render();
   document.querySelector('.run-box')?.scrollIntoView({ block: 'center', behavior: 'instant' });
   const shown = REDUCED() ? null : new Promise(r => setTimeout(r, 1400));   // long enough for a file to cross; the result is not altered
   try {
@@ -307,6 +317,14 @@ async function setupRun() {
     await shown;
     SETUP.running = false;
     if (!j.ok) { SETUP.error = j.error || '—'; render(); document.querySelector('.su-block')?.scrollIntoView({ block: 'center' }); return; }
+    const refused = runNotDisplayable(j.run);   /* the review shown before stays as it was, its source and decisions too */
+    if (refused) {
+      /* not a failed check: the run passed and was saved; only its display waits for lot 4 (its own state, no new text) */
+      SETUP.notShown = { line: refused.line, saved: Boolean(j.savedTo) }; if (j.savedTo) await reviewsRefresh(); render();
+      document.querySelector('.su-block')?.scrollIntoView({ block: 'center' });
+      if (j.savedTo) toast(tr('ui.review_saved_on_this_computer'));
+      return;
+    }
     DB = j.run;
     SOURCE = { kind: 'local', name: DB.reporting.institution, folder: j.savedTo, bytes: null, sha256: null, loadedAt: new Date().toISOString().slice(0, 19).replace('T', ' ') + ' UTC' };
     SETUP.files = {}; SETUP.fresh = false; await reviewsRefresh();
@@ -317,7 +335,7 @@ async function setupRun() {
   }
 }
 function startSample() { DB = JSON.parse(JSON.stringify(BUNDLED)); SOURCE = { kind: 'bundled', name: 'data/sample', bytes: null, sha256: null, loadedAt: null }; MODE = 'app'; resetState(); goto('overview'); }
-function startOver() { if (DEMO) { demoRefuse(); return; } MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
+function startOver() { if (DEMO) { demoRefuse(); return; } MODE = 'setup'; SETUP.fresh = true; SETUP.error = null; SETUP.notShown = null; overlaysClose(); try { history.replaceState(null, '', location.pathname); } catch (_) {} render(); $('#main').scrollTop = 0; }
 
 function wireSetup() {
   const form = $('#su-form');
@@ -330,6 +348,9 @@ function wireSetup() {
       if (again) { again.focus(); try { if (pos != null) again.setSelectionRange(pos, pos); } catch (_) {} }
     }
   });
+  document.querySelectorAll('[data-su-date]').forEach(el => el.addEventListener('change', () => {
+    const f = SETUP.files[el.dataset.suDate]; if (f) { f.asOf = el.value; SETUP.error = null; SETUP.notShown = null; render(); }
+  }));
   const d = $('#su-drop'); if (!d) return;
   ['dragenter', 'dragover'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.add('over'); }));
   ['dragleave', 'drop'].forEach(ev => d.addEventListener(ev, e => { e.preventDefault(); d.classList.remove('over'); }));

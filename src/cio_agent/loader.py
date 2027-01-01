@@ -5,9 +5,10 @@ from __future__ import annotations
 import json
 import math
 import re
-from dataclasses import dataclass
+import unicodedata
+from dataclasses import dataclass, field
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Context, Decimal, Inexact, InvalidOperation, Overflow
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,12 @@ class Settings:
     stress_scenarios: tuple["StressScenario", ...] = ()
     language: str = "en"
     place: str | None = None
+    # The concentration limit as written in the configuration, for exact exposure (EVI-001D); None when the text is
+    # not a decimal. The rules keep using the float above.
+    concentration_text: str | None = None
+    # True when the local server set the limit from its form (max_asset_class_concentration_written): its pointer is then
+    # "settings:", otherwise "config:" (contract 3.0, section 6.2).
+    concentration_from_form: bool = False
 
 
 @dataclass(frozen=True)
@@ -92,6 +99,17 @@ class Inputs:
     managers: pd.DataFrame
     compliance: pd.DataFrame
     meta: dict[str, Any]
+    # Percentages as written, before any float (EVI-001D): "policy.csv:<row>:<column>" -> cell text. Read by
+    # exposure_inputs only; the rules keep using the floats of the frames.
+    written: dict[str, str] = field(default_factory=dict)
+    # Contract 3.0, section 5: at least one input column states the currency (SOURCE_COLUMN), else DECLARED.
+    currency_stated: bool = False
+    # Contract 3.0, section 3.2: the local server wrote meta.json itself, said in process (never a file, a variable or an
+    # option); its entry is exported GENERATED.
+    generated_meta: bool = False
+    # Contract 3.0, section 3.4: the input files nobody dated (NOT_DECLARED), the file the workspace wrote excepted. Any
+    # one of them leaves the inputs not cleared, the review marked and its exposure withheld.
+    undated: tuple[str, ...] = ()
 
 
 def _required(mapping: dict[str, Any], key: str, parent: str) -> Any:
@@ -127,6 +145,28 @@ def _number(value: Any, field: str) -> float:
 
 
 YAML_NUMBER_TAGS = ("tag:yaml.org,2002:int", "tag:yaml.org,2002:float")
+
+
+def _yaml_scalar(text: str, path: tuple[str, ...]) -> Any:
+    """The scalar node at ``path`` of the composed document (the last of duplicated keys, like safe_load), or None."""
+    node: Any = yaml.compose(text, Loader=yaml.SafeLoader)
+    for key in path:
+        if not isinstance(node, yaml.MappingNode):
+            return None
+        matches = [v for k, v in node.value if isinstance(k, yaml.ScalarNode) and k.value == key]
+        node = matches[-1] if matches else None
+    return node if isinstance(node, yaml.ScalarNode) else None
+
+
+def _yaml_written(text: str, path: tuple[str, ...], value: float) -> str | None:
+    """A number of the configuration as written, when it is plain or exponent decimal notation denoting ``value``."""
+    node = _yaml_scalar(text, path)
+    if node is None:
+        return None
+    written = node.value.strip().replace("_", "") if node.tag in YAML_NUMBER_TAGS else node.value.strip()
+    if not WRITTEN_NUMBER.fullmatch(written) or abs(float(written) - value) > 1e-9:
+        return None
+    return written
 
 
 def _yaml_money(text: str, path: tuple[str, ...], value: Any, field: str) -> float:
@@ -179,8 +219,17 @@ def load_settings(config_path: Path) -> Settings:
     buffer = _number(_required(monitoring, "allocation_watch_buffer_pp", "monitoring"), "allocation_watch_buffer_pp")
     age = _number(_required(monitoring, "max_valuation_age_days", "monitoring"), "max_valuation_age_days")
     concentration = _number(_required(monitoring, "max_asset_class_concentration_pct", "monitoring"), "max_asset_class_concentration_pct")
-    if floor < 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
+    if floor <= 0 or buffer < 0 or buffer > 50 or age < 0 or not age.is_integer() or not 0 < concentration <= 100:
         raise InputError("Invalid monitoring thresholds")
+    written_cap = monitoring.get("max_asset_class_concentration_written")
+    if written_cap is not None:
+        # set by the local server from the request as typed, since its YAML float may have lost digits
+        if not isinstance(written_cap, str) or not WRITTEN_NUMBER.fullmatch(written_cap.strip()) or \
+                abs(float(written_cap) - concentration) > 1e-9:
+            raise InputError("monitoring.max_asset_class_concentration_written does not match the concentration limit")
+        concentration_text = written_cap.strip()
+    else:
+        concentration_text = _yaml_written(text, ("monitoring", "max_asset_class_concentration_pct"), concentration)
     language = str(report.get("language") or "en")
     if language not in LANGUAGES:
         raise InputError("report.language must be en or fr")
@@ -200,6 +249,8 @@ def load_settings(config_path: Path) -> Settings:
         stress_scenarios=_stress_scenarios(raw.get("stress")),
         language=language,
         place=str(report["place"]).strip()[:60] or None if report.get("place") else None,
+        concentration_text=concentration_text,
+        concentration_from_form=written_cap is not None,
     )
     if settings.reporting_period_start > settings.reporting_period_end:
         raise InputError("Reporting period start is after end")
@@ -241,6 +292,10 @@ MONETARY_COLUMNS = {
     ("liquidity", "expected_inflows"),
     ("liquidity", "expected_outflows"),
 }
+
+# A number as a person may write it in a file: plain decimal or exponent notation, at most 256 characters. Read as text
+# for exact exposure only; what the engine accepts does not change.
+WRITTEN_NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]{1,4})?")
 
 PLAIN_DECIMAL = re.compile(
     r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)"
@@ -322,26 +377,132 @@ def _numeric(frame: pd.DataFrame, name: str, columns: list[str], minimum: float 
         frame[column] = parsed.astype(float)
 
 
+
+DOUBLE_RANGE = Context(prec=2000, traps=[Inexact, InvalidOperation, Overflow])   # rules.EXACT, without the import cycle
+
+
+def _written(amount: float) -> Decimal:
+    return Decimal(repr(float(amount)))                       # rules.exact: the decimal the amount was written as
+
+
+def check_double_range(settings: Settings, portfolio: pd.DataFrame, liquidity: pd.DataFrame) -> None:
+    """Refuse, before anything is written, a book whose total or whose cash path leaves the range of a double.
+
+    Each amount is finite, but the run file also holds their sum and the projected cash of the base path and of every
+    stress scenario, all doubles: two market values of 1e308 make an infinite total, which no JSON can hold and which
+    the briefing cannot write (lot 3 corrective commit, owner's answer of 31 December 2026). The sums are taken exactly,
+    as ``rules`` and ``stress`` take them, and refused when the double nearest to them is infinite. The message is the
+    loader's existing one for an infinite number, naming the column whose amounts make the sum."""
+    def refuse(value: Decimal, column: str) -> None:
+        if not math.isfinite(float(value)):
+            raise InputError(f"{column}: missing or infinite number")
+
+    total = Decimal(0)
+    for value in portfolio.market_value:
+        total = DOUBLE_RANGE.add(total, _written(value))
+    refuse(total, "portfolio.market_value")
+    cash_row = portfolio.loc[portfolio.asset_class == settings.cash_asset_class]
+    opening, floor = _written(cash_row.iloc[0].market_value), _written(settings.liquidity_floor)
+    flows = [(_written(r.expected_inflows), _written(r.expected_outflows))
+             for r in liquidity.sort_values("period").itertuples(index=False)]
+    paths = [(Decimal(1), Decimal(0))] + [(_written(s.outflow_multiplier), _written(s.inflow_haircut_pct))
+                                          for s in settings.stress_scenarios]
+    for multiplier, haircut in paths:
+        keep = DOUBLE_RANGE.subtract(Decimal(1), DOUBLE_RANGE.divide(haircut, Decimal(100)))
+        cash = low = opening
+        for inflow, outflow in flows:
+            inflow, outflow = DOUBLE_RANGE.multiply(inflow, keep), DOUBLE_RANGE.multiply(outflow, multiplier)
+            net = DOUBLE_RANGE.subtract(inflow, outflow)
+            cash = DOUBLE_RANGE.add(cash, net)
+            refuse(inflow, "liquidity.expected_inflows")
+            refuse(outflow, "liquidity.expected_outflows")
+            for value in (net, cash):
+                refuse(value, "liquidity.expected_inflows" if value > 0 else "liquidity.expected_outflows")
+            low = min(low, cash)
+        if low < floor:
+            refuse(DOUBLE_RANGE.subtract(floor, low), "liquidity.expected_outflows")   # the funding gap
+
+CURRENCY_NAME = re.compile(r"(currenc|devise|(^|[^a-z])ccy([^a-z]|$))")
+
+
+def check_currency(frame: pd.DataFrame, name: str, currency: str) -> None:
+    """EVI-000 F7. A column that names a currency must hold the review's currency on every row.
+
+    Amounts are never converted: a file in another currency, or with a blank currency, is refused by name. Columns are
+    matched by name (currency, Currency, ccy, devise, base_currency...), so a currency column cannot go unread."""
+    review = currency.strip().upper()
+    for column in frame.columns:
+        if not CURRENCY_NAME.search(str(column).strip().lower()):
+            continue
+        for row, value in enumerate(frame[column], start=2):
+            given = str(value).strip()
+            if not given:
+                raise InputError(f"{name}.csv row {row}: the currency is blank in column '{column}'; "
+                                 f"state {review} or remove the column")
+            if given.upper() != review:
+                raise InputError(f"{name}.csv row {row}: currency {given[:12]!r} in column '{column}' differs from the "
+                                 f"review currency {review}; amounts are never converted")
+
+
+MAX_LABEL = 200   # code points of an asset-class name (contract 3.0, section 2.2)
+
+
+def _label_fault(text: str) -> bool:
+    from .contract_v3 import LABEL_FAULT  # the validators' table, plus this Python's own Cc and Cf: refuse either
+    return bool(LABEL_FAULT.search(text)) or any(unicodedata.category(ch) in ("Cc", "Cf") for ch in text)
+
+
+def check_labels(frame: pd.DataFrame, name: str) -> None:
+    """Contract 3.0, section 2.2 (N-m3): an asset-class name has 1 to 200 code points, no control or format character
+    (newline, tab, U+FEFF...) and no white space at either end. Refused by file and row, before any rule."""
+    for row, value in enumerate(frame["asset_class"], start=2):
+        if not value or _label_fault(value):
+            raise InputError(f"{name}.csv row {row}: the asset class name is empty or holds a control or format character")
+        if len(value) > MAX_LABEL:
+            raise InputError(f"{name}.csv row {row}: the asset class name is longer than {MAX_LABEL} characters")
+
+
+def check_review_currency(currency: str) -> None:
+    """Contract 3.0, section 5: the review currency belongs to the pinned ISO 4217 list (contract/iso4217.json)."""
+    from .contract_v3 import CURRENCIES
+    code = currency.strip().upper()
+    if code not in CURRENCIES:
+        raise InputError(f"report.currency {currency.strip()[:12]!r} is not in the ISO 4217 list held with this tool "
+                         "(XXX and XTS excluded)")
+
+
 def _check_dates(frame: pd.DataFrame, name: str, column: str) -> None:
     for value in frame[column]:
         _date(value, f"{name}.{column}")
 
 
-def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = False) -> Inputs:
+def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = False, generated_meta: bool = False) -> Inputs:
     """Load and validate inputs. Client (non-synthetic) data is refused unless the caller opts in explicitly;
     the local server does so for files the user supplies on their own machine."""
     settings = load_settings(config_path)
     from .validation import validate_manifest  # avoids an import cycle in input-error reporting
 
-    manifest = validate_manifest(data_dir, settings)
+    manifest = validate_manifest(data_dir, settings, generated_meta=generated_meta)
     if manifest.classification != "SYNTHETIC" and not allow_client_data:
         raise InputError("This reference CLI accepts only SYNTHETIC data; do not process confidential portfolios")
     expected_type = "synthetic_demo" if manifest.classification == "SYNTHETIC" else "client_unverified"
     frames = {name: _read_csv(data_dir, name) for name in SCHEMAS}
     p, policy, liquidity, managers, compliance = (frames[n] for n in SCHEMAS)
+    check_review_currency(settings.currency)
+    for name in ("portfolio", "policy"):
+        check_labels(frames[name], name)
+    for name, frame in frames.items():
+        check_currency(frame, name, settings.currency)
+    written = {f"policy.csv:{row}:{column}": text for column in ("min_pct", "max_pct")
+               for row, text in enumerate(policy[column], start=2)}
     _numeric(p, "portfolio", ["market_value"], minimum=0)
     _numeric(p, "portfolio", ["period_return_pct", "benchmark_return_pct"])
     _numeric(policy, "policy", ["target_pct", "min_pct", "max_pct"], minimum=0)
+    for column in ("min_pct", "max_pct"):
+        # Contract 3.0, section 6.3 (N-m2): pandas decides what is accepted, as before, but the number kept is the
+        # correctly rounded parse of the written text, so 66.6666666666666667 is float("66.6666666666666667").
+        policy[column] = pd.Series([float(written[f"policy.csv:{row}:{column}"])
+                                    for row in range(2, len(policy) + 2)], index=policy.index, dtype=float)
     _numeric(liquidity, "liquidity", ["expected_inflows", "expected_outflows"], minimum=0)
     if p.asset_class.duplicated().any() or policy.asset_class.duplicated().any():
         raise InputError("Asset-class names must be unique in portfolio and policy")
@@ -351,6 +512,7 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
         raise InputError("Manager asset classes must exist in portfolio/policy")
     if settings.cash_asset_class not in set(p.asset_class):
         raise InputError("Configured cash asset class is missing")
+    check_double_range(settings, p, liquidity)          # before any float sum: an infinite total is refused, not warned
     if p.market_value.sum() <= 0:
         raise InputError("Total portfolio market value must be positive")
     if ((policy.min_pct > policy.target_pct) | (policy.target_pct > policy.max_pct) | (policy.max_pct > 100)).any():
@@ -396,4 +558,10 @@ def load_inputs(config_path: Path, data_dir: Path, *, allow_client_data: bool = 
         raise InputError(f"meta.json dataset_type must be {expected_type} for {manifest.classification} data")
     if expected_type == "client_unverified" and meta["verified"] is not False:
         raise InputError("Client data must be declared unverified (meta.json verified: false)")
-    return Inputs(settings, p, policy, liquidity, managers, compliance, meta)
+    if "currency" in meta and str(meta["currency"]).strip().upper() != settings.currency.strip().upper():
+        raise InputError(f"meta.json currency {str(meta['currency'])[:12]!r} differs from the review currency "
+                         f"{settings.currency}; amounts are never converted")
+    stated = any(CURRENCY_NAME.search(str(column).strip().lower()) for frame in frames.values() for column in frame.columns)
+    undated = tuple(name for name, record in manifest.files.items() if record.as_of_basis == "NOT_DECLARED"
+                    and not (generated_meta and name == "meta.json"))
+    return Inputs(settings, p, policy, liquidity, managers, compliance, meta, written, stated, generated_meta, undated)

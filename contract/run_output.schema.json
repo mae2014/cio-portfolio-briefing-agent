@@ -113,17 +113,7 @@
           "type": "number"
         },
         "freshnessAppliesTo": {
-          "oneOf": [
-            {
-              "const": "all"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            }
-          ]
+          "const": "all"
         },
         "freshnessSource": {
           "type": "string"
