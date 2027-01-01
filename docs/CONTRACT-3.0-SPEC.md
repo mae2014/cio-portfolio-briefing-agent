@@ -1270,3 +1270,15 @@ the engine and the Python source re-read only; no validator rule of §8 changes:
 - a book whose total, or whose cash path (base or stressed, funding gap included), leaves the range of a double is
   refused by the loader with its existing message for an infinite number, instead of failing with a trace.
 
+### 18.5 Lot 3 accepted
+
+**[owner-decided, 1 January 2027]** Asked « Acceptez-vous le lot 3 au commit 5f590da1d83a8f0b2004b0411e55348d2ded18ec ? »,
+the owner answered « Oui, j'accepte ». **Lot 3 is ACCEPTED at commit `5f590da1d83a8f0b2004b0411e55348d2ded18ec`.** The
+acceptance also confirms this specification with sections 18.1 to 18.4 (SHA-256
+`dd9196a25b3ab9713623106135f0a1efd375c522fb9f737434f9afa470ab8838`, this file at that commit); that no weight is judged
+when a class is duplicated or the total is zero or overflows, the file still being refused for that fault; and the
+messages reused by the corrective commit. Known at acceptance: the pull-request run 52965283994 concluded failure, its
+macOS installed-package job cancelled with no step run and not re-run (the same job is green in the push run
+52965277089); and one missing test, for the stressed paths of `check_double_range`. That test and one on the input
+hashes of the source re-read are added in the next commit, tests and documentation only (owner, 1 January 2027,
+« Oui, reprends »); no code and no rule of §8 change.

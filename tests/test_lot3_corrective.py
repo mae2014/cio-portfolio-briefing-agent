@@ -262,3 +262,30 @@ def test_the_neighbouring_extremes_are_written_and_cleared_with_and_without_the_
     if flows:
         files["liquidity.csv"] = flows
     served_and_reread(settings, files, tmp_path / "ws")
+
+
+# ---------- tests and documentation commit (owner, 1 January 2027, « Oui, reprends »): the stress paths ----------
+# Found by the counter-review of the corrective commit. An amount that stays in range on the base path but leaves it
+# under the standard stress (outflows x1.5). With check_double_range reduced to the base path (`paths[:1]`) the two
+# refusal tests fail (evidence/lot-4/commit-A/mutation-stress.txt); without stress the same books are written and
+# cleared, with and without the data folder.
+
+STRESSED = {
+    "one outflow of 1.5e308": liquidity(("0", "15" + "0" * 307)),
+    "two outflows of 6e307": liquidity(("0", "6" + "0" * 307), ("0", "6" + "0" * 307)),
+}
+
+
+@pytest.mark.parametrize("case", STRESSED, ids=list(STRESSED))
+def test_an_outflow_that_leaves_the_range_only_under_stress_is_refused(tmp_path, case):
+    settings, files = book(two(), cap="100")
+    files["liquidity.csv"] = STRESSED[case]
+    refused_by_the_server({**settings, "standard_stress": True}, files, tmp_path / "ws",
+                          "liquidity.expected_outflows: missing or infinite number")
+
+
+@pytest.mark.parametrize("case", STRESSED, ids=list(STRESSED))
+def test_the_same_outflow_without_stress_is_written_and_cleared(tmp_path, case):
+    settings, files = book(two(), cap="100")
+    files["liquidity.csv"] = STRESSED[case]
+    served_and_reread({**settings, "standard_stress": False}, files, tmp_path / "ws")

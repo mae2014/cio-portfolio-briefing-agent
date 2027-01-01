@@ -94,7 +94,15 @@ All notable changes to this project. Format: [Keep a Changelog](https://keepacha
       message for an infinite number, naming the column, instead of an `OverflowError` in the briefing;
     - the 10,201 outputs of the lot 3 exit count did not include these inputs: the count was right, the coverage of
       hostile inputs was not (`tests/test_lot3_corrective.py`, 47 tests; the 24 aimed at the defects fail on `f7ec3b5`).
-  IMPLEMENTED and TESTED; not ACCEPTED.
+  ACCEPTED by the owner at `5f590da` on 1 January 2027 (spec section 18.5). Known at acceptance: the macOS job of the
+  pull-request run 52965283994 was cancelled with no step run and not re-run (green in the push run 52965277089).
+- Tests only, no product change (owner, 1 January 2027, « Oui, reprends »):
+  - `tests/test_lot3_corrective.py`: an outflow that leaves the range of a double only under the standard stress (one
+    of 1.5e308, or two of 6e307) is refused with the loader's message, and the same book without stress is written and
+    cleared; both fail when `check_double_range` checks the base path only;
+  - `tests/test_source_hashes.py`: after a review is saved, one value changed in its saved `liquidity.csv`,
+    `managers.csv`, `compliance.csv` or `meta.json` (the review file untouched) gives `SOURCE_MISMATCH`; all four fail
+    when the hash comparison of `source_check` is removed. The product already gave `SOURCE_MISMATCH`; no test saw it.
 - `docs/CONTRACT-3.0-SPEC.md`: proposed run-output contract 3.0.0 (explicit unknown dates, required exposure block,
   strict versions). Revision 2 resolves the separate L-3 review (B1–B7, M1–M18, minor points) and carries the owner's
   decisions L3-1 to L3-4 and approved wording. Revision 3 (lot A-E2R) adds the owner's nine requirements and an exhaustive

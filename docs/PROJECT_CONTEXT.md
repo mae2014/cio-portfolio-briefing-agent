@@ -333,6 +333,13 @@ here), ACCEPTED (owner's decision only).
   order mark on portfolio.csv or policy.csv, a total beyond the largest double).
 - **Lot 3 corrective commit (owner, 31 December 2026, « Oui, corrige-le »; spec section 18.4):** the loader refuses a
   floor of 0 and a total or cash path beyond the largest double, the setup page no longer offers a floor of 0, and the
-  source re-read reads one leading byte order mark as absent. `tests/test_lot3_corrective.py`. IMPLEMENTED and TESTED,
-  not ACCEPTED.
-- **Next action:** the owner's decision on lot 3; no merge, tag, release or lot 4.
+  source re-read reads one leading byte order mark as absent. `tests/test_lot3_corrective.py`. IMPLEMENTED and TESTED.
+- **Owner (1 January 2027):** lot 3 ACCEPTED at `5f590da1d83a8f0b2004b0411e55348d2ded18ec` (« Oui, j'accepte »; spec
+  section 18.5), with the specification at SHA-256 `dd9196a2…afa470ab8838`. Known at acceptance: the pull-request run
+  52965283994 ended in failure, its macOS job cancelled with no step run and not re-run (green in the push run).
+- **Tests and documentation commit (owner, « Oui, reprends »):** the stressed paths of `check_double_range`
+  (`tests/test_lot3_corrective.py`) and the input hashes of the source re-read (`tests/test_source_hashes.py`: one
+  value changed in a saved `liquidity.csv`, `managers.csv`, `compliance.csv` or `meta.json` gives `SOURCE_MISMATCH`),
+  each shown to fail under its mutation. No product change.
+- **Next action:** lot 4 (spec section 12, row 4), authorised by the owner (« Oui, démarre »), in its own commit; no
+  merge, tag, release or lot 5.
